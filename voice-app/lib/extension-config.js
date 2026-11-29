@@ -62,6 +62,11 @@ function load() {
       logger.warn('Unknown extension type, skipping', { extension, type });
       continue;
     }
+    if (!entry.password) {
+      // z.B. neue Nebenstelle, die in FreePBX noch nicht angelegt ist (EXT_<N>_PASSWORD leer)
+      logger.warn('Extension has no password, skipping', { extension });
+      continue;
+    }
     if (entry.hotline) {
       try {
         const h = loadHotline(entry.hotline);
