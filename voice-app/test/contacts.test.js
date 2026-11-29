@@ -94,7 +94,7 @@ test('missing file: identification just off, no crash', () => {
 test('operator greeting: name, else extension digit by digit, else plain', () => {
   const { operatorGreeting } = require('../lib/extension-handlers');
   assert.match(operatorGreeting({ name: 'Julian' }), /Vermittlung\. Hallo Julian\. Wen soll ich stöpseln/);
-  assert.match(operatorGreeting({ name: '', extension: '402' }), /Nebenstelle 4 0 2 an\./);
+  assert.match(operatorGreeting({ name: '', extension: '402' }), /Nebenstelle 4 0 2\. Wer du bist/);
   assert.match(operatorGreeting({ name: '' }), /^Fernamt, Vermittlung\. Wen soll ich/);
 });
 

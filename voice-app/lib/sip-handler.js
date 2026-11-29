@@ -75,7 +75,10 @@ function extractPbxCaller(req) {
   };
   const info = { ext: get('X-PBX-Caller-Ext'), person: get('X-PBX-Caller-Person'), name: get('X-PBX-Caller-Name'),
     geraet: get('X-PBX-Caller-Geraet'), ort: get('X-PBX-Caller-Ort') };
-  return Object.values(info).some(Boolean) ? info : null;
+  if (!Object.values(info).some(Boolean)) return null;
+  // Kam über die Sprechpause von Hauptmenü/Menü 7: der Anrufer redet schon
+  info.sprechpause = /^(1|ja|true|talk)$/i.test(get('X-PBX-Sprechpause')) || /sprechpause/i.test(get('X-PBX-Via'));
+  return info;
 }
 
 /**

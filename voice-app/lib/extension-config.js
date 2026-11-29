@@ -10,6 +10,10 @@
  *   host        - check host, offer Wake-on-LAN, then talk to its Claude
  *   claude      - talk directly to a claude-api-server (agent URL)
  *   placeholder - speak a message and hang up
+ *
+ * hotline: <ordner>  (bei type claude) – Charakter aus HOTLINES_DIR/<ordner>/agent.json
+ *   (Begrüßung, Prompt, Stimmvorschlag; Bögen aus shared-wg-telefonie/hotlines). Werte im
+ *   Telefonbuch (greeting, prompt, voice) haben Vorrang.
  */
 
 const fs = require('fs');
@@ -18,6 +22,26 @@ const logger = require('./logger');
 
 const CONFIG_PATH = process.env.EXTENSIONS_CONFIG || '/app/config/extensions.yml';
 const TYPES = ['operator', 'host', 'claude', 'placeholder'];
+const HOTLINES_DIR = process.env.HOTLINES_DIR || '/app/hotlines';
+
+// Für alle Hotlines: so geht es zurück ins Menü und so wird aufgelegt
+const HOTLINE_MARKERS = 'Zurück ins Hotline-Menü (der Anrufer sagt „zurück“, „Menü“ oder „Stern“): kurz ' +
+  'verabschieden und zusätzlich eine eigene Zeile "🔀 TRANSFER: 40" schreiben. Soll das Gespräch enden ' +
+  '(laut deiner Rolle oder der Anrufer verabschiedet sich): eine eigene Zeile "📴 AUFLEGEN" schreiben. Die VOICE_RESPONSE steht in einer einzigen ' +
+  'Zeile mit höchstens 60 Wörtern – Verse eines Gedichts mit „…“ trennen, keine Zeilenumbrüche.';
+
+/** Hotline character from agent.json → { greeting, prompt, voice, name } */
+function loadHotline(dir) {
+  const file = require('path').join(HOTLINES_DIR, String(dir), 'agent.json');
+  const a = JSON.parse(fs.readFileSync(file, 'utf8'));
+  return {
+    name: a.name,
+    greeting: a.begruessung,
+    voice: a.voice_id_vorschlag,
+    prompt: [a.prompt_allgemein, a.prompt, HOTLINE_MARKERS].filter(Boolean).join('\n\n'),
+    transfer_targets: ['40']
+  };
+}
 
 function exists() {
   return fs.existsSync(CONFIG_PATH);
@@ -37,6 +61,15 @@ function load() {
     if (!TYPES.includes(type)) {
       logger.warn('Unknown extension type, skipping', { extension, type });
       continue;
+    }
+    if (entry.hotline) {
+      try {
+        const h = loadHotline(entry.hotline);
+        for (const [k, v] of Object.entries(h)) if (entry[k] === undefined && v) entry[k] = v;
+      } catch (err) {
+        logger.warn('Hotline character missing, skipping', { extension, hotline: entry.hotline, error: err.message });
+        continue;
+      }
     }
     if (type === 'host' && !hosts[entry.host]) {
       logger.warn('Extension references unknown host, skipping', { extension, host: entry.host });
@@ -83,4 +116,4 @@ function buildDirectoryText(devices, directory, selfExtension) {
   return lines.join('\n');
 }
 
-module.exports = { exists, load, buildDirectoryText, CONFIG_PATH };
+module.exports = { exists, load, buildDirectoryText, loadHotline, CONFIG_PATH };

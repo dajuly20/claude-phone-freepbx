@@ -92,6 +92,52 @@ configs:
             - Verzögerung im Betriebsablauf. Einen Moment bitte.
             - Die Weiche wird gestellt.
 
+      # ── Hotline-Persönlichkeiten (Menü 4, Plätze 42–48 → Nebenstellen 942–948) ──
+      #  Charakter, Begrüßung, Stimme aus agents/hotlines/<ordner>/agent.json
+      #  (Bögen: shared-wg-telefonie/hotlines). Alle teilen sich agent-hotlines.
+        "942":
+          name: IT-Abteilung
+          type: claude
+          agent: http://127.0.0.1:3404          # → Service agent-hotlines
+          hotline: 42-it-abteilung
+          password: ${EXT_942_PASSWORD}
+        "943":
+          name: Orakel
+          type: claude
+          agent: http://127.0.0.1:3404          # → Service agent-hotlines
+          hotline: 43-orakel
+          password: ${EXT_943_PASSWORD}
+        "944":
+          name: Guru
+          type: claude
+          agent: http://127.0.0.1:3404          # → Service agent-hotlines
+          hotline: 44-guru
+          password: ${EXT_944_PASSWORD}
+        "945":
+          name: Messias
+          type: claude
+          agent: http://127.0.0.1:3404          # → Service agent-hotlines
+          hotline: 45-messias
+          password: ${EXT_945_PASSWORD}
+        "946":
+          name: Gänsehaut
+          type: claude
+          agent: http://127.0.0.1:3404          # → Service agent-hotlines
+          hotline: 46-gaensehaut
+          password: ${EXT_946_PASSWORD}
+        "947":
+          name: Künstliche Liebe
+          type: claude
+          agent: http://127.0.0.1:3404          # → Service agent-hotlines
+          hotline: 47-kuenstliche-liebe
+          password: ${EXT_947_PASSWORD}
+        "948":
+          name: K-Hole
+          type: claude
+          agent: http://127.0.0.1:3404          # → Service agent-hotlines
+          hotline: 48-k-hole
+          password: ${EXT_948_PASSWORD}
+
       # ── Weitere Ziele für die Vermittlung (normale Telefone etc.) ───────
       #  Werden nicht registriert, nur von 700 als Durchstell-Ziel genannt.
       directory: {}
@@ -147,6 +193,9 @@ services:
       FREESWITCH_HOST: 127.0.0.1
       EXTENSIONS_CONFIG: /app/config/extensions.yml
       SIP_REGISTRAR: ${SIP_REGISTRAR}
+      # Wartemusik „Wasser oder Wodka“ (Datei liegt nur auf der Anlage, Musikrechte)
+      HOLD_MUSIC_URL: ${HOLD_MUSIC_URL:-http://192.168.188.42/nummernplan/warten/wasser-oder-wodka.wav}
+      HOTLINES_DIR: /app/hotlines
     configs:
       - source: telefonbuch
         target: /app/config/extensions.yml
@@ -154,6 +203,7 @@ services:
       - audio:/app/audio
       - data:/app/data          # zuletzt gewählte Ziele der Vermittlung
       - ./private:/app/private:ro  # Julians Adressbuch (contacts.vcf, NICHT im Git)
+      - ./agents/hotlines:/app/hotlines:ro  # Charakterbögen der Hotlines 942–948
     depends_on: [drachtio, freeswitch]
 
   # ── Claude-Instanzen ────────────────────────────────────────────────────
@@ -204,6 +254,27 @@ services:
       - ./agents/homeassistant:/agent:ro
     ports:
       - "127.0.0.1:3403:3333"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3333/health"]
+      interval: 60s
+      timeout: 15s
+      start_period: 20s
+      retries: 2
+
+  agent-hotlines:                        # Hotline-Persönlichkeiten 942–948 (Rolle kommt je Anruf im Prompt)
+    build:
+      context: .
+      dockerfile: claude-agent/Dockerfile
+    restart: unless-stopped
+    environment:
+      CLAUDE_CODE_OAUTH_TOKEN: ${CLAUDE_CODE_OAUTH_TOKEN:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      CLAUDE_MODEL: claude-haiku-5-5
+      CLAUDE_SKIP_PERMISSIONS: "false"   # keine Werkzeuge (agents/hotlines/.claude/settings.json)
+    volumes:
+      - ./agents/hotlines:/agent:ro
+    ports:
+      - "127.0.0.1:3404:3333"
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3333/health"]
       interval: 60s

@@ -220,6 +220,12 @@ function initializeServers() {
   // ========== CALLBACK WATCH ("ruf mich an, wenn …") ==========
   httpServer.app.use("/api", require("./lib/callback-watch").router);
   console.log("[" + new Date().toISOString() + "] CALLBACK WATCH enabled (/api/callback-watch)");
+
+  // Status "Claude Code auf Julians Laptop" (Nebenstelle 701) → MQTT für die Anlage
+  var claudePc = Object.values(deviceRegistry.getAll()).find(function(d) {
+    return d.type === "host" && d.hostConfig;
+  });
+  if (claudePc) require("./lib/claudepc-status").start(claudePc.hostConfig);
   console.log("[" + new Date().toISOString() + "] QUERY API enabled (/api/query, /api/devices)");
 
   // Finalize HTTP server

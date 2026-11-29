@@ -11,29 +11,52 @@ const { waitForReferOutcome } = require('../lib/call-session');
 
 const req = (h) => ({ get: (k) => h[k] });
 
-test('X-PBX-Caller headers are decoded', () => {
+test('X-PBX-Caller headers are decoded, Sprechpause erkannt', () => {
   const c = extractPbxCaller(req({ 'X-PBX-Caller-Ext': '502', 'X-PBX-Caller-Person': 'julian',
     'X-PBX-Caller-Name': 'Julian', 'X-PBX-Caller-Geraet': 'Snom',
     'X-PBX-Caller-Ort': 'Julians%20Zimmer%2C%20Schreibtisch%20links' }));
   assert.deepStrictEqual(c, { ext: '502', person: 'julian', name: 'Julian', geraet: 'Snom',
-    ort: 'Julians Zimmer, Schreibtisch links' });
+    ort: 'Julians Zimmer, Schreibtisch links', sprechpause: false });
   assert.strictEqual(extractPbxCaller(req({})), null);
+  assert.strictEqual(extractPbxCaller(req({ 'X-PBX-Caller-Ext': '502', 'X-PBX-Sprechpause': '1' })).sprechpause, true);
+  assert.strictEqual(extractPbxCaller(req({ 'X-PBX-Caller-Ext': '502', 'X-PBX-Via': 'sprechpause' })).sprechpause, true);
 });
 
-test('greeting: personal with device/place, shared phone by place, fallback by extension', () => {
+test('greeting: nur wer anruft; ohne Person Nebenstelle (+Raum) und Hinweis auf 12; Sprechpause kurz', () => {
   const julian = identifyCaller('502', { ext: '502', person: 'julian', name: 'Julian', geraet: 'Snom',
     ort: 'Julians Zimmer, Schreibtisch links' });
   assert.strictEqual(julian.owner, true);
   assert.match(julian.line, /Nebenstelle 502 – Julian, Gerät: Snom, Ort: Julians Zimmer/);
-  assert.match(operatorGreeting(julian),
-    /Vermittlung\. Hallo Julian, du rufst vom Snom an – Julians Zimmer, Schreibtisch links\. Wen soll ich stöpseln/);
+  const g = operatorGreeting(julian);
+  assert.match(g, /^Fernamt, Vermittlung\. Hallo Julian\. Wen soll ich stöpseln/);
+  assert.doesNotMatch(g, /Snom|Schreibtisch/);
 
-  const wz = identifyCaller('500', { ext: '500', person: '', name: '', geraet: '', ort: 'Wohnzimmer' });
+  const wz = identifyCaller('500', { ext: '500', person: '', name: 'Wohnzimmer', geraet: 'Snom', ort: '' });
   assert.strictEqual(wz.owner, false);
-  assert.match(operatorGreeting(wz), /Vermittlung\. Hallo, du rufst vom Wohnzimmer an\. Wen soll ich/);
+  assert.strictEqual(wz.room, 'Wohnzimmer');
+  assert.match(operatorGreeting(wz), /Hallo, Nebenstelle 5 0 0, Wohnzimmer\. Wer du bist, kannst du mit der 1 2 einstellen\./);
 
-  assert.match(operatorGreeting({ name: '', extension: '402' }), /Vermittlung\. Hallo, du rufst von Nebenstelle 4 0 2 an\./);
+  const unk = identifyCaller('403', { ext: '403', person: '', name: 'Nebenstelle 403', geraet: '', ort: '' });
+  assert.strictEqual(unk.room, '');
+  assert.match(operatorGreeting(unk), /Hallo, Nebenstelle 4 0 3\. Wer du bist/);
+
+  const sp = identifyCaller('502', { ext: '502', person: 'julian', name: 'Julian', sprechpause: true });
+  assert.strictEqual(operatorGreeting(sp), 'Ja? Was kann ich für dich tun?');
   assert.strictEqual(spokenDigits('*1'), 'Stern 1');
+});
+
+test('Hotline-Bögen laden: Begrüßung, Stimme, Prompt mit Rückweg 40', () => {
+  process.env.HOTLINES_DIR = require('path').join(__dirname, '..', '..', 'agents', 'hotlines');
+  delete require.cache[require.resolve('../lib/extension-config')];
+  const { loadHotline } = require('../lib/extension-config');
+  for (const d of ['42-it-abteilung', '43-orakel', '44-guru', '45-messias', '46-gaensehaut',
+    '47-kuenstliche-liebe', '48-k-hole']) {
+    const h = loadHotline(d);
+    assert.ok(h.greeting && h.voice && h.name, d);
+    assert.match(h.prompt, /TRANSFER: 40/);
+    assert.match(h.prompt, /AUFLEGEN/);
+    assert.deepStrictEqual(h.transfer_targets, ['40']);
+  }
 });
 
 test('REFER outcome: 404 sipfrag fails, dialog end succeeds, timeout null', async () => {

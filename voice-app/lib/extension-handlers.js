@@ -11,6 +11,7 @@ const contacts = require('./contacts');
 const { parseYesNo, sleep } = require('./call-session');
 
 const TRANSFER_RE = /🔀\s*TRANSFER:\s*\*?\*?\s*([0-9*#+]+)/i;
+const HANGUP_RE = /📴\s*AUFLEGEN/i;
 const OPERATOR_SILENCE_MS = 5000; // caller silent after greeting → main menu
 const OPERATOR_REVEAL_MS = 10000;  // still silent after the menu → the Lord loses his patience
 const HOST_POLL_MS = 5000;
@@ -62,8 +63,12 @@ function identifyCaller(callerId, pbxCaller) {
     const name = pbxCaller.person ? (pbxCaller.name || pbxCaller.person) : '';
     const details = [name || 'Gemeinschaftstelefon', pbxCaller.geraet && 'Gerät: ' + pbxCaller.geraet,
       pbxCaller.ort && 'Ort: ' + pbxCaller.ort].filter(Boolean).join(', ');
-    return { owner, name, extension: ext, geraet: pbxCaller.geraet || '', ort: pbxCaller.ort || '',
-      line: '[ANRUFER] Nebenstelle ' + ext + ' – ' + details + ' (laut Telefonanlage).' };
+    // Ohne Person ist der Anzeigename der Raum ("Wohnzimmer") oder "Nebenstelle 403"
+    const room = !pbxCaller.person && pbxCaller.name && !/^nebenstelle\b/i.test(pbxCaller.name) ? pbxCaller.name : '';
+    return { owner, name, room, extension: ext, geraet: pbxCaller.geraet || '', ort: pbxCaller.ort || '',
+      sprechpause: !!pbxCaller.sprechpause,
+      line: '[ANRUFER] Nebenstelle ' + ext + ' – ' + details + (room ? ', Raum: ' + room : '') +
+        ' (laut Telefonanlage; Gerät und Ort nicht ansagen).' };
   }
   if (contacts.isOwner(id)) {
     return { owner: true, name: 'Julian',
@@ -106,17 +111,19 @@ function addressBookPrompt(transcript) {
 // Feste Sätze kurz halten – sie werden gecacht.
 const OPERATOR_INTRO = 'Fernamt, Vermittlung. ';
 const OPERATOR_QUESTION = 'Wen soll ich stöpseln? Eine bestimmte Person, oder etwas aus dem Hauptmenü – ' +
-  'Personen, St. Georgen, Durchsage, Mailbox, Home Assistant oder Konferenzraum?';
+  'Personen, St. Georgen, Hotlines, Durchsage, Mailbox, Home Assistant, To-do-Liste oder Konferenzraum?';
+// Über die Sprechpause gekommen: der Anrufer hat schon angefangen zu reden
+const READY_GREETING = 'Ja? Was kann ich für dich tun?';
 
 function operatorGreeting(caller) {
-  const hallo = caller.name ? 'Hallo ' + caller.name + ', ' : 'Hallo, ';
-  let wo = '';
-  if (caller.geraet && caller.ort) wo = 'du rufst vom ' + caller.geraet + ' an – ' + caller.ort + '.';
-  else if (caller.ort) wo = 'du rufst vom ' + caller.ort + ' an.';
-  else if (caller.geraet) wo = 'du rufst vom ' + caller.geraet + ' an.';
-  else if (caller.extension) wo = 'du rufst von Nebenstelle ' + spokenDigits(caller.extension) + ' an.';
-  if (!wo) return OPERATOR_INTRO + (caller.name ? 'Hallo ' + caller.name + '. ' : '') + OPERATOR_QUESTION;
-  return OPERATOR_INTRO + hallo + wo + ' ' + OPERATOR_QUESTION;
+  if (caller.sprechpause) return READY_GREETING;
+  // Nur wer anruft (Person), nicht Gerät/Ort. Ohne Person: Nebenstelle (+ Raum) und Hinweis auf die 12
+  if (caller.name) return OPERATOR_INTRO + 'Hallo ' + caller.name + '. ' + OPERATOR_QUESTION;
+  if (caller.extension) {
+    return OPERATOR_INTRO + 'Hallo, Nebenstelle ' + spokenDigits(caller.extension) +
+      (caller.room ? ', ' + caller.room : '') + '. Wer du bist, kannst du mit der 1 2 einstellen. ' + OPERATOR_QUESTION;
+  }
+  return OPERATOR_INTRO + OPERATOR_QUESTION;
 }
 
 /** "228" → "2 2 8", "*1" → "Stern 1" – numbers to dial, read digit by digit */
@@ -128,11 +135,34 @@ function spokenDigits(nummer) {
 async function handleClaude(call, device) {
   if (!(await agentReady(call, device))) return;
   const callerLine = identifyCaller(call.callerId, call.pbxCaller).line;
+  const sprechpause = call.pbxCaller && call.pbxCaller.sprechpause;
   await call.converse(device.agent, {
-    greeting: device.greeting || 'Hallo! Hier ist ' + device.name + '. Wie kann ich dir helfen?',
+    greeting: sprechpause ? (device.ready_greeting || READY_GREETING)
+      : device.greeting || 'Hallo! Hier ist ' + device.name + '. Wie kann ich dir helfen?',
     devicePrompt: [device.prompt || '', callerLine].join('\n'),
     timeout: device.timeout || 60,
-    thinkingPhrases: device.thinking_phrases
+    thinkingPhrases: device.thinking_phrases,
+    onResponse: async function(response) {
+      // Nur Ziele aus transfer_targets (Hotlines: zurück ins Menü 40)
+      const m = response.match(TRANSFER_RE);
+      if (m && (device.transfer_targets || []).map(String).includes(m[1])) {
+        log('CLAUDE transfer -> ' + m[1]);
+        call.handedOff = true;
+        try {
+          await call.transfer(m[1]);
+          return 'stop';
+        } catch (err) {
+          log('TRANSFER failed: ' + err.message);
+          call.handedOff = false;
+          await call.say('Das Zurückverbinden klappt gerade nicht – wähl bitte selbst die ' + spokenDigits(m[1]) + '.');
+        }
+      }
+      if (HANGUP_RE.test(response)) {
+        log('CLAUDE hangs up (' + device.extension + ')');
+        return 'stop';
+      }
+      return 'continue';
+    }
   });
 }
 
@@ -144,9 +174,10 @@ async function handlePlaceholder(call, device) {
 // Main menu of the PBX ("1"): keys pressed during the operator call are put
 // straight through. Override per extension in extensions.yml: dtmf_map, keywords,
 // menu_text, thinking_phrases.
-const OPERATOR_DTMF_MAP = { 1: '1', 2: '20', 3: '30', 5: '50', 6: '60', 7: '7', 9: '9' };
+const OPERATOR_DTMF_MAP = { 1: '1', 2: '20', 3: '30', 4: '40', 5: '50', 6: '60', 7: '7', 8: '80', 9: '9' };
 const OPERATOR_MENU_TEXT = 'Oder wähle aus dem Hauptmenü: Personen die 2, St. Georgen die 3, ' +
-  'Durchsage die 5, Mailbox die 6, Home Assistant die 7, Konferenzraum die 9.';
+  'Hotlines und Sprachassistenten die 4, Durchsage die 5, Mailbox die 6, Home Assistant die 7, ' +
+  'To-do-Liste die 8, Konferenzraum die 9.';
 
 // Said on its own (filler words aside) → straight through, no Claude round
 const OPERATOR_KEYWORDS = {
@@ -156,7 +187,10 @@ const OPERATOR_KEYWORDS = {
   'durchsage': '50', 'durchsagen': '50',
   'mailbox': '60', 'mailboxen': '60', 'anrufbeantworter': '60',
   'home assistant': '7', 'homeassistant': '7', 'home assistent': '7', 'smart home': '7',
-  'konferenz': '9', 'konferenzraum': '9', 'telefonkonferenz': '9'
+  'konferenz': '9', 'konferenzraum': '9', 'telefonkonferenz': '9',
+  'hotline': '40', 'hotlines': '40', 'sprachassistent': '40', 'sprachassistenten': '40',
+  'todo': '80', 'to do': '80', 'todo liste': '80', 'to do liste': '80', 'todoliste': '80',
+  'aufgaben': '80', 'aufgabenliste': '80', 'einkaufsliste': '80'
 };
 const KEYWORD_FILLERS = new Set(('bitte ins in zum zur die das den der dem mit mich mir verbinde verbinden ' +
   'ich will möchte möchten würde gerne gern zu auf an ja hallo dann also mal einfach').split(' '));
