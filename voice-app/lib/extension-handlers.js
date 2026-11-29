@@ -136,9 +136,12 @@ async function handleClaude(call, device) {
   if (!(await agentReady(call, device))) return;
   const callerLine = identifyCaller(call.callerId, call.pbxCaller).line;
   const sprechpause = call.pbxCaller && call.pbxCaller.sprechpause;
+  const sprachtext = call.pbxCaller && call.pbxCaller.sprachtext;
   await call.converse(device.agent, {
-    greeting: sprechpause ? (device.ready_greeting || READY_GREETING)
+    // Schon gesprochen (nach dem Piep der Anlage) → keine Begrüßung, direkt beantworten
+    greeting: sprachtext ? null : sprechpause ? (device.ready_greeting || READY_GREETING)
       : device.greeting || 'Hallo! Hier ist ' + device.name + '. Wie kann ich dir helfen?',
+    firstTranscript: sprachtext,
     devicePrompt: [device.prompt || '', callerLine].join('\n'),
     timeout: device.timeout || 60,
     thinkingPhrases: device.thinking_phrases,
@@ -276,8 +279,10 @@ async function handleOperator(call, device, ctx) {
     await transferTo(String(target), 'Taste ' + digit, false);
   });
 
+  const sprachtext = call.pbxCaller && call.pbxCaller.sprachtext;
   await call.converse(device.agent, {
-    greeting: device.greeting || operatorGreeting(caller),
+    greeting: sprachtext ? null : device.greeting || operatorGreeting(caller),
+    firstTranscript: sprachtext,
     devicePrompt: devicePrompt,
     timeout: device.timeout || 30,
     firstSilenceMs: device.silence_hint_ms === undefined ? OPERATOR_SILENCE_MS : device.silence_hint_ms,

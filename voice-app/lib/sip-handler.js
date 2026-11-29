@@ -74,10 +74,13 @@ function extractPbxCaller(req) {
     try { return decodeURIComponent(String(v).replace(/\+/g, ' ')).trim(); } catch (e) { return String(v).trim(); }
   };
   const info = { ext: get('X-PBX-Caller-Ext'), person: get('X-PBX-Caller-Person'), name: get('X-PBX-Caller-Name'),
-    geraet: get('X-PBX-Caller-Geraet'), ort: get('X-PBX-Caller-Ort') };
+    geraet: get('X-PBX-Caller-Geraet'), ort: get('X-PBX-Caller-Ort'),
+    // Was der Anrufer in der Sprechpause (nach dem Piep) schon gesagt hat, von der Anlage erkannt
+    sprachtext: get('X-PBX-Sprachtext') };
   if (!Object.values(info).some(Boolean)) return null;
   // Kam über die Sprechpause von Hauptmenü/Menü 7: der Anrufer redet schon
-  info.sprechpause = /^(1|ja|true|talk)$/i.test(get('X-PBX-Sprechpause')) || /sprechpause/i.test(get('X-PBX-Via'));
+  info.sprechpause = !!info.sprachtext ||
+    /^(1|ja|true|talk)$/i.test(get('X-PBX-Sprechpause')) || /sprechpause/i.test(get('X-PBX-Via'));
   return info;
 }
 

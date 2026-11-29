@@ -16,10 +16,13 @@ test('X-PBX-Caller headers are decoded, Sprechpause erkannt', () => {
     'X-PBX-Caller-Name': 'Julian', 'X-PBX-Caller-Geraet': 'Snom',
     'X-PBX-Caller-Ort': 'Julians%20Zimmer%2C%20Schreibtisch%20links' }));
   assert.deepStrictEqual(c, { ext: '502', person: 'julian', name: 'Julian', geraet: 'Snom',
-    ort: 'Julians Zimmer, Schreibtisch links', sprechpause: false });
+    ort: 'Julians Zimmer, Schreibtisch links', sprachtext: '', sprechpause: false });
   assert.strictEqual(extractPbxCaller(req({})), null);
   assert.strictEqual(extractPbxCaller(req({ 'X-PBX-Caller-Ext': '502', 'X-PBX-Sprechpause': '1' })).sprechpause, true);
   assert.strictEqual(extractPbxCaller(req({ 'X-PBX-Caller-Ext': '502', 'X-PBX-Via': 'sprechpause' })).sprechpause, true);
+  const st = extractPbxCaller(req({ 'X-PBX-Caller-Ext': '502', 'X-PBX-Sprachtext': 'Mach%20das%20Licht%20im%20Flur%20an' }));
+  assert.strictEqual(st.sprachtext, 'Mach das Licht im Flur an');
+  assert.strictEqual(st.sprechpause, true);
 });
 
 test('greeting: nur wer anruft; ohne Person Nebenstelle (+Raum) und Hinweis auf 12; Sprechpause kurz', () => {
@@ -75,4 +78,24 @@ test('REFER outcome: 404 sipfrag fails, dialog end succeeds, timeout null', asyn
 
   d = mk(); o = waitForReferOutcome(d, 20);
   assert.strictEqual(await o.promise, null);
+});
+
+test('converse: firstTranscript wird ohne Zuhören als erste Äußerung genommen', async () => {
+  const { CallSession } = require('../lib/call-session');
+  const said = [];
+  const asked = [];
+  let listened = 0;
+  const fake = Object.create(CallSession.prototype);
+  Object.assign(fake, {
+    active: true, handedOff: false, callerId: '502', device: { extension: '703' },
+    say: async (t) => { said.push(t); },
+    listen: async () => { listened++; fake.active = false; return ''; },
+    askClaude: async (api, t) => { asked.push(t); return '🗣️ VOICE_RESPONSE: Licht ist an.'; }
+  });
+  await fake.converse('http://x', { greeting: null, firstTranscript: 'Mach das Licht im Flur an',
+    firstSilenceMs: 5000, onFirstSilence: async () => said.push('HINT') });
+  assert.deepStrictEqual(asked, ['Mach das Licht im Flur an']);
+  assert.ok(!said.includes('HINT'));
+  assert.strictEqual(said[0], 'Licht ist an.');
+  assert.strictEqual(listened, 1);
 });

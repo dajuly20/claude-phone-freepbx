@@ -328,12 +328,18 @@ class CallSession {
    *   [{ ms, run }] – still nothing after `ms` → await run(), keep listening
    * @param {Function} [opts.beforeAsk] - (transcript) => 'stop' to handle it without Claude
    * @param {Function} [opts.extraPrompt] - (transcript) => text appended to devicePrompt for this turn
+   * @param {string} [opts.firstTranscript] - the caller already spoke (PBX speech pause):
+   *   use this as the first utterance instead of listening; silence hints are skipped
    */
   async converse(apiUrl, { greeting, devicePrompt, timeout, maxTurns = 20, onResponse,
-    firstSilenceMs = 0, onFirstSilence, silenceHints = [], beforeAsk, extraPrompt, thinkingPhrases } = {}) {
+    firstSilenceMs = 0, onFirstSilence, silenceHints = [], beforeAsk, extraPrompt, thinkingPhrases,
+    firstTranscript } = {}) {
     if (greeting) await this.say(greeting);
-    const hints = [...(firstSilenceMs > 0 && onFirstSilence ? [{ ms: firstSilenceMs, run: onFirstSilence }] : []),
+    const hints = firstTranscript ? [] : [
+      ...(firstSilenceMs > 0 && onFirstSilence ? [{ ms: firstSilenceMs, run: onFirstSilence }] : []),
       ...silenceHints.filter(h => h && h.ms > 0 && h.run)];
+    let pending = firstTranscript ? String(firstTranscript).trim() : '';
+    if (pending) log('CONVERSATION already said (PBX): "' + pending + '"');
 
     let turn = 0;
     while (turn < maxTurns && this.active && !this.handedOff) {
@@ -341,7 +347,8 @@ class CallSession {
       log('CONVERSATION Turn ' + turn + '/' + maxTurns + ' (' + apiUrl + ')');
 
       const hint = turn === 1 && hints.length ? hints[0] : null;
-      const transcript = await this.listen(hint ? { noSpeechMs: hint.ms } : {});
+      const transcript = pending || await this.listen(hint ? { noSpeechMs: hint.ms } : {});
+      pending = '';
       if (!this.active || this.handedOff) break;
       if (!transcript && hint) {
         hints.shift();
