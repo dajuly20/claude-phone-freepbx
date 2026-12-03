@@ -7,6 +7,7 @@ const axios = require('axios');
 const hostControl = require('./host-control');
 const pbxDirectory = require('./pbx-directory');
 const recentTargets = require('./recent-targets');
+const { inviteToConference, parseKonferenz } = require('./conference-invite');
 const contacts = require('./contacts');
 const { parseYesNo, sleep } = require('./call-session');
 
@@ -324,6 +325,16 @@ async function handleOperator(call, device, ctx) {
       return (await transferTo(target, 'Stichwort: ' + transcript, false)) ? 'stop' : 'continue';
     },
     onResponse: async function(response) {
+      // "👥 KONFERENZ: 24, 23" → die Ziele anrufen und in den Konferenzraum holen,
+      // den Anrufer selbst schon mal in den Konferenzraum stellen
+      const konferenz = parseKonferenz(response);
+      if (konferenz && konferenz.length) {
+        const room = String(device.conference_room || '9');
+        inviteToConference(konferenz, { srf: ctx.srf, mediaServer: ctx.mediaServer, options: ctx, device, room,
+          inviter: caller.name || caller.room || 'Jemand aus der WG' })
+          .catch((err) => log('KONFERENZ Einladen fehlgeschlagen: ' + err.message));
+        return (await transferTo(room, 'Konferenz mit ' + konferenz.join(', '), false)) ? 'stop' : 'continue';
+      }
       const match = response.match(TRANSFER_RE);
       if (!match) return 'continue';
       return (await transferTo(match[1], 'Claude', true)) ? 'stop' : 'continue';

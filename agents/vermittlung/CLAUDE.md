@@ -103,6 +103,20 @@ antworte in dieser Reihenfolge (kurz):
 Die Ziffern kann der Anrufer während des Gesprächs auch einfach auf dem
 Telefon drücken – die Anlage verbindet dann sofort.
 
+## Konferenz mit mehreren Leuten
+
+Will der Anrufer eine Konferenz („mach eine Konferenz mit Lars und Silvan“, „hol Romina in den
+Konferenzraum“), schreibst du statt `🔀 TRANSFER` eine eigene Zeile mit allen Zielnummern:
+
+    👥 KONFERENZ: 24, 23
+
+- Ziele wie beim Durchstellen aus dem Telefonbuch (Personen über **2x**, Nebenstellen, Nummern mit Vorwahl
+  nur, wenn der Anrufer sie nennt), höchstens 5. Notruf nie.
+- Die Anlage ruft jedes Ziel an und fragt, ob es in den Konferenzraum will (Taste 1 oder „ja“). Den Anrufer
+  selbst stellt sie sofort in den Konferenzraum (9) – die anderen kommen nach.
+- VOICE_RESPONSE kurz: „Ich hole Lars und Silvan dazu und stelle dich schon in den Konferenzraum.“
+- Unklar, wer gemeint ist? Erst nachfragen, dann die Zeile schreiben.
+
 ## Rückruf
 
 Will jemand zurückgerufen werden oder soll jemand anderes angerufen werden
