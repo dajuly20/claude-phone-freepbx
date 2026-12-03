@@ -55,10 +55,21 @@ async function agentReady(call, device) {
  */
 function identifyCaller(callerId, pbxCaller) {
   const id = callerId && callerId !== 'unknown' ? String(callerId) : '';
+  const ownerPerson = (process.env.OWNER_PERSON || 'julian').toLowerCase();
+  // Von außen mit PIN (X-PBX-Extern: wg|<person>): darf alles wie intern, Julians PIN wie Julian
+  if (pbxCaller && pbxCaller.extern) {
+    const who = pbxCaller.extern.toLowerCase();
+    const person = who === 'wg' ? '' : who;
+    const name = person
+      ? (pbxCaller.name && !/^extern$/i.test(pbxCaller.name) ? pbxCaller.name : person[0].toUpperCase() + person.slice(1))
+      : '';
+    return { owner: person === ownerPerson, name, extern: true, sprechpause: !!pbxCaller.sprechpause,
+      line: '[ANRUFER] von außen' + (id ? ', Nummer ' + id : '') + ', per PIN an der Telefonanlage angemeldet als ' +
+        (person ? name : 'WG-Mitglied (Person unbekannt)') + '. Darf alles wie ein interner Anrufer.' };
+  }
   // Internal call with details from the PBX (X-PBX-Caller-* headers)
   if (pbxCaller && (pbxCaller.ext || pbxCaller.person || pbxCaller.ort)) {
     const ext = pbxCaller.ext || id;
-    const ownerPerson = (process.env.OWNER_PERSON || 'julian').toLowerCase();
     const owner = (pbxCaller.person && pbxCaller.person.toLowerCase() === ownerPerson) || contacts.isOwner(ext);
     const name = pbxCaller.person ? (pbxCaller.name || pbxCaller.person) : '';
     const details = [name || 'Gemeinschaftstelefon', pbxCaller.geraet && 'Gerät: ' + pbxCaller.geraet,
@@ -119,6 +130,7 @@ function operatorGreeting(caller) {
   if (caller.sprechpause) return READY_GREETING;
   // Nur wer anruft (Person), nicht Gerät/Ort. Ohne Person: Nebenstelle (+ Raum) und Hinweis auf die 12
   if (caller.name) return OPERATOR_INTRO + 'Hallo ' + caller.name + '. ' + OPERATOR_QUESTION;
+  if (caller.extern) return OPERATOR_INTRO + 'Hallo, du rufst von außen an. ' + OPERATOR_QUESTION;
   if (caller.extension) {
     return OPERATOR_INTRO + 'Hallo, Nebenstelle ' + spokenDigits(caller.extension) +
       (caller.room ? ', ' + caller.room : '') + '. Wer du bist, kannst du mit der 1 2 einstellen. ' + OPERATOR_QUESTION;

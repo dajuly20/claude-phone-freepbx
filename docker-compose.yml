@@ -66,6 +66,7 @@ configs:
           host: julian-pc
           password: ${EXT_701_PASSWORD}
           description: Claude Code auf Julians Rechner. Weckt den Rechner bei Bedarf.
+          voice: DUAKkudcC2PI6KEqJ60K           # wie das Fräulein (700) – Hauptmenü 0 und 1 klingen gleich
 
         "702":
           name: Netzwerk-Agent

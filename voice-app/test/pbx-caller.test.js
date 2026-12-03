@@ -16,7 +16,7 @@ test('X-PBX-Caller headers are decoded, Sprechpause erkannt', () => {
     'X-PBX-Caller-Name': 'Julian', 'X-PBX-Caller-Geraet': 'Snom',
     'X-PBX-Caller-Ort': 'Julians%20Zimmer%2C%20Schreibtisch%20links' }));
   assert.deepStrictEqual(c, { ext: '502', person: 'julian', name: 'Julian', geraet: 'Snom',
-    ort: 'Julians Zimmer, Schreibtisch links', sprachtext: '', sprechpause: false });
+    ort: 'Julians Zimmer, Schreibtisch links', sprachtext: '', extern: '', sprechpause: false });
   assert.strictEqual(extractPbxCaller(req({})), null);
   assert.strictEqual(extractPbxCaller(req({ 'X-PBX-Caller-Ext': '502', 'X-PBX-Sprechpause': '1' })).sprechpause, true);
   assert.strictEqual(extractPbxCaller(req({ 'X-PBX-Caller-Ext': '502', 'X-PBX-Via': 'sprechpause' })).sprechpause, true);
@@ -98,4 +98,20 @@ test('converse: firstTranscript wird ohne Zuhören als erste Äußerung genommen
   assert.ok(!said.includes('HINT'));
   assert.strictEqual(said[0], 'Licht ist an.');
   assert.strictEqual(listened, 1);
+});
+
+test('X-PBX-Extern: PIN caller counts like the person, wg without name', () => {
+  const j = extractPbxCaller(req({ 'X-PBX-Extern': 'julian', 'X-PBX-Caller-Name': 'extern' }));
+  assert.strictEqual(j.extern, 'julian');
+  const julian = identifyCaller('+4917012345', j);
+  assert.strictEqual(julian.owner, true);
+  assert.strictEqual(julian.name, 'Julian');
+  assert.match(julian.line, /von außen, Nummer \+4917012345, per PIN .* als Julian\. Darf alles/);
+  assert.match(operatorGreeting(julian), /Hallo Julian\./);
+
+  const wg = identifyCaller('+4976112345', extractPbxCaller(req({ 'X-PBX-Extern': 'wg' })));
+  assert.strictEqual(wg.owner, false);
+  assert.strictEqual(wg.name, '');
+  assert.match(wg.line, /WG-Mitglied/);
+  assert.match(operatorGreeting(wg), /du rufst von außen an\./);
 });

@@ -76,7 +76,9 @@ function extractPbxCaller(req) {
   const info = { ext: get('X-PBX-Caller-Ext'), person: get('X-PBX-Caller-Person'), name: get('X-PBX-Caller-Name'),
     geraet: get('X-PBX-Caller-Geraet'), ort: get('X-PBX-Caller-Ort'),
     // Was der Anrufer in der Sprechpause (nach dem Piep) schon gesagt hat, von der Anlage erkannt
-    sprachtext: get('X-PBX-Sprachtext') };
+    sprachtext: get('X-PBX-Sprachtext'),
+    // Anruf von außen, per PIN angemeldet: "wg" oder Person ("julian")
+    extern: get('X-PBX-Extern') };
   if (!Object.values(info).some(Boolean)) return null;
   // Kam über die Sprechpause von Hauptmenü/Menü 7: der Anrufer redet schon
   info.sprechpause = !!info.sprachtext ||
