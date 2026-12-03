@@ -7,7 +7,13 @@
       "NotebookEdit",
       "WebFetch",
       "WebSearch",
-      "Task"
+      "Task",
+      "Read",
+      "Glob",
+      "Grep",
+      "Read(/proc/**)",
+      "Read(/home/**)",
+      "Read(/opt/**)"
     ]
   }
 }
