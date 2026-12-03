@@ -21,7 +21,7 @@ const YAML = require('yaml');
 const logger = require('./logger');
 
 const CONFIG_PATH = process.env.EXTENSIONS_CONFIG || '/app/config/extensions.yml';
-const TYPES = ['operator', 'host', 'claude', 'placeholder'];
+const TYPES = ['operator', 'host', 'claude', 'placeholder', 'guest'];
 const HOTLINES_DIR = process.env.HOTLINES_DIR || '/app/hotlines';
 
 // Für alle Hotlines: so geht es zurück ins Menü und so wird aufgelegt

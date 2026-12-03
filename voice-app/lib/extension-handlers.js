@@ -8,6 +8,7 @@ const hostControl = require('./host-control');
 const pbxDirectory = require('./pbx-directory');
 const recentTargets = require('./recent-targets');
 const { inviteToConference, parseKonferenz } = require('./conference-invite');
+const guest = require('./guest');
 const contacts = require('./contacts');
 const { parseYesNo, sleep, extractVoiceLine } = require('./call-session');
 
@@ -245,6 +246,72 @@ async function handleClaude(call, device) {
       return 'continue';
     }
   });
+}
+
+/**
+ * type: guest – Gast-Empfang für Anrufer von außen (704). Eigener Agent ohne Werkzeuge,
+ * Ziele nur aus der festen Liste (guest.js), keine Rückrufe/Konferenz/Adressbuch,
+ * nach max_turns (3) automatisch auf die WG-Mailbox.
+ */
+async function handleGuest(call, device) {
+  if (!(await agentReady(call, device))) return;
+  const allowed = (device.allowed_targets || guest.DEFAULT_TARGETS).map(String);
+  const mailbox = String(device.mailbox_target || '219');
+  const [pbx, guestBook] = await Promise.all([pbxDirectory.fetchDirectory(), guest.fetchGuestBook()]);
+  const known = guest.isKnown(call.pbxCaller);
+  const name = known ? (call.pbxCaller.name || call.pbxCaller.person) : '';
+  const devicePrompt = [
+    device.prompt || '',
+    '[GAST-TELEFONBUCH]',
+    guest.buildGuestDirectory({ pbx, guestBook, allowed, known }),
+    '[END GAST-TELEFONBUCH]',
+    '[ANRUFER] von außen' + (known ? ', von der Telefonanlage erkannt als ' + name : ', unbekannt') + '.',
+    'Zum Verbinden schreibe eine eigene Zeile "🔀 TRANSFER: <nummer>" zusätzlich zur VOICE_RESPONSE.'
+  ].filter(Boolean).join('\n');
+
+  let connected = false;
+  async function connect(target, why) {
+    call.handedOff = true;
+    log('GAST transfer -> ' + target + ' (' + why + ')');
+    try {
+      await call.transfer(target);
+      connected = true;
+      return true;
+    } catch (err) {
+      log('TRANSFER failed: ' + err.message);
+      call.handedOff = false;
+      await call.say('Das hat leider nicht geklappt.');
+      return false;
+    }
+  }
+
+  const sprachtext = call.pbxCaller && call.pbxCaller.sprachtext;
+  await call.converse(device.agent, {
+    greeting: sprachtext ? null : device.greeting || 'Schön, dass du anrufst. Wen möchtest du sprechen?',
+    firstTranscript: sprachtext,
+    devicePrompt,
+    timeout: device.timeout || 30,
+    maxTurns: device.max_turns || 3,
+    maxSilentTurns: 0,          // Stille zählt einfach als Runde – danach Mailbox
+    callbacks: false,           // keine Rückrufe für Gäste
+    endText: null,
+    thinkingPhrases: device.thinking_phrases || ['Einen Moment bitte.', 'Ich schaue nach.'],
+    onResponse: async function(response) {
+      const m = response.match(TRANSFER_RE);
+      if (!m) return 'continue';
+      if (!guest.isAllowed(m[1], allowed)) {
+        log('GAST abgelehnt: ' + m[1]);
+        await call.say('Dorthin kann ich dich leider nicht verbinden.');
+        return 'continue';
+      }
+      return (await connect(m[1], 'Claude')) ? 'stop' : 'continue';
+    }
+  });
+
+  if (!connected && call.active && !call.handedOff && call.endReason === 'maxturns') {
+    await call.say('Ich verbinde dich mit der WG-Mailbox. Sprich einfach nach dem Ton.');
+    await connect(mailbox, 'Rundenlimit');
+  }
 }
 
 /** type: placeholder – say message, hang up */
@@ -574,7 +641,8 @@ const HANDLERS = {
   claude: handleClaude,
   operator: handleOperator,
   host: handleHost,
-  placeholder: handlePlaceholder
+  placeholder: handlePlaceholder,
+  guest: handleGuest
 };
 
 async function runExtension(call, device, ctx) {

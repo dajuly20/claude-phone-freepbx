@@ -333,7 +333,8 @@ class CallSession {
    */
   async converse(apiUrl, { greeting, devicePrompt, timeout, maxTurns = 20, onResponse,
     firstSilenceMs = 0, onFirstSilence, silenceHints = [], beforeAsk, extraPrompt, thinkingPhrases,
-    firstTranscript, maxSilentTurns = 3 } = {}) {
+    firstTranscript, maxSilentTurns = 3, callbacks = true, endText } = {}) {
+    this.endReason = '';
     if (greeting) await this.say(greeting);
     const hints = firstTranscript ? [] : [
       ...(firstSilenceMs > 0 && onFirstSilence ? [{ ms: firstSilenceMs, run: onFirstSilence }] : []),
@@ -363,6 +364,7 @@ class CallSession {
         if (maxSilentTurns > 0 && silent >= maxSilentTurns) {
           log('CONVERSATION ' + silent + ' Runden Stille – lege auf');
           await this.say('Ich höre nichts mehr. Ich lege jetzt auf.');
+          this.endReason = 'silence';
           return;
         }
         await this.say("Ich habe nichts verstanden. Bist du noch da?");
@@ -372,6 +374,7 @@ class CallSession {
 
       if (isGoodbye(transcript)) {
         await this.say("Auf Wiederhören! Ruf gerne jederzeit wieder an.");
+        this.endReason = 'goodbye';
         return;
       }
 
@@ -379,18 +382,21 @@ class CallSession {
       if (this.handedOff) break;
 
       const extra = extraPrompt ? await extraPrompt(transcript) : '';
-      const prompt = [devicePrompt || '', extra, CALLBACK_HINT].filter(Boolean).join('\n');
+      const prompt = [devicePrompt || '', extra, callbacks ? CALLBACK_HINT : ''].filter(Boolean).join('\n');
       const response = await this.askClaude(apiUrl, transcript, { devicePrompt: prompt, timeout, thinkingPhrases });
       if (!this.active || this.handedOff) break;
 
       await this.say(extractVoiceLine(response));
-      const cb = scheduleCallbacks(response, { callerId: this.callerId, device: this.device && this.device.extension });
-      if (cb.failed.length) await this.say('Den Rückruf konnte ich leider nicht anlegen.');
+      if (callbacks) {
+        const cb = scheduleCallbacks(response, { callerId: this.callerId, device: this.device && this.device.extension });
+        if (cb.failed.length) await this.say('Den Rückruf konnte ich leider nicht anlegen.');
+      }
       if (onResponse && (await onResponse(response)) === 'stop') return;
     }
 
     if (turn >= maxTurns && this.active && !this.handedOff) {
-      await this.say("Wir haben jetzt schon eine Weile gesprochen. Auf Wiederhören!");
+      this.endReason = 'maxturns';
+      if (endText !== null) await this.say(endText || "Wir haben jetzt schon eine Weile gesprochen. Auf Wiederhören!");
     }
   }
 
