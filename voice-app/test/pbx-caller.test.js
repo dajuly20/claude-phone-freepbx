@@ -16,7 +16,7 @@ test('X-PBX-Caller headers are decoded, Sprechpause erkannt', () => {
     'X-PBX-Caller-Name': 'Julian', 'X-PBX-Caller-Geraet': 'Snom',
     'X-PBX-Caller-Ort': 'Julians%20Zimmer%2C%20Schreibtisch%20links' }));
   assert.deepStrictEqual(c, { ext: '502', person: 'julian', name: 'Julian', geraet: 'Snom',
-    ort: 'Julians Zimmer, Schreibtisch links', sprachtext: '', extern: '', konferenz: '', zurueck: '', ungueltig: '', sprechpause: false });
+    ort: 'Julians Zimmer, Schreibtisch links', sprachtext: '', extern: '', konferenz: '', zurueck: '', ungueltig: '', bekannt: '', anwesenheit: '', sprechpause: false });
   assert.strictEqual(extractPbxCaller(req({})), null);
   assert.strictEqual(extractPbxCaller(req({ 'X-PBX-Caller-Ext': '502', 'X-PBX-Sprechpause': '1' })).sprechpause, true);
   assert.strictEqual(extractPbxCaller(req({ 'X-PBX-Caller-Ext': '502', 'X-PBX-Via': 'sprechpause' })).sprechpause, true);

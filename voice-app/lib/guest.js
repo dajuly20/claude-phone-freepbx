@@ -30,6 +30,7 @@ function isAllowed(target, allowed) {
 /** Bekannt = die Anlage hat ihn erkannt (Person oder Name, nicht „extern“/„unbekannt“) */
 function isKnown(pbxCaller) {
   if (!pbxCaller) return false;
+  if (pbxCaller.bekannt) return pbxCaller.bekannt === '1';   // Anlage sagt es ausdrücklich (X-PBX-Bekannt)
   if (pbxCaller.person) return true;
   return !!(pbxCaller.name && !/^(extern|unbekannt|anonymous|nebenstelle\b)/i.test(pbxCaller.name));
 }
@@ -70,6 +71,18 @@ function buildGuestDirectory({ pbx, guestBook, allowed, known }) {
   return lines.join('\n') || '(keine Ziele verfügbar – verbinde mit der WG-Mailbox)';
 }
 
+const ZUSTAND = { home: 'zu Hause', not_home: 'nicht zu Hause', away: 'nicht zu Hause', unknown: 'unbekannt' };
+
+/** X-PBX-Anwesenheit "julian=home;lars=not_home" → "- Julian: zu Hause\n- Lars: nicht zu Hause" ('' wenn leer) */
+function presenceText(header) {
+  return String(header || '').split(/[;,]/).map((p) => p.trim()).filter(Boolean).map((p) => {
+    const [who, state] = p.split('=').map((x) => (x || '').trim());
+    if (!/^[a-zäöüß_-]{1,30}$/i.test(who)) return '';
+    const name = who.charAt(0).toUpperCase() + who.slice(1);
+    return '- ' + name + ': ' + (ZUSTAND[String(state).toLowerCase()] || 'unbekannt');
+  }).filter(Boolean).join('\n');
+}
+
 function _resetCache() { cache = null; }
 
-module.exports = { DEFAULT_TARGETS, isAllowed, isKnown, fetchGuestBook, buildGuestDirectory, _resetCache };
+module.exports = { DEFAULT_TARGETS, isAllowed, isKnown, fetchGuestBook, buildGuestDirectory, presenceText, _resetCache };

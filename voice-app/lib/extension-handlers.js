@@ -14,7 +14,8 @@ const { parseYesNo, sleep, extractVoiceLine } = require('./call-session');
 
 const TRANSFER_RE = /🔀\s*TRANSFER:\s*\*?\*?\s*([0-9*#+]+)/i;
 const HANGUP_RE = /📴\s*AUFLEGEN/i;
-const RECHNER_RE = /💻\s*RECHNER/i;   // Fräulein gibt an Claude auf Julians Rechner weiter (0 und 1 zusammengelegt)
+const RECHNER_RE = /💻\s*RECHNER/i;
+const RECHNER_TARGETS = ['701', '13', '013'];   // nie per REFER (Anlage lässt 701 nur für Julian zu)   // Fräulein gibt an Claude auf Julians Rechner weiter (0 und 1 zusammengelegt)
 
 // Raute/Stern in Gesprächen mit 700–703: # = Bug/Wunsch aufsprechen (Anlage), ✱ = zurück ins Hauptmenü
 // (bei 703 ins Menü 7). Je Nebenstelle: star_hash: false/true, bug_target, star_target.
@@ -266,6 +267,9 @@ async function handleGuest(call, device) {
     guest.buildGuestDirectory({ pbx, guestBook, allowed, known }),
     '[END GAST-TELEFONBUCH]',
     '[ANRUFER] von außen' + (known ? ', von der Telefonanlage erkannt als ' + name : ', unbekannt') + '.',
+    // Anwesenheit nur für bekannte Anrufer und nur, was die Anlage freigegeben mitschickt
+    known && guest.presenceText(call.pbxCaller && call.pbxCaller.anwesenheit)
+      ? '[ANWESENHEIT – freigegeben, darfst du sagen]\n' + guest.presenceText(call.pbxCaller.anwesenheit) : '',
     'Zum Verbinden schreibe eine eigene Zeile "🔀 TRANSFER: <nummer>" zusätzlich zur VOICE_RESPONSE.'
   ].filter(Boolean).join('\n');
 
@@ -517,6 +521,13 @@ async function handleOperator(call, device, ctx) {
       const match = response.match(TRANSFER_RE);
       if (!match) return 'continue';
       if (fromConference && match[1] === fromConference) return 'stop'; // Anlage holt ihn zurück
+      // 701 (Claude auf Julians Laptop) nie per REFER – nur Julian, und dann im selben Gespräch
+      if (RECHNER_TARGETS.includes(match[1])) {
+        rechner = caller.owner ? await findRechner(ctx) : null;
+        if (rechner) return 'stop';
+        await call.say(caller.owner ? 'Dein Rechner ist gerade nicht erreichbar.' : 'Das geht nur für Julian.');
+        return 'continue';
+      }
       return (await transferTo(match[1], 'Claude', true)) ? 'stop' : 'continue';
     }
   });

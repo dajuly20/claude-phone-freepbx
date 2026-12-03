@@ -57,3 +57,11 @@ test('converse: callbacks:false hängt keinen Rückruf-Hinweis an, maxturns setz
   assert.ok(!said.some(t => /Rückruf/.test(t)));
   assert.ok(!said.some(t => /eine Weile gesprochen/.test(t)));
 });
+
+test('X-PBX-Bekannt entscheidet, Anwesenheit wird lesbar', () => {
+  assert.strictEqual(guest.isKnown({ bekannt: '0', name: 'Oma Erika' }), false);
+  assert.strictEqual(guest.isKnown({ bekannt: '1' }), true);
+  assert.strictEqual(guest.presenceText('julian=home;lars=not_home'), '- Julian: zu Hause\n- Lars: nicht zu Hause');
+  assert.strictEqual(guest.presenceText('x=home; <script>=home'), '- X: zu Hause');
+  assert.strictEqual(guest.presenceText(''), '');
+});

@@ -84,7 +84,10 @@ function extractPbxCaller(req) {
     // Wohin ✱ zurückführt (Wählnummer, von der Anlage beim Weiterleiten gesetzt)
     zurueck: get('X-PBX-Zurueck'),
     // Vorher gewählte, nicht vergebene Nummer (Anlage leitet ungültige Wahl zur 0 um)
-    ungueltig: get('X-PBX-Ungueltig') };
+    ungueltig: get('X-PBX-Ungueltig'),
+    // Gast-Empfang (704): von der Anlage erkannt? (0|1) und freigegebene Anwesenheit "julian=home;lars=not_home"
+    bekannt: get('X-PBX-Bekannt'),
+    anwesenheit: get('X-PBX-Anwesenheit') };
   if (!Object.values(info).some(Boolean)) return null;
   // Kam über die Sprechpause von Hauptmenü/Menü 7: der Anrufer redet schon
   info.sprechpause = !!info.sprachtext ||
