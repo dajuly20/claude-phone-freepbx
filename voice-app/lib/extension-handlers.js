@@ -253,14 +253,20 @@ async function handleOperator(call, device, ctx) {
   const directory = pbxDirectory.buildText(
     pbx, ctx.deviceRegistry.getAll(), ctx.deviceRegistry.getDirectory(), device.extension);
 
+  // Per Taste aus dem Konferenzraum gekommen (X-PBX-Konferenz: <raum>)
+  const fromConference = /^[0-9*#]+$/.test((call.pbxCaller && call.pbxCaller.konferenz) || '')
+    ? call.pbxCaller.konferenz : '';
   const devicePrompt = [
     device.prompt || '',
     '[TELEFONBUCH]',
     directory,
     '[END TELEFONBUCH]',
     caller.line,
+    fromConference ? '[KONFERENZ] Der Anrufer kommt per Taste aus dem Konferenzraum ' + fromConference +
+      '. Wen er nennt, holst du mit "👥 KONFERENZ: <nummern>" dazu; will er niemanden mehr, schick ihn mit ' +
+      '"🔀 TRANSFER: ' + fromConference + '" zurück.' : '',
     'Zum Durchstellen schreibe eine eigene Zeile "🔀 TRANSFER: <nummer>" zusätzlich zur VOICE_RESPONSE.'
-  ].join('\n');
+  ].filter(Boolean).join('\n');
 
   let transferring = false;
   let revealed = false;
@@ -294,7 +300,8 @@ async function handleOperator(call, device, ctx) {
 
   const sprachtext = call.pbxCaller && call.pbxCaller.sprachtext;
   await call.converse(device.agent, {
-    greeting: sprachtext ? null : device.greeting || operatorGreeting(caller),
+    greeting: sprachtext ? null : fromConference ? 'Vermittlung. Wen soll ich in die Konferenz holen?'
+      : device.greeting || operatorGreeting(caller),
     firstTranscript: sprachtext,
     devicePrompt: devicePrompt,
     timeout: device.timeout || 30,
@@ -329,7 +336,7 @@ async function handleOperator(call, device, ctx) {
       // den Anrufer selbst schon mal in den Konferenzraum stellen
       const konferenz = parseKonferenz(response);
       if (konferenz && konferenz.length) {
-        const room = String(device.conference_room || '9');
+        const room = String(fromConference || device.conference_room || '9');
         inviteToConference(konferenz, { srf: ctx.srf, mediaServer: ctx.mediaServer, options: ctx, device, room,
           inviter: caller.name || caller.room || 'Jemand aus der WG' })
           .catch((err) => log('KONFERENZ Einladen fehlgeschlagen: ' + err.message));
