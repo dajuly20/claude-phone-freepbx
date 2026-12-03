@@ -16,7 +16,7 @@ test('X-PBX-Caller headers are decoded, Sprechpause erkannt', () => {
     'X-PBX-Caller-Name': 'Julian', 'X-PBX-Caller-Geraet': 'Snom',
     'X-PBX-Caller-Ort': 'Julians%20Zimmer%2C%20Schreibtisch%20links' }));
   assert.deepStrictEqual(c, { ext: '502', person: 'julian', name: 'Julian', geraet: 'Snom',
-    ort: 'Julians Zimmer, Schreibtisch links', sprachtext: '', extern: '', konferenz: '', zurueck: '', sprechpause: false });
+    ort: 'Julians Zimmer, Schreibtisch links', sprachtext: '', extern: '', konferenz: '', zurueck: '', ungueltig: '', sprechpause: false });
   assert.strictEqual(extractPbxCaller(req({})), null);
   assert.strictEqual(extractPbxCaller(req({ 'X-PBX-Caller-Ext': '502', 'X-PBX-Sprechpause': '1' })).sprechpause, true);
   assert.strictEqual(extractPbxCaller(req({ 'X-PBX-Caller-Ext': '502', 'X-PBX-Via': 'sprechpause' })).sprechpause, true);
@@ -146,4 +146,8 @@ test('✱ führt dorthin zurück, wo man herkam', () => {
   assert.strictEqual(starHashMap({ extension: '700' }, call({ 'X-PBX-Konferenz': '9', 'X-PBX-Zurueck': '9' }))['*'], 'AUFLEGEN');
   assert.strictEqual(starHashMap({ extension: '700' }, call({ 'X-PBX-Zurueck': 'drop table' }))['*'], '1');
   assert.strictEqual(starHashMap({ extension: '700' }, { pbxCaller: null })['*'], '1');
+});
+
+test('X-PBX-Ungueltig wird gelesen', () => {
+  assert.strictEqual(extractPbxCaller(req({ 'X-PBX-Ungueltig': '245', 'X-PBX-Caller-Ext': '502' })).ungueltig, '245');
 });

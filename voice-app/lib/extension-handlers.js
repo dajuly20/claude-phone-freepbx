@@ -306,12 +306,19 @@ async function handleOperator(call, device, ctx) {
   // Per Taste aus dem Konferenzraum gekommen (X-PBX-Konferenz: <raum>)
   const fromConference = /^[0-9*#]+$/.test((call.pbxCaller && call.pbxCaller.konferenz) || '')
     ? call.pbxCaller.konferenz : '';
+  // Ungültige Wahl, von der Anlage umgeleitet (X-PBX-Ungueltig: <nummer>)
+  const ungueltig = /^[0-9*#+]{1,20}$/.test((call.pbxCaller && call.pbxCaller.ungueltig) || '')
+    ? call.pbxCaller.ungueltig : '';
   const devicePrompt = [
     device.prompt || '',
     '[TELEFONBUCH]',
     directory,
     '[END TELEFONBUCH]',
     caller.line,
+    ungueltig ? '[UNGÜLTIG] Der Anrufer hatte eben die ' + ungueltig + ' gewählt – die ist nicht vergeben, das hat ' +
+      'die Anlage schon angesagt: nicht wiederholen. Liegt eine Nummer aus dem Telefonbuch nahe (Zahlendreher, ' +
+      'Ziffer zu viel oder zu wenig, z. B. 245 → 24), biete sie kurz an („Meintest du Lars, die 24?“) und verbinde ' +
+      'nach seinem Ja. Sagt er schon, wen er will, verbinde direkt. Sonst kurz fragen, wen er sprechen will.' : '',
     fromConference ? '[KONFERENZ] Der Anrufer kommt per Taste aus dem Konferenzraum ' + fromConference +
       '. Wen er nennt, holst du mit "👥 KONFERENZ: <nummern>" dazu. Will er niemanden (mehr), schreibe ' +
       '"📴 AUFLEGEN" – die Anlage holt ihn von selbst zurück in den Raum. Kein TRANSFER.' : '',
@@ -362,9 +369,10 @@ async function handleOperator(call, device, ctx) {
 
   const sprachtext = call.pbxCaller && call.pbxCaller.sprachtext;
   await call.converse(device.agent, {
-    greeting: sprachtext ? null : fromConference ? 'Vermittlung. Wen soll ich in die Konferenz holen?'
+    greeting: sprachtext || ungueltig ? null : fromConference ? 'Vermittlung. Wen soll ich in die Konferenz holen?'
       : device.greeting || operatorGreeting(caller),
-    firstTranscript: sprachtext,
+    // Ungültige Wahl ohne gesprochenen Satz: gleich mit einer Vermutung antworten statt zu begrüßen
+    firstTranscript: sprachtext || (ungueltig ? 'Ich hatte die ' + ungueltig + ' gewählt.' : ''),
     devicePrompt: devicePrompt,
     timeout: device.timeout || 30,
     firstSilenceMs: device.silence_hint_ms === undefined ? OPERATOR_SILENCE_MS : device.silence_hint_ms,

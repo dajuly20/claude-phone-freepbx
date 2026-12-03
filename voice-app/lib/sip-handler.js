@@ -82,7 +82,9 @@ function extractPbxCaller(req) {
     // Kommt per Taste aus einem Konferenzraum (Wert = Raum, z. B. "9"): Leute dazuholen, dann zurück
     konferenz: get('X-PBX-Konferenz'),
     // Wohin ✱ zurückführt (Wählnummer, von der Anlage beim Weiterleiten gesetzt)
-    zurueck: get('X-PBX-Zurueck') };
+    zurueck: get('X-PBX-Zurueck'),
+    // Vorher gewählte, nicht vergebene Nummer (Anlage leitet ungültige Wahl zur 0 um)
+    ungueltig: get('X-PBX-Ungueltig') };
   if (!Object.values(info).some(Boolean)) return null;
   // Kam über die Sprechpause von Hauptmenü/Menü 7: der Anrufer redet schon
   info.sprechpause = !!info.sprachtext ||
