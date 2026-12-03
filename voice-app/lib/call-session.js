@@ -321,6 +321,7 @@ class CallSession {
   /**
    * Multi-turn conversation with a claude-api-server.
    * @param {Function} [opts.onResponse] - (response) => 'continue' | 'stop'
+   * @param {Function} [opts.beforeSay] - (response) => 'stop' to handle it before the voice line is spoken
    * @param {number} [opts.firstSilenceMs] - after the greeting: if the caller says
    *   nothing (or nothing understandable) within this time, call opts.onFirstSilence()
    *   (once) and keep listening
@@ -333,7 +334,7 @@ class CallSession {
    */
   async converse(apiUrl, { greeting, devicePrompt, timeout, maxTurns = 20, onResponse,
     firstSilenceMs = 0, onFirstSilence, silenceHints = [], beforeAsk, extraPrompt, thinkingPhrases,
-    firstTranscript, maxSilentTurns = 3, callbacks = true, endText } = {}) {
+    firstTranscript, maxSilentTurns = 3, callbacks = true, endText, beforeSay } = {}) {
     this.endReason = '';
     if (greeting) await this.say(greeting);
     const hints = firstTranscript ? [] : [
@@ -386,6 +387,8 @@ class CallSession {
       const response = await this.askClaude(apiUrl, transcript, { devicePrompt: prompt, timeout, thinkingPhrases });
       if (!this.active || this.handedOff) break;
 
+      // beforeSay: die Antwort vor dem Vorlesen abfangen (z. B. Konferenz: sofort handeln, kurz bestätigen)
+      if (beforeSay && (await beforeSay(response)) === 'stop') return;
       await this.say(extractVoiceLine(response));
       if (callbacks) {
         const cb = scheduleCallbacks(response, { callerId: this.callerId, device: this.device && this.device.extension });

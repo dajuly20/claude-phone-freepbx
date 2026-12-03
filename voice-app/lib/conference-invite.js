@@ -12,7 +12,8 @@ const { CallSession, parseYesNo } = require('./call-session');
 
 const KONFERENZ_RE = /👥\s*KONFERENZ:\s*([0-9*#+][0-9*#+ ,;]*)/i;
 const MAX_TARGETS = 5;
-const ANSWER_MS = 8000;
+const ANSWER_MS = 6000;
+const ATTEMPTS = 5;
 
 function log(msg) {
   console.log('[' + new Date().toISOString() + '] ' + msg);
@@ -62,14 +63,24 @@ async function inviteOne(target, { srf, mediaServer, options, device, room, invi
 
     const frage = 'Hallo, hier ist die Vermittlung. ' + (inviter || 'Jemand') +
       ' holt dich in den Konferenzraum. Mit der 1 oder „ja“ bist du dabei.';
+    // Manche Ziele (Personen 2x) nimmt die Anlage sofort an und lässt erst danach die Telefone klingeln –
+    // dann hört der Mensch erst später zu. Deshalb die ganze Frage mehrmals (ca. 45 s lang) wiederholen.
     let antwort = null;
-    for (let versuch = 0; versuch < 2 && antwort === null && call.active; versuch++) {
-      await call.say(versuch === 0 ? frage : 'Möchtest du in den Konferenzraum? Drück die 1 oder sag ja.');
+    for (let versuch = 0; versuch < ATTEMPTS && antwort === null && call.active; versuch++) {
+      await call.say(versuch === 0 ? frage : 'Hier ist die Vermittlung. ' + (inviter || 'Jemand') +
+        ' möchte dich im Konferenzraum. Drück die 1 oder sag ja.');
       antwort = await askToJoin(call, ANSWER_MS);
     }
     if (antwort === true) {
       await call.say('Ich verbinde dich mit dem Konferenzraum.');
-      await call.transfer(room);
+      try {
+        await call.transfer(room);
+      } catch (err) {
+        log('KONFERENZ REFER ' + target + ' → ' + room + ' fehlgeschlagen: ' + err.message);
+        await call.say('Das Verbinden hat nicht geklappt. Wähl bitte selbst die ' + room + '.');
+        return 'fehler';
+      }
+      log('KONFERENZ ' + target + ' ist im Raum ' + room);
       return 'dabei';
     }
     await call.say(antwort === false ? 'Alles klar, dann nicht. Tschüss!' : 'Ich habe nichts gehört. Tschüss!');

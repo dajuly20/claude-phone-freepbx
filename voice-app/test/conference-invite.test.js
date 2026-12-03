@@ -45,3 +45,11 @@ test('inviteToConference: Taste 1 / „ja“ → REFER auf 9, „nein“ abgeleh
 test('inviteToConference ohne srf → Fehler', async () => {
   await assert.rejects(inviteToConference(['24'], {}), /srf\/mediaServer/);
 });
+
+test('konferenzNamen: Namen aus dem Telefonbuch, sonst Nummer', () => {
+  const { konferenzNamen } = require('../lib/extension-handlers');
+  const pbx = { ziele: [{ nummer: '24', name: 'Lars' }, { nummer: '23', name: 'Silvan' }] };
+  assert.strictEqual(konferenzNamen(['24'], pbx), 'Lars');
+  assert.strictEqual(konferenzNamen(['24', '23'], pbx), 'Lars und Silvan');
+  assert.match(konferenzNamen(['24', '23', '77'], pbx), /^Lars, Silvan und die /);
+});

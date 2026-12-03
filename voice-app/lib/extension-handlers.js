@@ -69,6 +69,16 @@ const OPERATOR_REVEAL_MS = 10000;  // still silent after the menu → the Lord l
 const HOST_POLL_MS = 5000;
 const HOST_STATUS_EVERY_MS = 30000;
 
+/** ['24','23'] → "Lars und Silvan" (Namen aus dem Telefonbuch der Anlage, sonst die Nummer) */
+function konferenzNamen(targets, pbx) {
+  const ziele = (pbx && pbx.ziele) || [];
+  const namen = targets.map((t) => {
+    const z = ziele.find((x) => String(x.nummer) === String(t));
+    return z && z.name ? z.name : 'die ' + spokenDigits(t);
+  });
+  return namen.length > 1 ? namen.slice(0, -1).join(', ') + ' und ' + namen[namen.length - 1] : namen[0];
+}
+
 function log(msg) {
   console.log('[' + new Date().toISOString() + '] ' + msg);
 }
@@ -490,7 +500,17 @@ async function handleOperator(call, device, ctx) {
       await call.say('Ich stöpsle durch.');
       return (await transferTo(target, 'Stichwort: ' + transcript, false)) ? 'stop' : 'continue';
     },
+    beforeSay: async function(response) {
+      return parseKonferenz(response) ? handleResponse(response) : 'continue';
+    },
     onResponse: async function(response) {
+      if (parseKonferenz(response)) return 'continue';   // schon in beforeSay erledigt
+      return handleResponse(response);
+    }
+  });
+
+  async function handleResponse(response) {
+    {
       // "💻 RECHNER": an Claude auf Julians Rechner weitergeben (nur Julian, nur wenn online)
       if (RECHNER_RE.test(response)) {
         rechner = caller.owner ? await findRechner(ctx) : null;
@@ -507,9 +527,20 @@ async function handleOperator(call, device, ctx) {
         inviteToConference(konferenz, { srf: ctx.srf, mediaServer: ctx.mediaServer, options: ctx, device, room,
           inviter: caller.name || caller.room || 'Jemand aus der WG' })
           .catch((err) => log('KONFERENZ Einladen fehlgeschlagen: ' + err.message));
-        // Aus dem Raum gekommen (Taste 0): nur auflegen – die Anlage stellt ihn selbst zurück
+        // Sofort kurz bestätigen (nicht die ganze Claude-Antwort vorlesen) und zurück in den Raum
+        const wer = konferenzNamen(konferenz, pbx);
+        await call.say('Ich hole ' + wer + ' dazu. Du kommst zurück in den Raum.');
         if (fromConference) {
-          log('KONFERENZ Anrufer zurück in ' + room + ' (Anlage), auflegen');
+          // Per REFER zurück in den Raum; klappt das nicht, auflegen – dann holt ihn die Anlage zurück
+          transferring = true;
+          call.handedOff = true;
+          try {
+            await call.transfer(room);
+            log('KONFERENZ Anrufer per REFER zurück in ' + room);
+          } catch (err) {
+            log('KONFERENZ REFER zurück in ' + room + ' fehlgeschlagen (' + err.message + ') – auflegen, Anlage holt ihn zurück');
+            await call.close().catch(() => {});
+          }
           return 'stop';
         }
         return (await transferTo(room, 'Konferenz mit ' + konferenz.join(', '), false)) ? 'stop' : 'continue';
@@ -530,7 +561,7 @@ async function handleOperator(call, device, ctx) {
       }
       return (await transferTo(match[1], 'Claude', true)) ? 'stop' : 'continue';
     }
-  });
+  }
 
   // 0 und 1 zusammengelegt: dasselbe Gespräch läuft mit Claude auf dem Rechner weiter (gleiche Stimme)
   if (rechner && call.active && !call.handedOff) {
@@ -662,5 +693,6 @@ async function runExtension(call, device, ctx) {
   await handler(call, device, ctx);
 }
 
-module.exports = { runExtension, TRANSFER_RE, identifyCaller, addressBookPrompt, operatorGreeting, spokenDigits,
+module.exports = {
+  konferenzNamen, runExtension, TRANSFER_RE, identifyCaller, addressBookPrompt, operatorGreeting, spokenDigits,
   matchKeyword, operatorSilenceText, OPERATOR_KEYWORDS, starHashMap, calledRecently };

@@ -130,6 +130,10 @@ Konferenzraum“), schreibst du statt `🔀 TRANSFER` eine eigene Zeile mit alle
 
 - Ziele wie beim Durchstellen aus dem Telefonbuch (Personen über **2x**, Nebenstellen, Nummern mit Vorwahl
   nur, wenn der Anrufer sie nennt), höchstens 5. Notruf nie.
+- Kommt der Anrufer **aus dem Konferenzraum** (`[KONFERENZ]`-Zeile): sobald du erkennst, wen er holen will,
+  **sofort** `👥 KONFERENZ: …` schreiben – keine Rückfragen zu unverständlichen Satzresten, kein Nachfragen
+  „noch jemand?“. Die Anlage bestätigt kurz und stellt ihn gleich zurück in den Raum. Nur wenn gar kein Ziel
+  erkennbar ist, einmal kurz fragen „Wen soll ich holen?“.
 - Die Anlage ruft jedes Ziel an und fragt, ob es in den Konferenzraum will (Taste 1 oder „ja“). Den Anrufer
   selbst stellt sie sofort in den Konferenzraum (9) – die anderen kommen nach.
 - VOICE_RESPONSE kurz: „Ich hole Lars und Silvan dazu und stelle dich schon in den Konferenzraum.“
