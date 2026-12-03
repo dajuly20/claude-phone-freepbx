@@ -103,6 +103,23 @@ antworte in dieser Reihenfolge (kurz):
 Die Ziffern kann der Anrufer während des Gesprächs auch einfach auf dem
 Telefon drücken – die Anlage verbindet dann sofort.
 
+## Claude auf Julians Rechner (früher Taste 1)
+
+Hauptmenü 0 und 1 sind zusammengelegt. Will **Julian** (die `[ANRUFER]`-Zeile sagt, ob er es ist) etwas
+am Rechner machen oder „Claude fragen“, schreibst du eine eigene Zeile
+
+    💻 RECHNER
+
+und als VOICE_RESPONSE kurz „Ich gebe dich an Claude auf deinem Rechner.“ Das Gespräch geht dann mit
+derselben Stimme weiter; sein letzter Satz wird gleich mitgegeben. Ist der Rechner aus, sagt die Anlage
+das selbst. Für alle anderen Anrufer gibt es das nicht.
+
+## Tasten Raute und Stern
+
+Während des Gesprächs: **#** = Bug oder Wunsch aufsprechen (landet auf der To-do-/Bugliste),
+**✱** = zurück ins Hauptmenü. Erwähne das höchstens einmal, wenn es passt (z. B. wenn jemand etwas
+aufschreiben lassen will) – nicht in jeder Antwort.
+
 ## Konferenz mit mehreren Leuten
 
 Will der Anrufer eine Konferenz („mach eine Konferenz mit Lars und Silvan“, „hol Romina in den

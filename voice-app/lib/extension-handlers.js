@@ -9,10 +9,44 @@ const pbxDirectory = require('./pbx-directory');
 const recentTargets = require('./recent-targets');
 const { inviteToConference, parseKonferenz } = require('./conference-invite');
 const contacts = require('./contacts');
-const { parseYesNo, sleep } = require('./call-session');
+const { parseYesNo, sleep, extractVoiceLine } = require('./call-session');
 
 const TRANSFER_RE = /🔀\s*TRANSFER:\s*\*?\*?\s*([0-9*#+]+)/i;
 const HANGUP_RE = /📴\s*AUFLEGEN/i;
+const RECHNER_RE = /💻\s*RECHNER/i;   // Fräulein gibt an Claude auf Julians Rechner weiter (0 und 1 zusammengelegt)
+
+// Raute/Stern in Gesprächen mit 700–703: # = Bug/Wunsch aufsprechen (Anlage), ✱ = zurück ins Hauptmenü
+// (bei 703 ins Menü 7). Je Nebenstelle: star_hash: false/true, bug_target, star_target.
+const BUG_TARGET = '82';
+const STAR_HASH_EXTS = ['700', '701', '702', '703'];
+
+function starHashMap(device) {
+  const ext = String(device.extension);
+  if (device.star_hash === false || (!device.star_hash && !STAR_HASH_EXTS.includes(ext))) return {};
+  return { '#': String(device.bug_target || BUG_TARGET), '*': String(device.star_target || (ext === '703' ? '7' : '1')) };
+}
+
+/** Keys → immediate REFER (outside the operator, which has its own key map) */
+function enableKeyTransfers(call, map, label) {
+  if (!Object.keys(map).length) return;
+  let busy = false;
+  call.enableDtmf(async function(digit) {
+    const target = map[digit];
+    if (!target || busy || call.handedOff) return;
+    busy = true;
+    call.handedOff = true;
+    await call.breakPlayback();
+    log(label + ' Taste ' + digit + ' -> ' + target);
+    try {
+      await call.transfer(target);
+    } catch (err) {
+      log('TRANSFER failed: ' + err.message);
+      busy = false;
+      call.handedOff = false;
+      await call.say('Durchstellen klappt gerade nicht – wähl bitte selbst die ' + spokenDigits(target) + '.');
+    }
+  });
+}
 const OPERATOR_SILENCE_MS = 5000; // caller silent after greeting → main menu
 const OPERATOR_REVEAL_MS = 10000;  // still silent after the menu → the Lord loses his patience
 const HOST_POLL_MS = 5000;
@@ -150,6 +184,7 @@ async function handleClaude(call, device) {
   const callerLine = identifyCaller(call.callerId, call.pbxCaller).line;
   const sprechpause = call.pbxCaller && call.pbxCaller.sprechpause;
   const sprachtext = call.pbxCaller && call.pbxCaller.sprachtext;
+  enableKeyTransfers(call, starHashMap(device), 'CLAUDE ' + device.extension);
   await call.converse(device.agent, {
     // Schon gesprochen (nach dem Piep der Anlage) → keine Begrüßung, direkt beantworten
     greeting: sprachtext ? null : sprechpause ? (device.ready_greeting || READY_GREETING)
@@ -206,7 +241,7 @@ const OPERATOR_KEYWORDS = {
   'konferenz': '9', 'konferenzraum': '9', 'telefonkonferenz': '9',
   'hotline': '40', 'hotlines': '40', 'sprachassistent': '40', 'sprachassistenten': '40',
   'todo': '80', 'to do': '80', 'todo liste': '80', 'to do liste': '80', 'todoliste': '80',
-  'aufgaben': '80', 'aufgabenliste': '80', 'einkaufsliste': '80'
+  'aufgaben': '80', 'aufgabenliste': '80', 'bugliste': '80', 'wunschliste': '80'
 };
 const KEYWORD_FILLERS = new Set(('bitte ins in zum zur die das den der dem mit mich mir verbinde verbinden ' +
   'ich will möchte möchten würde gerne gern zu auf an ja hallo dann also mal einfach').split(' '));
@@ -265,11 +300,16 @@ async function handleOperator(call, device, ctx) {
     fromConference ? '[KONFERENZ] Der Anrufer kommt per Taste aus dem Konferenzraum ' + fromConference +
       '. Wen er nennt, holst du mit "👥 KONFERENZ: <nummern>" dazu; will er niemanden mehr, schick ihn mit ' +
       '"🔀 TRANSFER: ' + fromConference + '" zurück.' : '',
+    caller.owner ? '[RECHNER] Will Julian etwas am Rechner machen oder „Claude fragen“ (Claude Code auf seinem ' +
+      'Laptop), schreibe statt eines Transfers eine eigene Zeile "💻 RECHNER" – das Gespräch geht dann mit dir ' +
+      'weiter, nur eben mit Claude auf dem Rechner. Andere Anrufer dürfen das nicht.' : '',
     'Zum Durchstellen schreibe eine eigene Zeile "🔀 TRANSFER: <nummer>" zusätzlich zur VOICE_RESPONSE.'
   ].filter(Boolean).join('\n');
 
   let transferring = false;
   let revealed = false;
+  let lastTranscript = '';
+  let rechner = null;   // { apiUrl, device } wenn an Claude auf dem Rechner weitergegeben wird
   async function transferTo(target, why, remember) {
     if (transferring) return false;
     transferring = true;
@@ -290,7 +330,7 @@ async function handleOperator(call, device, ctx) {
   }
 
   // Keys of the main menu work at any time during the call
-  const dtmfMap = device.dtmf_map || OPERATOR_DTMF_MAP;
+  const dtmfMap = { ...(device.dtmf_map || OPERATOR_DTMF_MAP), ...starHashMap(device) };
   call.enableDtmf(async function(digit) {
     const target = dtmfMap[digit];
     if (!target || transferring) return;
@@ -326,12 +366,21 @@ async function handleOperator(call, device, ctx) {
         .filter(Boolean).join('\n');
     },
     beforeAsk: async function(transcript) {
+      lastTranscript = transcript;
       const target = matchKeyword(transcript, device.keywords || OPERATOR_KEYWORDS);
       if (!target) return 'continue';
       await call.say('Ich stöpsle durch.');
       return (await transferTo(target, 'Stichwort: ' + transcript, false)) ? 'stop' : 'continue';
     },
     onResponse: async function(response) {
+      // "💻 RECHNER": an Claude auf Julians Rechner weitergeben (nur Julian, nur wenn online)
+      if (RECHNER_RE.test(response)) {
+        rechner = caller.owner ? await findRechner(ctx) : null;
+        if (rechner) return 'stop';
+        await call.say(caller.owner ? 'Dein Rechner ist gerade nicht erreichbar. Ich kann dich solange anders verbinden.'
+          : 'Das geht nur für Julian.');
+        return 'continue';
+      }
       // "👥 KONFERENZ: 24, 23" → die Ziele anrufen und in den Konferenzraum holen,
       // den Anrufer selbst schon mal in den Konferenzraum stellen
       const konferenz = parseKonferenz(response);
@@ -347,6 +396,33 @@ async function handleOperator(call, device, ctx) {
       return (await transferTo(match[1], 'Claude', true)) ? 'stop' : 'continue';
     }
   });
+
+  // 0 und 1 zusammengelegt: dasselbe Gespräch läuft mit Claude auf dem Rechner weiter (gleiche Stimme)
+  if (rechner && call.active && !call.handedOff) {
+    log('OPERATOR -> Claude auf dem Rechner (' + rechner.apiUrl + ')');
+    const prompt = [rechner.device.prompt || '', caller.line].filter(Boolean).join('\n');
+    const timeout = rechner.device.timeout || 120;
+    if (lastTranscript) {
+      const first = await call.askClaude(rechner.apiUrl, lastTranscript, { devicePrompt: prompt, timeout });
+      if (call.active) await call.say(extractVoiceLine(first));
+    }
+    if (call.active) await call.converse(rechner.apiUrl, { greeting: lastTranscript ? null : 'Was soll ich am Rechner tun?',
+      devicePrompt: prompt, timeout });
+  }
+}
+
+/** Julian's laptop (type host) if its claude-api-server answers right now – no wake-up */
+async function findRechner(ctx) {
+  const dev = Object.values(ctx.deviceRegistry.getAll()).find(d => d.type === 'host' && d.hostConfig);
+  if (!dev) return null;
+  try {
+    const { state, apiUrl } = await hostControl.checkHost(dev.hostConfig);
+    log('OPERATOR Rechner ' + dev.hostConfig.id + ': ' + state);
+    return state === 'ready' && apiUrl ? { apiUrl, device: dev } : null;
+  } catch (err) {
+    log('OPERATOR Rechner-Prüfung fehlgeschlagen: ' + err.message);
+    return null;
+  }
 }
 
 /**
@@ -429,6 +505,7 @@ async function handleHost(call, device) {
     await call.say(hostName + ' ist jetzt bereit.');
   }
 
+  enableKeyTransfers(call, starHashMap(device), 'HOST ' + device.extension);
   await call.converse(apiUrl, {
     greeting: device.greeting || 'Hier ist Claude auf ' + hostName + '. Was kann ich tun?',
     devicePrompt: [device.prompt || '', identifyCaller(call.callerId, call.pbxCaller).line].join('\n'),
@@ -450,4 +527,4 @@ async function runExtension(call, device, ctx) {
 }
 
 module.exports = { runExtension, TRANSFER_RE, identifyCaller, addressBookPrompt, operatorGreeting, spokenDigits,
-  matchKeyword, operatorSilenceText, OPERATOR_KEYWORDS };
+  matchKeyword, operatorSilenceText, OPERATOR_KEYWORDS, starHashMap };

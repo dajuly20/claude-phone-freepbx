@@ -17,6 +17,7 @@
     "sensor.spuelmaschine_steckdose_leistung",
     "sensor.geschirrspuler_*",
     "todo.google_keep_einkaufen",
+    "todo.google_keep_smarthome",
     "calendar.wg_kalender",
     "calendar.wg_putzplan",
     "light.allgemeinbereich",
@@ -199,6 +200,11 @@
       ]
     },
     "todo.google_keep_einkaufen": {
+      "_services": [
+        "add_item"
+      ]
+    },
+    "todo.google_keep_smarthome": {
       "_services": [
         "add_item"
       ]

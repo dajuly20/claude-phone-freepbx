@@ -115,3 +115,14 @@ test('X-PBX-Extern: PIN caller counts like the person, wg without name', () => {
   assert.match(wg.line, /WG-Mitglied/);
   assert.match(operatorGreeting(wg), /du rufst von außen an\./);
 });
+
+test('Raute/Stern: 700–703 bekommen # → 82 und ✱ → 1 (703: 7), Hotlines nicht', () => {
+  const { starHashMap, matchKeyword, OPERATOR_KEYWORDS } = require('../lib/extension-handlers');
+  assert.deepStrictEqual(starHashMap({ extension: '700' }), { '#': '82', '*': '1' });
+  assert.deepStrictEqual(starHashMap({ extension: '703' }), { '#': '82', '*': '7' });
+  assert.deepStrictEqual(starHashMap({ extension: '944' }), {});
+  assert.deepStrictEqual(starHashMap({ extension: '700', star_hash: false }), {});
+  assert.deepStrictEqual(starHashMap({ extension: '944', star_hash: true, star_target: '40' }), { '#': '82', '*': '40' });
+  assert.strictEqual(matchKeyword('Einkaufsliste', OPERATOR_KEYWORDS), null);
+  assert.strictEqual(matchKeyword('Bugliste', OPERATOR_KEYWORDS), '80');
+});
