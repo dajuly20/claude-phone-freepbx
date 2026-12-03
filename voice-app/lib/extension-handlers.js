@@ -18,12 +18,14 @@ const RECHNER_RE = /💻\s*RECHNER/i;   // Fräulein gibt an Claude auf Julians 
 // Raute/Stern in Gesprächen mit 700–703: # = Bug/Wunsch aufsprechen (Anlage), ✱ = zurück ins Hauptmenü
 // (bei 703 ins Menü 7). Je Nebenstelle: star_hash: false/true, bug_target, star_target.
 const BUG_TARGET = '82';
+// Wählnummer des Hauptmenüs der Anlage (heute 1; nach „ein Eingang“ 0 → MAIN_MENU_NUMBER=0 in .env)
+const MAIN_MENU = () => String(process.env.MAIN_MENU_NUMBER || '1');
 const STAR_HASH_EXTS = ['700', '701', '702', '703'];
 
 function starHashMap(device) {
   const ext = String(device.extension);
   if (device.star_hash === false || (!device.star_hash && !STAR_HASH_EXTS.includes(ext))) return {};
-  return { '#': String(device.bug_target || BUG_TARGET), '*': String(device.star_target || (ext === '703' ? '7' : '1')) };
+  return { '#': String(device.bug_target || BUG_TARGET), '*': String(device.star_target || (ext === '703' ? '7' : MAIN_MENU())) };
 }
 
 /** Keys → immediate REFER (outside the operator, which has its own key map) */
@@ -225,14 +227,14 @@ async function handlePlaceholder(call, device) {
 // Main menu of the PBX ("1"): keys pressed during the operator call are put
 // straight through. Override per extension in extensions.yml: dtmf_map, keywords,
 // menu_text, thinking_phrases.
-const OPERATOR_DTMF_MAP = { 1: '1', 2: '20', 3: '30', 4: '40', 5: '50', 6: '60', 7: '7', 8: '80', 9: '9' };
+const OPERATOR_DTMF_MAP = { 1: MAIN_MENU(), 2: '20', 3: '30', 4: '40', 5: '50', 6: '60', 7: '7', 8: '80', 9: '9' };
 const OPERATOR_MENU_TEXT = 'Oder wähle aus dem Hauptmenü: Personen die 2, St. Georgen die 3, ' +
   'Hotlines und Sprachassistenten die 4, Durchsage die 5, Mailbox die 6, Home Assistant die 7, ' +
   'To-do-Liste die 8, Konferenzraum die 9.';
 
 // Said on its own (filler words aside) → straight through, no Claude round
 const OPERATOR_KEYWORDS = {
-  'hauptmenü': '1', 'hauptmenue': '1', 'haupt menü': '1', 'menü': '1',
+  'hauptmenü': MAIN_MENU(), 'hauptmenue': MAIN_MENU(), 'haupt menü': MAIN_MENU(), 'menü': MAIN_MENU(),
   'personen': '20', 'wg': '20',
   'st georgen': '30', 'sankt georgen': '30', 'georgen': '30',
   'durchsage': '50', 'durchsagen': '50',
@@ -298,8 +300,8 @@ async function handleOperator(call, device, ctx) {
     '[END TELEFONBUCH]',
     caller.line,
     fromConference ? '[KONFERENZ] Der Anrufer kommt per Taste aus dem Konferenzraum ' + fromConference +
-      '. Wen er nennt, holst du mit "👥 KONFERENZ: <nummern>" dazu; will er niemanden mehr, schick ihn mit ' +
-      '"🔀 TRANSFER: ' + fromConference + '" zurück.' : '',
+      '. Wen er nennt, holst du mit "👥 KONFERENZ: <nummern>" dazu. Will er niemanden (mehr), schreibe ' +
+      '"📴 AUFLEGEN" – die Anlage holt ihn von selbst zurück in den Raum. Kein TRANSFER.' : '',
     caller.owner ? '[RECHNER] Will Julian etwas am Rechner machen oder „Claude fragen“ (Claude Code auf seinem ' +
       'Laptop), schreibe statt eines Transfers eine eigene Zeile "💻 RECHNER" – das Gespräch geht dann mit dir ' +
       'weiter, nur eben mit Claude auf dem Rechner. Andere Anrufer dürfen das nicht.' : '',
@@ -389,10 +391,20 @@ async function handleOperator(call, device, ctx) {
         inviteToConference(konferenz, { srf: ctx.srf, mediaServer: ctx.mediaServer, options: ctx, device, room,
           inviter: caller.name || caller.room || 'Jemand aus der WG' })
           .catch((err) => log('KONFERENZ Einladen fehlgeschlagen: ' + err.message));
+        // Aus dem Raum gekommen (Taste 0): nur auflegen – die Anlage stellt ihn selbst zurück
+        if (fromConference) {
+          log('KONFERENZ Anrufer zurück in ' + room + ' (Anlage), auflegen');
+          return 'stop';
+        }
         return (await transferTo(room, 'Konferenz mit ' + konferenz.join(', '), false)) ? 'stop' : 'continue';
+      }
+      if (HANGUP_RE.test(response)) {
+        log('OPERATOR hangs up');
+        return 'stop';
       }
       const match = response.match(TRANSFER_RE);
       if (!match) return 'continue';
+      if (fromConference && match[1] === fromConference) return 'stop'; // Anlage holt ihn zurück
       return (await transferTo(match[1], 'Claude', true)) ? 'stop' : 'continue';
     }
   });

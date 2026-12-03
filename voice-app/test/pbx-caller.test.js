@@ -126,3 +126,13 @@ test('Raute/Stern: 700–703 bekommen # → 82 und ✱ → 1 (703: 7), Hotlines 
   assert.strictEqual(matchKeyword('Einkaufsliste', OPERATOR_KEYWORDS), null);
   assert.strictEqual(matchKeyword('Bugliste', OPERATOR_KEYWORDS), '80');
 });
+
+test('MAIN_MENU_NUMBER=0: ✱ führt auf 0 (703 weiter auf 7)', () => {
+  const { starHashMap } = require('../lib/extension-handlers');
+  process.env.MAIN_MENU_NUMBER = '0';
+  try {
+    assert.strictEqual(starHashMap({ extension: '700' })['*'], '0');
+    assert.strictEqual(starHashMap({ extension: '703' })['*'], '7');
+  } finally { delete process.env.MAIN_MENU_NUMBER; }
+  assert.strictEqual(starHashMap({ extension: '700' })['*'], '1');
+});
