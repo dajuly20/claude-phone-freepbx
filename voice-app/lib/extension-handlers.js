@@ -176,8 +176,23 @@ const OPERATOR_QUESTION = 'Wen soll ich stöpseln? Eine bestimmte Person, oder e
 // Über die Sprechpause gekommen: der Anrufer hat schon angefangen zu reden
 const READY_GREETING = 'Ja? Was kann ich für dich tun?';
 
-function operatorGreeting(caller) {
+// Volle Begrüßung nur, wenn derselbe Anrufer seit über 1 Stunde nicht angerufen hat (wie die Anlage an der 0)
+const SHORT_GREETING_MS = Number(process.env.SHORT_GREETING_MS) || 3600000;
+const OPERATOR_SHORT = 'Fernamt. Wen soll ich stöpseln?';
+const lastCallAt = new Map();
+
+/** true, wenn dieser Anrufer innerhalb der letzten Stunde schon angerufen hat; merkt sich den Anruf */
+function calledRecently(caller, callerId, now = Date.now()) {
+  const key = String(caller.extension || callerId || caller.name || '');
+  if (!key || key === 'unknown') return false;
+  const last = lastCallAt.get(key);
+  lastCallAt.set(key, now);
+  return last !== undefined && now - last < SHORT_GREETING_MS;
+}
+
+function operatorGreeting(caller, opts = {}) {
   if (caller.sprechpause) return READY_GREETING;
+  if (opts.short) return OPERATOR_SHORT;
   // Nur wer anruft (Person), nicht Gerät/Ort. Ohne Person: Nebenstelle (+ Raum) und Hinweis auf die 12
   if (caller.name) return OPERATOR_INTRO + 'Hallo ' + caller.name + '. ' + OPERATOR_QUESTION;
   if (caller.extern) return OPERATOR_INTRO + 'Hallo, du rufst von außen an. ' + OPERATOR_QUESTION;
@@ -368,9 +383,10 @@ async function handleOperator(call, device, ctx) {
   });
 
   const sprachtext = call.pbxCaller && call.pbxCaller.sprachtext;
+  const recentCaller = calledRecently(caller, call.callerId); // jeden Anruf merken, auch über die Sprechpause
   await call.converse(device.agent, {
     greeting: sprachtext || ungueltig ? null : fromConference ? 'Fräulein vom Amt, wen soll ich in die Konferenz hinzufügen?'
-      : device.greeting || operatorGreeting(caller),
+      : device.greeting || operatorGreeting(caller, { short: recentCaller }),
     // Ungültige Wahl ohne gesprochenen Satz: gleich mit einer Vermutung antworten statt zu begrüßen
     firstTranscript: sprachtext || (ungueltig ? 'Ich hatte die ' + ungueltig + ' gewählt.' : ''),
     devicePrompt: devicePrompt,
@@ -568,4 +584,4 @@ async function runExtension(call, device, ctx) {
 }
 
 module.exports = { runExtension, TRANSFER_RE, identifyCaller, addressBookPrompt, operatorGreeting, spokenDigits,
-  matchKeyword, operatorSilenceText, OPERATOR_KEYWORDS, starHashMap };
+  matchKeyword, operatorSilenceText, OPERATOR_KEYWORDS, starHashMap, calledRecently };

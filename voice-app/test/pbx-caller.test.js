@@ -151,3 +151,15 @@ test('✱ führt dorthin zurück, wo man herkam', () => {
 test('X-PBX-Ungueltig wird gelesen', () => {
   assert.strictEqual(extractPbxCaller(req({ 'X-PBX-Ungueltig': '245', 'X-PBX-Caller-Ext': '502' })).ungueltig, '245');
 });
+
+test('Begrüßung: innerhalb 1 Stunde kurz, danach wieder voll', () => {
+  const { calledRecently, operatorGreeting } = require('../lib/extension-handlers');
+  const c = { extension: '4711', name: 'Julian' };
+  const t0 = 1e12;
+  assert.strictEqual(calledRecently(c, '4711', t0), false);
+  assert.strictEqual(calledRecently(c, '4711', t0 + 30 * 60000), true);
+  assert.strictEqual(calledRecently(c, '4711', t0 + 30 * 60000 + 3600001), false);
+  assert.strictEqual(operatorGreeting(c, { short: true }), 'Fernamt. Wen soll ich stöpseln?');
+  assert.match(operatorGreeting(c, { short: false }), /Hallo Julian/);
+  assert.strictEqual(operatorGreeting({ sprechpause: true }, { short: true }), 'Ja? Was kann ich für dich tun?');
+});
