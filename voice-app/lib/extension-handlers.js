@@ -200,7 +200,7 @@ function operatorGreeting(caller, opts = {}) {
   if (caller.extern) return OPERATOR_INTRO + 'Hallo, du rufst von außen an. ' + OPERATOR_QUESTION;
   if (caller.extension) {
     return OPERATOR_INTRO + 'Hallo, Nebenstelle ' + spokenDigits(caller.extension) +
-      (caller.room ? ', ' + caller.room : '') + '. Wer du bist, kannst du mit der 1 2 einstellen. ' + OPERATOR_QUESTION;
+      (caller.room ? ', ' + caller.room : '') + '. Wer du bist, kannst du mit der 0 1 2 einstellen. ' + OPERATOR_QUESTION;
   }
   return OPERATOR_INTRO + OPERATOR_QUESTION;
 }
