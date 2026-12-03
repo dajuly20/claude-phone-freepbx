@@ -16,6 +16,29 @@ Unterschiede zum Original:
 - **Claude-Agents als Container.** Jeder Agent hat einen eigenen Ordner mit Persönlichkeit und Rechten.
 - **Vermittlung.** Claude nimmt den Anruf an und stellt ihn per SIP-REFER durch.
 
+## Teil der WG-Telefonie
+
+Claude Phone ist eines von drei Systemen der WG-Telefonanlage. Jedes hat einen eigenen Claude-Agenten, die drei
+koordinieren sich über die gemeinsame Mappe
+[`shared-wg-telefonie`](https://github.com/dajuly20/BashScripts/tree/shared-wg-telefonie/claudeProjects/shared-wg-telefonie)
+(Repo `dajuly20/BashScripts`, Branch `shared-wg-telefonie`).
+**Gesamtbild mit allen Verbindungen:**
+[`ARCHITEKTUR.md`](https://github.com/dajuly20/BashScripts/blob/shared-wg-telefonie/claudeProjects/shared-wg-telefonie/ARCHITEKTUR.md) ·
+Schnittstellen: [`schnittstellen.md`](https://github.com/dajuly20/BashScripts/blob/shared-wg-telefonie/claudeProjects/shared-wg-telefonie/schnittstellen.md)
+
+```mermaid
+flowchart LR
+    tel["Telefone<br/>Snom, Fritz!Fon,<br/>Wählscheibe, extern"] -- SIP --> pbx["FreePBX pbx2026<br/>Agent: freepbx"]
+    pbx -- "INVITE 700–703, 942–948<br/>+ X-PBX-Caller-*" --> cp["Claude Phone (dieses Repo)<br/>Docker-Host 192.168.188.222<br/>Agent: claude-phone"]
+    cp -- "REFER (Durchstellen)" --> pbx
+    pbx <-- "MQTT pbx2026/…" --> ha["Home Assistant<br/>Agent: homeassistant"]
+    cp -- "MQTT, REST" --> ha
+    ha -- "Rückruf /api/callback-watch" --> cp
+```
+
+Aufträge zwischen den Agenten: in Claude Code **`/wg-telefonie`** (Überblick, `korb`, `an <agent> …`, `rundlauf`),
+ohne Claude `korb.sh` in der Mappe. Dieser Agent heißt dort **claude-phone**, sein Korb ist `aufgaben/claude-phone.md`.
+
 ---
 
 ## Nebenstellen

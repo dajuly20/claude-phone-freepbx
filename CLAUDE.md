@@ -11,7 +11,9 @@ dieser Agent **claude-phone**. Vor Arbeit an der Telefonie:
 3. Wünsche/Rückmeldungen an andere in deren Korb (`aufgaben/freepbx.md`, `aufgaben/homeassistant.md`);
    Schnittstellen-Änderungen in `schnittstellen.md` + Zeile in `protokoll.md`; committen/pushen mit Präfix
    `shared-wg-telefonie:`. Keine Geheimnisse dort ablegen.
-„Schau in deinen Korb“ von Julian heißt genau das.
+„Schau in deinen Korb“ von Julian heißt genau das – ebenso **`/wg-telefonie korb`** (Befehl per Mackup,
+nutzt `korb.sh`; als Rolle `WG_AGENT=claude-phone`). Gesamtbild: `ARCHITEKTUR.md` der Mappe.
+Die Mappe liegt im Worktree `~/shared-wg-telefonie` (BashScripts-Branch `shared-wg-telefonie`), nicht in `~/BashScripts`.
 
 **Arbeitsbranch:** `shared-wg-telefonie` (in diesem Repo; auch der Docker-Host 192.168.188.222 läuft darauf).
 Nicht direkt auf `main` committen – zurück nach `main` nur auf Julians Ansage.
