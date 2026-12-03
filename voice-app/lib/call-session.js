@@ -333,7 +333,7 @@ class CallSession {
    */
   async converse(apiUrl, { greeting, devicePrompt, timeout, maxTurns = 20, onResponse,
     firstSilenceMs = 0, onFirstSilence, silenceHints = [], beforeAsk, extraPrompt, thinkingPhrases,
-    firstTranscript } = {}) {
+    firstTranscript, maxSilentTurns = 3 } = {}) {
     if (greeting) await this.say(greeting);
     const hints = firstTranscript ? [] : [
       ...(firstSilenceMs > 0 && onFirstSilence ? [{ ms: firstSilenceMs, run: onFirstSilence }] : []),
@@ -342,6 +342,7 @@ class CallSession {
     if (pending) log('CONVERSATION already said (PBX): "' + pending + '"');
 
     let turn = 0;
+    let silent = 0; // Runden ohne ein Wort in Folge – irgendwann auflegen statt minutenlang offen zu bleiben
     while (turn < maxTurns && this.active && !this.handedOff) {
       turn++;
       log('CONVERSATION Turn ' + turn + '/' + maxTurns + ' (' + apiUrl + ')');
@@ -358,9 +359,16 @@ class CallSession {
       }
       hints.length = 0; // the caller spoke – no more silence hints
       if (!transcript) {
+        silent++;
+        if (maxSilentTurns > 0 && silent >= maxSilentTurns) {
+          log('CONVERSATION ' + silent + ' Runden Stille – lege auf');
+          await this.say('Ich höre nichts mehr. Ich lege jetzt auf.');
+          return;
+        }
         await this.say("Ich habe nichts verstanden. Bist du noch da?");
         continue;
       }
+      silent = 0;
 
       if (isGoodbye(transcript)) {
         await this.say("Auf Wiederhören! Ruf gerne jederzeit wieder an.");

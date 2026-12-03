@@ -369,20 +369,21 @@ async function handleOperator(call, device, ctx) {
 
   const sprachtext = call.pbxCaller && call.pbxCaller.sprachtext;
   await call.converse(device.agent, {
-    greeting: sprachtext || ungueltig ? null : fromConference ? 'Vermittlung. Wen soll ich in die Konferenz holen?'
+    greeting: sprachtext || ungueltig ? null : fromConference ? 'Fräulein vom Amt, wen soll ich in die Konferenz hinzufügen?'
       : device.greeting || operatorGreeting(caller),
     // Ungültige Wahl ohne gesprochenen Satz: gleich mit einer Vermutung antworten statt zu begrüßen
     firstTranscript: sprachtext || (ungueltig ? 'Ich hatte die ' + ungueltig + ' gewählt.' : ''),
     devicePrompt: devicePrompt,
     timeout: device.timeout || 30,
-    firstSilenceMs: device.silence_hint_ms === undefined ? OPERATOR_SILENCE_MS : device.silence_hint_ms,
+    // Aus der Konferenz: keine Menü-Ansage und kein Ausbruch bei Stille (der Anrufer ist nur kurz draußen)
+    firstSilenceMs: fromConference ? 0 : device.silence_hint_ms === undefined ? OPERATOR_SILENCE_MS : device.silence_hint_ms,
     thinkingPhrases: device.thinking_phrases || OPERATOR_THINKING,
     onFirstSilence: async function() {
       const text = operatorSilenceText(caller, device.menu_text);
       log('OPERATOR silent caller – ' + text);
       await call.say(text);
     },
-    silenceHints: [{
+    silenceHints: fromConference ? [] : [{
       ms: device.reveal_after_ms === undefined ? OPERATOR_REVEAL_MS : device.reveal_after_ms,
       run: async function() {
         revealed = true;

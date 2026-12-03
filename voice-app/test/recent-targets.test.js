@@ -97,3 +97,16 @@ test('converse: silence hints run in order, stop once the caller speaks', async 
   assert.deepStrictEqual(ran, ['menu', 'reveal']);
   assert.deepStrictEqual(waits, [5000, 10000, 0]);
 });
+
+test('converse legt nach 3 Runden Stille auf', async () => {
+  const { CallSession } = require('../lib/call-session');
+  const said = [];
+  const call = new CallSession({ endpoint: { on() {} }, dialog: { on() {} }, callUuid: 's', options: {}, device: {} });
+  call.say = async (t) => { said.push(t); };
+  let listens = 0;
+  call.listen = async () => { listens++; return null; };
+  call.askClaude = async () => { throw new Error('nicht fragen'); };
+  await call.converse('x', {});
+  assert.strictEqual(listens, 3);
+  assert.match(said[said.length - 1], /lege jetzt auf/);
+});
