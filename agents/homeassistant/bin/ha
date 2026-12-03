@@ -20,6 +20,8 @@
  *   ha rueckruf <entity> <wert[,wert]> "<Ansage>" [--attribut <name>] [--stunden <h>] [--an <nummer>]
  *                                            call back (caller or --an) as soon as the entity
  *                                            (or attribute) changes into one of the values
+ *   ha freigabe [an|aus]                     Standort-Freigabe des Anrufers (nur für ihn selbst):
+ *                                            ohne Wert = Stand ansagen (wie Telefon 7 → 5)
  *   ha assist "<Auftrag>" [--conv <id>]      hand the request to Home Assistant's
  *                                            Assist agent – same exposed entities and
  *                                            rights as Julian's Home Assistant Voice
@@ -247,6 +249,28 @@ async function cmdRueckruf(perm, args) {
     `Anruf an ${to}, gültig bis ${j.expires}`);
 }
 
+/**
+ * Standort-Freigabe – geht als dial7 5/51/50 über die Voice-App an HA, immer für
+ * die Nebenstelle des Anrufers. HA ordnet die Person zu und antwortet mit einem Satz.
+ */
+async function cmdFreigabe(args) {
+  const wert = (args[0] || '').toLowerCase();
+  const digits = /^(an|ja|ein|on|1|freigeben)$/.test(wert) ? '51'
+    : /^(aus|nein|off|0|sperren)$/.test(wert) ? '50' : (!wert || wert === 'stand') ? '5' : null;
+  if (!digits) fail('ha freigabe [an|aus]');
+  if (!CLAUDE_PHONE_CALLER) fail('Anrufer unbekannt – Freigabe geht nur für den Anrufer selbst');
+  const base = (process.env.VOICE_APP_URL || 'http://host.docker.internal:3000').replace(/\/$/, '');
+  const res = await fetch(base + '/api/dial7', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ digits, caller: CLAUDE_PHONE_CALLER }),
+    signal: AbortSignal.timeout(10000)
+  });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok || !j.success) fail('Freigabe ging nicht: ' + (j.error || res.status));
+  if (j.timeout) fail('Home Assistant hat nicht geantwortet – Stand unklar');
+  console.log((j.ok ? 'ok: ' : 'abgelehnt: ') + (j.text || '(keine Ansage)'));
+}
+
 async function main() {
   const [cmd, ...args] = process.argv.slice(2);
   const perm = loadPermissions();
@@ -258,8 +282,9 @@ async function main() {
     case 'events': return cmdEvents(perm, args[0], args[1]);
     case 'assist': return cmdAssist(args);
     case 'rueckruf': return cmdRueckruf(perm, args);
+    case 'freigabe': return cmdFreigabe(args);
     default:
-      console.log(fs.readFileSync(__filename, 'utf8').split('\n').slice(13, 26).map((l) => l.replace(/^ \* ?/, '')).join('\n'));
+      console.log(fs.readFileSync(__filename, 'utf8').split('\n').slice(13, 28).map((l) => l.replace(/^ \* ?/, '')).join('\n'));
   }
 }
 

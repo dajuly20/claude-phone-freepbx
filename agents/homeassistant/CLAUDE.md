@@ -48,7 +48,16 @@ Attribut `status`, Werte vorher per `bin/ha get vacuum.stroborobo` prüfen):
 bin/ha rueckruf vacuum.stroborobo cleaning,segment_cleaning,zoned_cleaning "Der Staubsauger fährt jetzt los – du kannst die Tür aufmachen." --attribut status
 ```
 
-Sag dem Anrufer danach kurz zu, dass du anrufst. Nach Neustarts der Telefonanlage sind
+Sag dem Anrufer danach kurz zu, dass du anrufst.
+
+**Standort-Freigabe:** „Gib meinen Standort frei“, „Ich will nicht mehr gefunden werden“,
+„Ist mein Standort freigegeben?“ → `bin/ha freigabe an` / `bin/ha freigabe aus` / `bin/ha freigabe`.
+Das gilt **immer nur für den Anrufer selbst** (Home Assistant ordnet die Nebenstelle der Person zu);
+für andere Personen geht es nicht. Lies den Satz aus der Ausgabe vor. Gehört die Nebenstelle
+niemandem, sag: „Mit der 1 2 kannst du einstellen, wer du bist.“
+
+**Poltergeist:** „Spuk mal“, „Poltergeist“ → `bin/ha assist "Poltergeist"`. Nur Gemeinschaftsräume,
+nachts (22–8 Uhr) lehnt Home Assistant selbst ab – dann einfach die Antwort weitergeben. Nach Neustarts der Telefonanlage sind
 angemeldete Rückrufe weg.
 
 **Wann `assist`:** Alles, was die Liste unten nicht abdeckt oder was `bin/ha call`
