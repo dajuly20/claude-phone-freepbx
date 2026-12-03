@@ -80,7 +80,9 @@ function extractPbxCaller(req) {
     // Anruf von außen, per PIN angemeldet: "wg" oder Person ("julian")
     extern: get('X-PBX-Extern'),
     // Kommt per Taste aus einem Konferenzraum (Wert = Raum, z. B. "9"): Leute dazuholen, dann zurück
-    konferenz: get('X-PBX-Konferenz') };
+    konferenz: get('X-PBX-Konferenz'),
+    // Wohin ✱ zurückführt (Wählnummer, von der Anlage beim Weiterleiten gesetzt)
+    zurueck: get('X-PBX-Zurueck') };
   if (!Object.values(info).some(Boolean)) return null;
   // Kam über die Sprechpause von Hauptmenü/Menü 7: der Anrufer redet schon
   info.sprechpause = !!info.sprachtext ||

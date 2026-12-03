@@ -22,10 +22,22 @@ const BUG_TARGET = '82';
 const MAIN_MENU = () => String(process.env.MAIN_MENU_NUMBER || '1');
 const STAR_HASH_EXTS = ['700', '701', '702', '703'];
 
-function starHashMap(device) {
+const HANGUP = 'AUFLEGEN';   // ✱-Ziel „einfach auflegen“ (aus der Konferenz: die Anlage holt den Anrufer zurück)
+
+/**
+ * Tasten # und ✱ für 700–703. ✱ führt dorthin zurück, wo man herkam:
+ * X-PBX-Zurueck (von der Anlage), aus der Konferenz (X-PBX-Konferenz) = auflegen,
+ * sonst Hauptmenü 1 (703: Menü 7). Ohne call nur die festen Werte.
+ */
+function starHashMap(device, call) {
   const ext = String(device.extension);
   if (device.star_hash === false || (!device.star_hash && !STAR_HASH_EXTS.includes(ext))) return {};
-  return { '#': String(device.bug_target || BUG_TARGET), '*': String(device.star_target || (ext === '703' ? '7' : MAIN_MENU())) };
+  const pbx = (call && call.pbxCaller) || {};
+  const valid = (v) => /^[0-9*#]+$/.test(v || '');
+  const star = valid(pbx.konferenz) ? HANGUP
+    : valid(pbx.zurueck) ? pbx.zurueck
+      : String(device.star_target || (ext === '703' ? '7' : MAIN_MENU()));
+  return { '#': String(device.bug_target || BUG_TARGET), '*': star };
 }
 
 /** Keys → immediate REFER (outside the operator, which has its own key map) */
@@ -39,6 +51,7 @@ function enableKeyTransfers(call, map, label) {
     call.handedOff = true;
     await call.breakPlayback();
     log(label + ' Taste ' + digit + ' -> ' + target);
+    if (target === HANGUP) { await call.close(); return; }
     try {
       await call.transfer(target);
     } catch (err) {
@@ -186,7 +199,7 @@ async function handleClaude(call, device) {
   const callerLine = identifyCaller(call.callerId, call.pbxCaller).line;
   const sprechpause = call.pbxCaller && call.pbxCaller.sprechpause;
   const sprachtext = call.pbxCaller && call.pbxCaller.sprachtext;
-  enableKeyTransfers(call, starHashMap(device), 'CLAUDE ' + device.extension);
+  enableKeyTransfers(call, starHashMap(device, call), 'CLAUDE ' + device.extension);
   await call.converse(device.agent, {
     // Schon gesprochen (nach dem Piep der Anlage) → keine Begrüßung, direkt beantworten
     greeting: sprachtext ? null : sprechpause ? (device.ready_greeting || READY_GREETING)
@@ -332,11 +345,18 @@ async function handleOperator(call, device, ctx) {
   }
 
   // Keys of the main menu work at any time during the call
-  const dtmfMap = { ...(device.dtmf_map || OPERATOR_DTMF_MAP), ...starHashMap(device) };
+  const dtmfMap = { ...(device.dtmf_map || OPERATOR_DTMF_MAP), ...starHashMap(device, call) };
   call.enableDtmf(async function(digit) {
     const target = dtmfMap[digit];
     if (!target || transferring) return;
     await call.breakPlayback();
+    if (target === HANGUP) {
+      log('OPERATOR Taste ' + digit + ' -> auflegen (zurück in die Konferenz)');
+      transferring = true;
+      call.handedOff = true;
+      await call.close();
+      return;
+    }
     await transferTo(String(target), 'Taste ' + digit, false);
   });
 
@@ -517,7 +537,7 @@ async function handleHost(call, device) {
     await call.say(hostName + ' ist jetzt bereit.');
   }
 
-  enableKeyTransfers(call, starHashMap(device), 'HOST ' + device.extension);
+  enableKeyTransfers(call, starHashMap(device, call), 'HOST ' + device.extension);
   await call.converse(apiUrl, {
     greeting: device.greeting || 'Hier ist Claude auf ' + hostName + '. Was kann ich tun?',
     devicePrompt: [device.prompt || '', identifyCaller(call.callerId, call.pbxCaller).line].join('\n'),
