@@ -50,13 +50,18 @@ async function askToJoin(call, timeoutMs) {
  * Invite one target into the conference room.
  * @returns {Promise<string>} 'dabei' | 'abgelehnt' | 'keine Antwort' | 'nicht erreicht' | 'fehler'
  */
+/** Person 2x → Direktnummer 2x0 (kein Menü, keine Ansage, angenommen = abgehoben; schnittstellen.md) */
+function directNumber(target) {
+  return /^2[2-7]$/.test(String(target)) ? String(target) + '0' : String(target);
+}
+
 async function inviteOne(target, { srf, mediaServer, options, device, room, inviter, deps = {} }) {
   const dial = deps.initiateOutboundCall || initiateOutboundCall;
   const Session = deps.CallSession || CallSession;
   let call = null;
   try {
     const { dialog, endpoint } = await dial(srf, mediaServer, {
-      to: target, message: '', timeoutSeconds: 30, deviceConfig: device
+      to: directNumber(target), message: '', timeoutSeconds: 30, deviceConfig: device
     });
     call = new Session({ endpoint, dialog, callUuid: endpoint.uuid, callerId: target, options, device });
     log('KONFERENZ ' + target + ' angenommen, frage nach');
@@ -108,4 +113,4 @@ async function inviteToConference(targets, ctx) {
   return summary;
 }
 
-module.exports = { inviteToConference, parseKonferenz, askToJoin, KONFERENZ_RE };
+module.exports = { inviteToConference, parseKonferenz, askToJoin, directNumber, KONFERENZ_RE };

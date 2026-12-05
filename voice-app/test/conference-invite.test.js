@@ -25,11 +25,13 @@ function fakeSession(script) {
 }
 
 test('inviteToConference: Taste 1 / „ja“ → REFER auf 9, „nein“ abgelehnt, besetzt nicht erreicht', async () => {
+  const dialed = [];
   const script = { sessions: [], dtmf: { 24: '1' }, speech: { 23: 'Ja klar', 25: 'nein danke' } };
   const deps = {
     CallSession: fakeSession(script),
     initiateOutboundCall: async (srf, ms, o) => {
-      if (o.to === '26') throw new Error('busy');
+      dialed.push(o.to);
+      if (o.to === '260') throw new Error('busy');
       return { dialog: {}, endpoint: { uuid: 'u-' + o.to } };
     }
   };
@@ -40,6 +42,7 @@ test('inviteToConference: Taste 1 / „ja“ → REFER auf 9, „nein“ abgeleh
   assert.strictEqual(lars.referred, '9');
   assert.match(lars.said[0], /Julian holt dich in den Konferenzraum/);
   assert.ok(script.sessions.every(s => s.closed));
+  assert.deepStrictEqual(dialed.sort(), ['230', '240', '250', '260']);  // Direktnummern 2x0
 });
 
 test('inviteToConference ohne srf → Fehler', async () => {
@@ -52,4 +55,13 @@ test('konferenzNamen: Namen aus dem Telefonbuch, sonst Nummer', () => {
   assert.strictEqual(konferenzNamen(['24'], pbx), 'Lars');
   assert.strictEqual(konferenzNamen(['24', '23'], pbx), 'Lars und Silvan');
   assert.match(konferenzNamen(['24', '23', '77'], pbx), /^Lars, Silvan und die /);
+});
+
+test('directNumber: Personen 2x → 2x0, sonst unverändert', () => {
+  const { directNumber } = require('../lib/conference-invite');
+  assert.strictEqual(directNumber('22'), '220');
+  assert.strictEqual(directNumber('27'), '270');
+  assert.strictEqual(directNumber('21'), '21');
+  assert.strictEqual(directNumber('224'), '224');
+  assert.strictEqual(directNumber('0170123'), '0170123');
 });

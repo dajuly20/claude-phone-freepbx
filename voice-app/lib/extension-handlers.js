@@ -531,16 +531,12 @@ async function handleOperator(call, device, ctx) {
         const wer = konferenzNamen(konferenz, pbx);
         await call.say('Ich hole ' + wer + ' dazu. Du kommst zurück in den Raum.');
         if (fromConference) {
-          // Per REFER zurück in den Raum; klappt das nicht, auflegen – dann holt ihn die Anlage zurück
+          // Auflegen – die Anlage stellt ihn sofort zurück in den Raum (Dial mit g, freepbx 03.12.);
+          // die Einladungen laufen unabhängig von diesem Anruf weiter
           transferring = true;
           call.handedOff = true;
-          try {
-            await call.transfer(room);
-            log('KONFERENZ Anrufer per REFER zurück in ' + room);
-          } catch (err) {
-            log('KONFERENZ REFER zurück in ' + room + ' fehlgeschlagen (' + err.message + ') – auflegen, Anlage holt ihn zurück');
-            await call.close().catch(() => {});
-          }
+          log('KONFERENZ Anrufer zurück in ' + room + ' (Anlage), auflegen');
+          await call.close().catch(() => {});
           return 'stop';
         }
         return (await transferTo(room, 'Konferenz mit ' + konferenz.join(', '), false)) ? 'stop' : 'continue';

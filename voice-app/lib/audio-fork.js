@@ -28,13 +28,15 @@ function pcmStats(buf, endian = 'LE') {
 const NOISE_WINDOW = 250;
 const NOISE_MIN_SAMPLES = 25;
 const NOISE_PERCENTILE = 0.15;
+const SPEECH_RESET_CHUNKS = 3;   // ca. 60 ms Sprache am Stück
+const DEBUG = /^(1|true|yes)$/i.test(process.env.AUDIO_DEBUG || '');
 
 class AudioForkSession extends EventEmitter {
   constructor({
     ws,
     callUuid,
     sampleRate = 16000,
-    endSilenceMs = 1500,
+    endSilenceMs = Number(process.env.VAD_END_SILENCE_MS) || 1200,
     minSpeechMs = 350,
     maxUtteranceMs = 60000
   }) {
@@ -247,7 +249,7 @@ class AudioForkSession extends EventEmitter {
 
     // Log periodically (every 50 chunks or every 5 seconds)
     const now = Date.now();
-    if (this._binaryCount % 50 === 1 || now - this._lastLogTime > 5000) {
+    if (DEBUG && (this._binaryCount % 50 === 1 || now - this._lastLogTime > 5000)) {
       const stats = pcmStats(data, this._pcmEndian || 'LE');
       console.log('[AUDIO-DEBUG] Binary chunk #' + this._binaryCount + ': ' + data.length + ' bytes, RMS=' + Math.round(stats.rms) + ', max=' + stats.maxAbs + ', nearZero=' + (stats.nearZeroRatio*100).toFixed(1) + '%, captureEnabled=' + this.captureEnabled);
       this._lastLogTime = now;
@@ -264,7 +266,7 @@ class AudioForkSession extends EventEmitter {
     const chunkMs = this._chunkDurationMs(data.length);
 
     // Log speech detection periodically
-    if (this._binaryCount % 50 === 1) {
+    if (DEBUG && this._binaryCount % 50 === 1) {
       const stats = pcmStats(data, this._pcmEndian || 'LE');
       const floor = this._noiseFloor();
       console.log('[AUDIO-DEBUG] VAD: isSpeech=' + isSpeech + ', inSpeech=' + this._inSpeech + ', silenceMs=' + Math.round(this._silenceMs) + ', RMS=' + Math.round(stats.rms) + ', max=' + stats.maxAbs + ', floorRMS=' + Math.round(floor.rms) + ', floorMax=' + floor.max);
@@ -278,8 +280,12 @@ class AudioForkSession extends EventEmitter {
 
     this._appendUtterance(data, isSpeech);
 
-    if (isSpeech) this._silenceMs = 0;
-    else this._silenceMs += chunkMs;
+    // Einzelne Knackser/Spitzen (ein 20-ms-Stück) setzen die Pause nicht zurück – erst
+    // SPEECH_RESET_CHUNKS Stücke Sprache in Folge. Sonst endet die Eingabe auf rauschigen
+    // Leitungen viel zu spät.
+    this._speechRun = isSpeech ? (this._speechRun || 0) + 1 : 0;
+    if (isSpeech && (this._speechRun >= SPEECH_RESET_CHUNKS || this._silenceMs < 200)) this._silenceMs = 0;
+    else if (!isSpeech) this._silenceMs += chunkMs;
 
     const utteranceMs = this._chunkDurationMs(this._utteranceBytes);
     if (utteranceMs >= this.maxUtteranceMs) return this._finalizeUtterance('max_utterance');
