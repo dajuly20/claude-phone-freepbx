@@ -163,3 +163,21 @@ test('Begrüßung: innerhalb 1 Stunde kurz, danach wieder voll', () => {
   assert.match(operatorGreeting(c, { short: false }), /Hallo Julian/);
   assert.strictEqual(operatorGreeting({ sprechpause: true }, { short: true }), 'Ja? Was kann ich für dich tun?');
 });
+
+test('St. Georgen (fritz-stg): „Ach, Ernst …“, wie intern, ohne Nebenstellen-Ansage', () => {
+  const ernst = identifyCaller('stg613', extractPbxCaller(req({ 'X-PBX-Caller-Ext': 'stg613',
+    'X-PBX-Caller-Person': 'ernst', 'X-PBX-Caller-Ort': 'St.%20Georgen' })));
+  assert.strictEqual(ernst.stg, true);
+  assert.strictEqual(ernst.owner, false);
+  assert.strictEqual(ernst.name, 'Ernst');
+  assert.match(ernst.line, /aus St\. Georgen.*nicht zurückrufbar.*260/);
+  assert.match(operatorGreeting(ernst), /^Fernamt, Vermittlung\. Ach, Ernst! Schön, dass du aus St\. Georgen anrufst/);
+  assert.strictEqual(operatorGreeting(ernst, { short: true }), 'Ach, Ernst! Wen soll ich stöpseln?');
+  const renate = identifyCaller('stg612', { ext: 'stg612', person: 'renate', name: 'Renate', ort: 'St. Georgen' });
+  assert.match(operatorGreeting(renate), /Ach, Renate!/);
+  const anon = identifyCaller('stg611', { ext: 'stg611', person: '', name: 'St. Georgen', ort: 'St. Georgen' });
+  assert.strictEqual(anon.name, '');
+  const g = operatorGreeting(anon);
+  assert.match(g, /Ach, St\. Georgen!/);
+  assert.doesNotMatch(g, /Nebenstelle|0 1 2/);
+});

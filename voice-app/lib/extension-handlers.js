@@ -129,6 +129,17 @@ function identifyCaller(callerId, pbxCaller) {
       line: '[ANRUFER] von außen' + (id ? ', Nummer ' + id : '') + ', per PIN an der Telefonanlage angemeldet als ' +
         (person ? name : 'WG-Mitglied (Person unbekannt)') + '. Darf alles wie ein interner Anrufer.' };
   }
+  // Aus St. Georgen über die Leitung fritz-stg (seit 05.12.): Ernst/Renate oder unbekannt, wie intern verbinden
+  if (pbxCaller && /georgen/i.test(pbxCaller.ort || '')) {
+    const person = (pbxCaller.person || '').toLowerCase();
+    const name = person ? (pbxCaller.name && !/georgen/i.test(pbxCaller.name) ? pbxCaller.name
+      : person[0].toUpperCase() + person.slice(1)) : '';
+    return { owner: false, name, stg: true, extension: pbxCaller.ext || id, sprechpause: !!pbxCaller.sprechpause,
+      line: '[ANRUFER] aus St. Georgen (Leitung fritz-stg), ' + (name || 'Person unbekannt') +
+        '. Behandle den Anruf wie einen internen: in die WG durchstellen ist erlaubt. ' +
+        'Die Rufnummer ' + (pbxCaller.ext || id || 'stg…') + ' ist nicht zurückrufbar – ' +
+        'nach St. Georgen geht es über 260 (Ernst), 270 (Renate) oder 310.' };
+  }
   // Internal call with details from the PBX (X-PBX-Caller-* headers)
   if (pbxCaller && (pbxCaller.ext || pbxCaller.person || pbxCaller.ort)) {
     const ext = pbxCaller.ext || id;
@@ -204,6 +215,12 @@ function calledRecently(caller, callerId, now = Date.now()) {
 
 function operatorGreeting(caller, opts = {}) {
   if (caller.sprechpause) return READY_GREETING;
+  // St. Georgen: „Ach, Ernst …“ – auch beim erneuten Anruf persönlich, nur kürzer
+  if (caller.stg) {
+    const hallo = caller.name ? 'Ach, ' + caller.name + '! ' : 'Ach, St. Georgen! ';
+    return opts.short ? hallo + 'Wen soll ich stöpseln?'
+      : OPERATOR_INTRO + hallo + 'Schön, dass du aus St. Georgen anrufst. Wen soll ich in der WG stöpseln?';
+  }
   if (opts.short) return OPERATOR_SHORT;
   // Nur wer anruft (Person), nicht Gerät/Ort. Ohne Person: Nebenstelle (+ Raum) und Hinweis auf die 12
   if (caller.name) return OPERATOR_INTRO + 'Hallo ' + caller.name + '. ' + OPERATOR_QUESTION;
