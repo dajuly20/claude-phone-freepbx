@@ -31,7 +31,7 @@
   --ok-bg:#1b3125;--warn-bg:#33290f;--old-bg:#2a2433;--src-bg:#1c2a3a;--src:#8fb8e3;color-scheme:dark}
 
 *{box-sizing:border-box}
-body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5}
 .wrap{max-width:1180px;margin:0 auto;padding-block:28px 64px;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 header.top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 24px;margin-bottom:22px}
@@ -107,6 +107,8 @@ footer a{color:var(--src)}
 .warnbox{background:var(--warn-bg);color:var(--ink);border-radius:10px;padding:10px 14px;font-size:13.5px;margin-bottom:18px}
 .warnbox b{color:var(--warn)}
 .mono{font-family:var(--f-mono);font-weight:600}
+.back{display:inline-block;margin-bottom:14px;color:var(--muted);text-decoration:none;font-size:13.5px}
+.back:hover{color:var(--accent)}
 @media (prefers-reduced-motion:reduce){.lcd .l2 .cur{animation:none}.k{transition:none}}
 </style>
 

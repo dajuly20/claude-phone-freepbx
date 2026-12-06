@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>WG-Docs</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: Aktenregister – Kopf, dann eine Karte je Dokument, darunter Hinweis zum Pflegen */
+:root{
+  --bg:#eef0f2; --panel:#fff; --ink:#1d232b; --muted:#5b6673; --line:#d3d8de;
+  --accent:#c2410c; --lcd:#c9d8b4; --lcd-ink:#24321a;
+  --f-display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#14181d;--panel:#1b2027;--ink:#e6e9ed;--muted:#97a2ae;--line:#2c333c;--accent:#fb923c;--lcd:#22301b;--lcd-ink:#b9e08f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14181d;--panel:#1b2027;--ink:#e6e9ed;--muted:#97a2ae;--line:#2c333c;--accent:#fb923c;--lcd:#22301b;--lcd-ink:#b9e08f;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--f-body)}
+.wrap{max-width:900px;margin:0 auto;padding-block:32px 56px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font-family:var(--f-display);font-size:clamp(36px,7vw,56px);line-height:.95;margin:0}
+h1 em{font-style:normal;color:var(--accent)}
+.sub{color:var(--muted);margin:8px 0 26px;max-width:60ch}
+.list{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+a.card{display:flex;flex-direction:column;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;color:inherit;text-decoration:none;transition:border-color .15s}
+a.card:hover,a.card:focus-visible{border-color:var(--accent);outline:none}
+.lcd{background:var(--lcd);color:var(--lcd-ink);border-radius:7px;padding:8px 10px;font:600 22px var(--f-mono);letter-spacing:.06em;box-shadow:inset 0 2px 5px rgb(0 0 0 / .18)}
+.card h2{font-family:var(--f-display);font-size:24px;margin:0;line-height:1.1}
+.card p{margin:0;color:var(--muted);font-size:14px}
+.meta{font:500 12px var(--f-mono);color:var(--muted)}
+footer{margin-top:32px;color:var(--muted);font-size:13px}
+code{font-family:var(--f-mono)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>WG-<em>Docs</em></h1>
+  <p class="sub">Nachschlagewerke für die WG-Telefonanlage und die Router: Tastencodes zum Durchsuchen, mit Wähltastatur und Tönen.</p>
+
+  <div class="list">
+    <a class="card" href="freepbx.html">
+      <div class="lcd">✱72 ✱76 ✱97</div>
+      <h2>FreePBX-Sterncodes</h2>
+      <p>Alle Feature Codes der WG-Anlage pbx2026: Umleitung, Nicht stören, Parken, Mailbox, Codes im Gespräch und der eigene Nummernplan.</p>
+      <span class="meta">98 Codes · Stand 05.12.2026</span>
+    </a>
+    <a class="card" href="fritzbox.html">
+      <div class="lcd">✱111# #96✱5✱</div>
+      <h2>Stern-Raute-Codes</h2>
+      <p>FRITZ!Box, ISDN und Telekom-Netz: interne Nummern, Leitung wählen, Rufumleitung, R-Taste und die geheimen Service-Codes.</p>
+      <span class="meta">93 Codes · mit Quellen</span>
+    </a>
+  </div>
+
+  <footer>Quelle: <code>ClaudePhoneFreePbx/docs/tastencodes</code> (Branch shared-wg-telefonie). Neu bauen mit <code>python3 build.py</code>, dann den Ordner <code>www/</code> nach <code>/config/www/docs/</code> kopieren.</footer>
+</div>
+</body>
+</html>

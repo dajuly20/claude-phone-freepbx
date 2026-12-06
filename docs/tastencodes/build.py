@@ -37,4 +37,14 @@ for out, c in PAGES.items():
     s = re.sub(r"/\*BADGES\*/.*?/\*/BADGES\*/", lambda m: "/*BADGES*/"+json.dumps(c["badges"], ensure_ascii=False)+"/*/BADGES*/", s, count=1, flags=re.S)
     s = re.sub(r'(<p id="footnote">).*?(</p>)', lambda m: m[1]+c["foot"]+m[2], s, count=1, flags=re.S)
     (here / out).write_text(s)
+    # Variante für Home Assistant (/local/docs/): mit Rücklink zur Übersicht
+    www = here / "www"; www.mkdir(exist_ok=True)
+    back = '<a class="back" href="index.html">← Alle Docs</a>'
+    head = '<!doctype html>\n<html lang="de">\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
+    (www / out).write_text(head + s.replace('<header class="top">', back + '\n  <header class="top">', 1))
     print(out, sum(len(k["codes"]) for k in data["kategorien"]), "Codes")
+
+# Übersicht docs/index.html
+import shutil
+shutil.copy(here / "docs-index.html", here / "www" / "index.html")
+print("www/index.html")
