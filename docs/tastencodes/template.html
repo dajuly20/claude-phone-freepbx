@@ -1,0 +1,276 @@
+<title>Stern-Raute-Codes</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/* Layout: Telefonanlagen-Handbuch – links Wähltastatur + LCD (sticky), rechts das Codeverzeichnis nach Kapiteln */
+:root{
+  --bg:#eef0f2;          /* Gehäuse-Grau mit leichtem Blaustich */
+  --panel:#ffffff;
+  --ink:#1d232b;
+  --muted:#5b6673;
+  --line:#d3d8de;
+  --key:#f8f9fa;
+  --key-edge:#b9c0c8;
+  --lcd:#c9d8b4;         /* LCD-Grün wie am ISDN-Endgerät */
+  --lcd-ink:#24321a;
+  --accent:#c2410c;      /* Signal-Orange: Stern/Raute */
+  --ok:#2f7d4f; --warn:#a16207; --old:#7a6f86;
+  --ok-bg:#e3f1e8; --warn-bg:#fbf1d9; --old-bg:#eeeaf3; --src-bg:#e6edf6; --src:#2f5d8a;
+  --f-display:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#14181d;--panel:#1b2027;--ink:#e6e9ed;--muted:#97a2ae;--line:#2c333c;--key:#232931;--key-edge:#3a424d;
+  --lcd:#22301b;--lcd-ink:#b9e08f;--accent:#fb923c;--ok:#6fcf97;--warn:#f2c14e;--old:#b9a8d0;
+  --ok-bg:#1b3125;--warn-bg:#33290f;--old-bg:#2a2433;--src-bg:#1c2a3a;--src:#8fb8e3;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#14181d;--panel:#1b2027;--ink:#e6e9ed;--muted:#97a2ae;--line:#2c333c;--key:#232931;--key-edge:#3a424d;
+  --lcd:#22301b;--lcd-ink:#b9e08f;--accent:#fb923c;--ok:#6fcf97;--warn:#f2c14e;--old:#b9a8d0;
+  --ok-bg:#1b3125;--warn-bg:#33290f;--old-bg:#2a2433;--src-bg:#1c2a3a;--src:#8fb8e3;color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5}
+.wrap{max-width:1180px;margin:0 auto;padding-block:28px 64px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header.top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 24px;margin-bottom:22px}
+h1{font-family:var(--f-display);font-weight:700;font-size:clamp(34px,6vw,54px);line-height:.95;margin:0;letter-spacing:.01em;text-wrap:balance}
+h1 em{font-style:normal;color:var(--accent)}
+.sub{color:var(--muted);max-width:62ch;margin:6px 0 0}
+.stats{font-family:var(--f-mono);font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+
+.grid{display:grid;grid-template-columns:320px minmax(0,1fr);gap:28px;align-items:start}
+@media (max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+
+/* Telefon */
+.phone{position:sticky;top:calc(env(safe-area-inset-top,0px) + 16px);background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:14px}
+@media (max-width:860px){.phone{position:static}}
+.lcd{background:var(--lcd);color:var(--lcd-ink);border-radius:8px;padding:10px 12px;font-family:var(--f-mono);min-height:74px;box-shadow:inset 0 2px 6px rgb(0 0 0 / .18)}
+.lcd .l1{font-size:11px;letter-spacing:.12em;text-transform:uppercase;opacity:.75;display:flex;justify-content:space-between}
+.lcd .l2{font-size:26px;font-weight:600;letter-spacing:.06em;min-height:36px;word-break:break-all}
+.lcd .l2 .cur{display:inline-block;width:.55em;border-bottom:3px solid currentColor;animation:blink 1s steps(1) infinite;margin-left:2px}
+@keyframes blink{50%{opacity:0}}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.k{appearance:none;border:1px solid var(--key-edge);background:var(--key);color:var(--ink);border-radius:12px;padding:8px 0 6px;cursor:pointer;
+  font-family:var(--f-mono);font-size:22px;font-weight:600;line-height:1;display:flex;flex-direction:column;align-items:center;gap:3px;
+  box-shadow:0 2px 0 var(--key-edge);transition:transform .05s}
+.k small{font-family:var(--f-body);font-size:9.5px;letter-spacing:.14em;color:var(--muted);font-weight:500;min-height:11px}
+.k:active,.k.hit{transform:translateY(2px);box-shadow:0 0 0 var(--key-edge)}
+.k.sym{color:var(--accent)}
+.k:focus-visible,.btn:focus-visible,.chip:focus-visible,input:focus-visible,.code:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.btn{appearance:none;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:8px;padding:7px 10px;font:500 13px var(--f-body);cursor:pointer;flex:1}
+.btn[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+.hint{font-size:12.5px;color:var(--muted);margin:0}
+.dtmf{width:100%;border-collapse:collapse;font-family:var(--f-mono);font-size:11.5px;font-variant-numeric:tabular-nums;text-align:center}
+.dtmf th,.dtmf td{border:1px solid var(--line);padding:3px 0}
+.dtmf th{color:var(--muted);font-weight:500}
+.dtmf td.on{background:var(--accent);color:var(--panel);font-weight:600}
+details.fold summary{cursor:pointer;font-size:12.5px;color:var(--muted)}
+
+/* Liste */
+.tools{display:flex;flex-direction:column;gap:12px;margin-bottom:18px}
+.search{width:100%;padding:11px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font:15px var(--f-body)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{appearance:none;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:4px 11px;font:500 12.5px var(--f-body);cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted);align-items:center}
+
+section.cat{margin-bottom:30px}
+section.cat h2{font-family:var(--f-display);font-weight:600;font-size:26px;margin:0 0 2px;letter-spacing:.01em}
+section.cat > p{color:var(--muted);margin:0 0 10px;max-width:70ch;font-size:14px}
+.list{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.item{display:grid;grid-template-columns:minmax(150px,230px) minmax(0,1fr);gap:4px 18px;padding:11px 14px;border-top:1px solid var(--line)}
+.item:first-child{border-top:0}
+@media (max-width:560px){.item{grid-template-columns:minmax(0,1fr)}}
+.code{font-family:var(--f-mono);font-weight:600;font-size:15.5px;background:none;border:0;padding:0;color:var(--ink);text-align:left;cursor:pointer;word-break:break-all;align-self:start}
+.code .s{color:var(--accent)}
+.code .v{color:var(--muted);font-style:italic;font-weight:500}
+.what{min-width:0}
+.what b{font-weight:600}
+.what .note{display:block;color:var(--muted);font-size:13.5px;margin-top:2px}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px;align-items:center}
+.badge{font-size:11px;font-weight:600;letter-spacing:.04em;padding:1px 7px;border-radius:5px;white-space:nowrap}
+.b-avm{background:var(--ok-bg);color:var(--ok)}
+.b-multi{background:var(--src-bg);color:var(--src)}
+.b-forum{background:var(--warn-bg);color:var(--warn)}
+.b-old{background:var(--old-bg);color:var(--old)}
+.src{font-size:12px;color:var(--muted)}
+.src a{color:var(--src)}
+.empty{padding:28px;text-align:center;color:var(--muted);background:var(--panel);border:1px dashed var(--line);border-radius:12px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:8px 14px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+footer{margin-top:40px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:16px}
+footer ul{padding-left:18px;margin:6px 0}
+footer a{color:var(--src)}
+.warnbox{background:var(--warn-bg);color:var(--ink);border-radius:10px;padding:10px 14px;font-size:13.5px;margin-bottom:18px}
+.warnbox b{color:var(--warn)}
+.mono{font-family:var(--f-mono);font-weight:600}
+@media (prefers-reduced-motion:reduce){.lcd .l2 .cur{animation:none}.k{transition:none}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Stern-<em>✱</em>-Raute-<em>#</em>-Codes</h1>
+      <p class="sub">Tastencodes für die FRITZ!Box und klassische ISDN- und T-Net-Leistungsmerkmale: Leitung wählen, intern anrufen, umleiten, unterdrücken und die Service-Codes, die nicht im Handbuch stehen.</p>
+    </div>
+    <div class="stats" id="stats"></div>
+  </header>
+
+  <div class="grid">
+    <aside class="phone" aria-label="Wähltastatur">
+      <div class="lcd" aria-live="polite">
+        <div class="l1"><span id="lcdLabel">Wählen</span><span id="lcdCount"></span></div>
+        <div class="l2"><span id="lcdText"></span><span class="cur"></span></div>
+      </div>
+      <div class="keys" id="keys"></div>
+      <div class="row">
+        <button class="btn" id="bDel" type="button">⌫ Löschen</button>
+        <button class="btn" id="bClr" type="button">Leeren</button>
+        <button class="btn" id="bTone" type="button" aria-pressed="true">♪ Töne an</button>
+      </div>
+      <p class="hint">Tippen filtert die Liste auf Codes, die so beginnen. Ein Klick auf einen Code spielt ihn als Mehrfrequenzwahl (DTMF) ab und kopiert ihn.</p>
+      <details class="fold">
+        <summary>DTMF-Frequenzen der gedrückten Taste</summary>
+        <table class="dtmf" id="dtmf" aria-label="DTMF-Frequenzmatrix"></table>
+      </details>
+    </aside>
+
+    <main>
+      <div class="warnbox"><b>Vorsicht:</b> <span class="mono">#991*15901590*</span> setzt die FRITZ!Box auf Werkseinstellungen zurück, alle Rufnummern und Zugangsdaten sind danach weg. Codes mit dem Badge „Forum“ oder „alte Firmware“ vorher an einem unkritischen Telefon testen.</div>
+      <div class="tools">
+        <input class="search" id="q" type="search" placeholder="Suchen: umleiten, ISDN, anonym, **9 …" aria-label="Codes durchsuchen">
+        <div class="chips" id="chips" role="group" aria-label="Kapitel"></div>
+        <div class="legend">
+          <span id="badgeLegend" style="display:contents"></span>
+          <span><span class="mono" style="font-family:var(--f-mono)"><i>N</i></span> = Rufnummer bzw. Platzhalter</span>
+        </div>
+      </div>
+      <div id="out"></div>
+    </main>
+  </div>
+
+  <footer id="foot"></footer>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+/* ===== Daten ===== */
+const DATA = /*DATA*/{"kategorien":[],"quellen":[]}/*/DATA*/;
+
+/* ===== Hilfsfunktionen ===== */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const BADGES = /*BADGES*/[
+  {re:"veraltet|alte", cls:"b-old", label:"alte Firmware"},
+  {re:"avm|offiziell", cls:"b-avm", label:"AVM offiziell"},
+  {re:"mehrere", cls:"b-multi", label:"mehrere Quellen"},
+  {re:"", cls:"b-forum", label:"Forum / Ratgeber"}
+]/*/BADGES*/;
+const relClass = r => { r=(r||"").toLowerCase(); const b=BADGES.find(b=>!b.re||new RegExp(b.re).test(r)); return [b.cls,b.label]; };
+// Code hübsch: * und # einfärben, Platzhalter (Wörter/Buchstaben) kursiv
+const prettyCode = c => esc(c).replace(/([*#])/g,'<span class="s">$1</span>')
+  .replace(/(&lt;[^&]*&gt;|\b(?:Nr|Rufnummer|PIN|xx|x|n|N|T|Pegel|Zeit|Sek)\b)/g,'<span class="v">$1</span>');
+// nur wählbare Zeichen für Präfix-Match und DTMF
+const dialable = c => String(c).replace(/[^0-9*#]/g,"");
+const host = u => { try { return new URL(u).hostname.replace(/^www\./,""); } catch { return ""; } };
+
+/* ===== Zustand ===== */
+let typed = "", query = "", cat = "alle", tones = true;
+try { const t = localStorage.getItem("sr-tones"); if (t === "0") tones = false; } catch {}
+
+/* ===== Tastatur ===== */
+const KEYS = [["1",""],["2","ABC"],["3","DEF"],["4","GHI"],["5","JKL"],["6","MNO"],["7","PQRS"],["8","TUV"],["9","WXYZ"],["*",""],["0","+"],["#",""]];
+const ROWS = [697,770,852,941], COLS = [1209,1336,1477];
+const FREQ = {}; "123456789*0#".split("").forEach((k,i)=>FREQ[k]=[ROWS[Math.floor(i/3)],COLS[i%3]]);
+const kb = $("#keys");
+KEYS.forEach(([d,l])=>{
+  const b=document.createElement("button");b.type="button";b.className="k"+("*#".includes(d)?" sym":"");b.dataset.k=d;
+  b.innerHTML=`${d==="*"?"✱":d}<small>${l}</small>`;b.setAttribute("aria-label","Taste "+d);
+  b.addEventListener("click",()=>press(d));kb.appendChild(b);
+});
+function drawDtmf(k){
+  const f=FREQ[k]||[];
+  let h="<tr><th>Hz</th>"+COLS.map(c=>`<th>${c}</th>`).join("")+"</tr>";
+  ROWS.forEach((r,ri)=>{h+=`<tr><th>${r}</th>`+COLS.map((c,ci)=>{const key="123456789*0#"[ri*3+ci];return `<td class="${f[0]===r&&f[1]===c?"on":""}">${key}</td>`}).join("")+"</tr>"});
+  $("#dtmf").innerHTML=h;
+}
+drawDtmf("");
+
+/* ===== DTMF-Ton ===== */
+let ac=null;
+function beep(k,dur=0.11){
+  if(!tones||!FREQ[k])return Promise.resolve();
+  try{
+    ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    const t=ac.currentTime,g=ac.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.12,t+.005);g.gain.setValueAtTime(.12,t+dur-.01);g.gain.linearRampToValueAtTime(0,t+dur);g.connect(ac.destination);
+    FREQ[k].forEach(f=>{const o=ac.createOscillator();o.frequency.value=f;o.connect(g);o.start(t);o.stop(t+dur)});
+  }catch{}
+  return new Promise(r=>setTimeout(r,(dur+.07)*1000));
+}
+function flash(k){const b=kb.querySelector(`[data-k="${CSS.escape(k)}"]`);if(b){b.classList.add("hit");setTimeout(()=>b.classList.remove("hit"),110)}drawDtmf(k)}
+function press(k){typed+=k;flash(k);beep(k);render()}
+async function playSeq(seq){for(const k of seq){flash(k);await beep(k,.09)}}
+
+$("#bDel").onclick=()=>{typed=typed.slice(0,-1);render()};
+$("#bClr").onclick=()=>{typed="";render()};
+const toneBtn=$("#bTone");
+const syncTone=()=>{toneBtn.setAttribute("aria-pressed",tones);toneBtn.textContent=tones?"♪ Töne an":"♪ Töne aus"};
+toneBtn.onclick=()=>{tones=!tones;syncTone();try{localStorage.setItem("sr-tones",tones?"1":"0")}catch{}};syncTone();
+document.addEventListener("keydown",e=>{
+  if(e.target.closest("input,textarea")||e.metaKey||e.ctrlKey||e.altKey)return;
+  if(/^[0-9*#]$/.test(e.key)){press(e.key);e.preventDefault()}
+  else if(e.key==="Backspace"){typed=typed.slice(0,-1);render();e.preventDefault()}
+  else if(e.key==="Escape"){typed="";render()}
+});
+
+/* ===== Suche & Kapitel ===== */
+$("#q").addEventListener("input",e=>{query=e.target.value.trim().toLowerCase();render()});
+const cats=DATA.kategorien.map(c=>c.name);
+const chips=$("#chips");
+["alle",...cats].forEach(n=>{const b=document.createElement("button");b.type="button";b.className="chip";b.textContent=n==="alle"?"Alle Kapitel":n;b.dataset.c=n;
+  b.onclick=()=>{cat=n;render()};chips.appendChild(b)});
+
+/* ===== Kopieren ===== */
+const toast=(m)=>{const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove("on"),1500)};
+async function copy(code){
+  try{await navigator.clipboard.writeText(code);toast(code+" kopiert")}catch{toast(code)}
+}
+
+/* ===== Rendern ===== */
+function render(){
+  $("#lcdText").textContent=typed;
+  let total=0,shown=0,html="";
+  DATA.kategorien.forEach((c,ci)=>{
+    total+=c.codes.length;
+    if(cat!=="alle"&&cat!==c.name)return;
+    const items=c.codes.filter(x=>{
+      if(typed&&!dialable(x.code).startsWith(typed))return false;
+      if(query){const hay=(x.code+" "+x.wirkung+" "+(x.hinweis||"")+" "+c.name).toLowerCase();return query.split(/\s+/).every(w=>hay.includes(w))}
+      return true;
+    });
+    if(!items.length)return;
+    shown+=items.length;
+    html+=`<section class="cat"><h2>${esc(c.name)}</h2>${c.beschreibung?`<p>${esc(c.beschreibung)}</p>`:""}<div class="list">`+
+      items.map(x=>{const [cls,lab]=relClass(x.verlaesslichkeit);const h=host(x.quelle);
+        return `<div class="item"><button class="code" type="button" data-code="${esc(x.code)}" title="Abspielen und kopieren">${prettyCode(x.code)}</button>
+        <div class="what"><b>${esc(x.wirkung)}</b>${x.hinweis?`<span class="note">${esc(x.hinweis)}</span>`:""}
+        <div class="meta"><span class="badge ${cls}">${lab}</span>${h?`<span class="src"><a href="${esc(x.quelle)}" target="_blank" rel="noopener">${esc(h)}</a></span>`:""}</div></div></div>`}).join("")+
+      `</div></section>`;
+  });
+  $("#out").innerHTML=html||`<div class="empty">Kein Code beginnt mit <b>${esc(typed||query)}</b>. Mit ⌫ eine Stelle zurück oder „Leeren“.</div>`;
+  $("#stats").textContent=`${shown} von ${total} Codes · ${DATA.kategorien.length} Kapitel`;
+  $("#lcdLabel").textContent=typed?"Treffer":"Wählen";
+  $("#lcdCount").textContent=typed?shown:"";
+  chips.querySelectorAll(".chip").forEach(b=>b.setAttribute("aria-pressed",b.dataset.c===cat));
+}
+$("#out").addEventListener("click",e=>{const b=e.target.closest(".code");if(!b)return;const c=b.dataset.code;copy(c);playSeq(dialable(c))});
+
+/* ===== Quellen ===== */
+$("#foot").innerHTML=`<b>Quellen</b><ul>`+DATA.quellen.map(q=>q.url?`<li><a href="${esc(q.url)}" target="_blank" rel="noopener">${esc(q.titel)}</a></li>`:`<li>${esc(q.titel)}</li>`).join("")+
+ `</ul><p id="footnote">Stand der Recherche: Dezember 2026. Codes können je nach FRITZ!OS-Version, Modell und Anbieter abweichen. Viele ISDN-Leistungsmerkmale gibt es seit der Umstellung auf IP-Anschlüsse nur noch, wenn der Anbieter sie per Keypad weiterreicht.</p>`;
+$("#badgeLegend").innerHTML=BADGES.map(b=>`<span class="badge ${b.cls}">${esc(b.label)}</span>`).join("");
+render();
+</script>

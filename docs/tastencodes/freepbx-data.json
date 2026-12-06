@@ -1,0 +1,784 @@
+{
+"kategorien": [
+{
+"name": "Rufumleitung",
+"beschreibung": "Modul Call Forward. Ohne Zielnummer fragt die Anlage per Ansage nach; mit Nummer direkt dahinter geht es ohne Rückfrage. Die Prompting-Varianten fragen zusätzlich nach der Nebenstelle, für die umgeleitet wird.",
+"codes": [
+{
+"code": "*72",
+"wirkung": "Alle Anrufe umleiten – einschalten",
+"hinweis": "Anlage fragt nach dem Ziel. Direkt: *72<Nr>, z. B. *72017612345678",
+"verlaesslichkeit": "aktiv",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+},
+{
+"code": "*72<Nr>",
+"wirkung": "Alle Anrufe sofort auf <Nr> umleiten",
+"hinweis": "Ohne Ansage, Ziel direkt mitgewählt",
+"verlaesslichkeit": "aktiv",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+},
+{
+"code": "*73",
+"wirkung": "Alle Anrufe umleiten – ausschalten",
+"hinweis": "",
+"verlaesslichkeit": "aktiv",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+},
+{
+"code": "*74",
+"wirkung": "Umleitung (alle) einer anderen Nebenstelle ausschalten",
+"hinweis": "Fragt nach der Nebenstelle",
+"verlaesslichkeit": "aktiv",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+},
+{
+"code": "*93",
+"wirkung": "Umleitung (alle) für eine beliebige Nebenstelle einschalten",
+"hinweis": "Fragt nach Nebenstelle und Ziel",
+"verlaesslichkeit": "aktiv",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+},
+{
+"code": "*90",
+"wirkung": "Umleitung bei Besetzt – einschalten",
+"hinweis": "Auch *90<Nr>",
+"verlaesslichkeit": "aktiv",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+},
+{
+"code": "*91",
+"wirkung": "Umleitung bei Besetzt – ausschalten",
+"hinweis": "",
+"verlaesslichkeit": "aktiv",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+},
+{
+"code": "*92",
+"wirkung": "Umleitung bei Besetzt einer anderen Nebenstelle ausschalten",
+"hinweis": "",
+"verlaesslichkeit": "aktiv",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+},
+{
+"code": "*94",
+"wirkung": "Umleitung bei Besetzt für eine beliebige Nebenstelle einschalten",
+"hinweis": "",
+"verlaesslichkeit": "aktiv",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+},
+{
+"code": "*52",
+"wirkung": "Umleitung bei Nichtmelden/Nicht erreichbar – einschalten",
+"hinweis": "Auch *52<Nr>",
+"verlaesslichkeit": "aktiv",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+},
+{
+"code": "*53",
+"wirkung": "Umleitung bei Nichtmelden – ausschalten",
+"hinweis": "",
+"verlaesslichkeit": "aktiv",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+},
+{
+"code": "*95",
+"wirkung": "Umleitung bei Nichtmelden für eine beliebige Nebenstelle einschalten",
+"hinweis": "",
+"verlaesslichkeit": "aktiv",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+},
+{
+"code": "*96",
+"wirkung": "Umleitung (alle) umschalten an/aus",
+"hinweis": "Nutzt das zuletzt gesetzte Ziel; als BLF-Taste geeignet",
+"verlaesslichkeit": "aktiv",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+}
+]
+},
+{
+"name": "Nicht stören und Anklopfen",
+"beschreibung": "Module Do-Not-Disturb und Call Waiting, je Nebenstelle.",
+"codes": [
+{
+"code": "*76",
+"wirkung": "Nicht stören umschalten",
+"hinweis": "Als BLF-Taste geeignet",
+"verlaesslichkeit": "aktiv",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+},
+{
+"code": "*78",
+"wirkung": "Nicht stören einschalten",
+"hinweis": "",
+"verlaesslichkeit": "aktiv",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+},
+{
+"code": "*79",
+"wirkung": "Nicht stören ausschalten",
+"hinweis": "",
+"verlaesslichkeit": "aktiv",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+},
+{
+"code": "*70",
+"wirkung": "Anklopfen einschalten",
+"hinweis": "",
+"verlaesslichkeit": "aktiv",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+},
+{
+"code": "*71",
+"wirkung": "Anklopfen ausschalten",
+"hinweis": "",
+"verlaesslichkeit": "aktiv",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+}
+]
+},
+{
+"name": "Heranholen und Parken",
+"beschreibung": "Einen klingelnden Anruf an einem anderen Telefon annehmen oder ein Gespräch zum späteren Weiterführen parken.",
+"codes": [
+{
+"code": "*8",
+"wirkung": "Klingelnden Anruf in der eigenen Pickup-Gruppe heranholen",
+"hinweis": "Asterisk General Call Pickup. In der WG-Anlage beginnen auch die Kurzwahlen mit *8 + Wort; *8 allein bleibt Pickup",
+"verlaesslichkeit": "aktiv",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+},
+{
+"code": "**<Nst>",
+"wirkung": "Gezielt den Anruf einer bestimmten Nebenstelle heranholen",
+"hinweis": "Directed Call Pickup, z. B. **401 oder **502",
+"verlaesslichkeit": "aktiv",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+},
+{
+"code": "**<Gruppe>",
+"wirkung": "Anruf an eine Ruf-Gruppe heranholen",
+"hinweis": "Auf pbx2026 angelegt: **210, **220, **9020, **9200",
+"verlaesslichkeit": "aktiv",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+},
+{
+"code": "***80<Nst>",
+"wirkung": "Intercom-Ruf an eine Nebenstelle heranholen",
+"hinweis": "Von FreePBX für jede Nebenstelle erzeugt",
+"verlaesslichkeit": "aktiv",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+},
+{
+"code": "70",
+"wirkung": "Gespräch parken (Parkplatz-Nummer)",
+"hinweis": "Im Gespräch per ## an 70 vermitteln; die Anlage sagt den Platz an (71–78)",
+"verlaesslichkeit": "aktiv",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20873386/PBX+GUI+-+Feature+Codes+Module"
+},
+{
+"code": "*88",
+"wirkung": "Auf den eigenen, zugewiesenen Parkplatz parken",
+"hinweis": "Park to your Assigned Lot",
+"verlaesslichkeit": "aktiv",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20873386/PBX+GUI+-+Feature+Codes+Module"
+},
+{
+"code": "*85<Platz>",
+"wirkung": "Geparktes Gespräch abholen",
+"hinweis": "z. B. *8571 für Platz 71; als BLF-Taste geeignet",
+"verlaesslichkeit": "aktiv",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20873386/PBX+GUI+-+Feature+Codes+Module"
+},
+{
+"code": "*59",
+"wirkung": "Call Seize",
+"hinweis": "Core-Standard, auf pbx2026 nicht im Dialplan",
+"verlaesslichkeit": "aus",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+}
+]
+},
+{
+"name": "Im Gespräch",
+"beschreibung": "DTMF-Codes während eines laufenden Gesprächs (features.conf). Funktionieren nur, wenn die Anlage das DTMF sieht – also nicht bei Wählscheiben.",
+"codes": [
+{
+"code": "##",
+"wirkung": "Blind vermitteln",
+"hinweis": "## + Ziel, dann sofort auflegen",
+"verlaesslichkeit": "aktiv",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+},
+{
+"code": "*2",
+"wirkung": "Mit Rückfrage vermitteln",
+"hinweis": "*2 + Ziel, sprechen, dann auflegen",
+"verlaesslichkeit": "aktiv",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+},
+{
+"code": "**",
+"wirkung": "Gespräch trennen (Disconnect)",
+"hinweis": "Nur im Gespräch; vor dem Wählen ist ** der Pickup-Präfix",
+"verlaesslichkeit": "aktiv",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+},
+{
+"code": "*1",
+"wirkung": "Aufnahme starten/stoppen (One-Touch-Record)",
+"hinweis": "Über die Application Map; nur wenn die Nebenstelle Aufnahme on demand erlaubt",
+"verlaesslichkeit": "aktiv",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+},
+{
+"code": "*3",
+"wirkung": "Rückfrage-Vermittlung abbrechen bzw. Aufnahme pausieren",
+"hinweis": "Standard, auf pbx2026 leer",
+"verlaesslichkeit": "aus",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+},
+{
+"code": "*4",
+"wirkung": "Rückfrage-Vermittlung abschließen",
+"hinweis": "Standard, auf pbx2026 leer",
+"verlaesslichkeit": "aus",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+},
+{
+"code": "*5",
+"wirkung": "Rückfrage-Vermittlung als Dreierkonferenz abschließen",
+"hinweis": "Standard, auf pbx2026 leer",
+"verlaesslichkeit": "aus",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+},
+{
+"code": "*6",
+"wirkung": "Bei Rückfrage zwischen beiden Gesprächen wechseln (Makeln)",
+"hinweis": "Standard, auf pbx2026 leer",
+"verlaesslichkeit": "aus",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+}
+]
+},
+{
+"name": "Mailbox",
+"beschreibung": "Modul Voicemail.",
+"codes": [
+{
+"code": "*97",
+"wirkung": "Eigene Mailbox abhören",
+"hinweis": "Erkennt die Mailbox an der Nebenstelle",
+"verlaesslichkeit": "aktiv",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+},
+{
+"code": "*98",
+"wirkung": "Beliebige Mailbox abhören",
+"hinweis": "Fragt nach Mailbox und PIN",
+"verlaesslichkeit": "aktiv",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+},
+{
+"code": "*98<Nst>",
+"wirkung": "Mailbox <Nst> direkt anwählen",
+"hinweis": "z. B. *989999",
+"verlaesslichkeit": "aktiv",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+},
+{
+"code": "*<Nst>",
+"wirkung": "Direkt auf die Mailbox einer Nebenstelle sprechen",
+"hinweis": "Voicemail Direct Dial Prefix, z. B. *400 oder *9999 – das Telefon klingelt nicht",
+"verlaesslichkeit": "aktiv",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+}
+]
+},
+{
+"name": "Durchsage und Intercom",
+"beschreibung": "Modul Paging and Intercom.",
+"codes": [
+{
+"code": "*80<Nst>",
+"wirkung": "Intercom: Nebenstelle nimmt automatisch mit Lautsprecher an",
+"hinweis": "Telefon muss Auto-Answer unterstützen (Snom: ja)",
+"verlaesslichkeit": "aktiv",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+},
+{
+"code": "*54",
+"wirkung": "Intercom-Rufe an mich erlauben",
+"hinweis": "Auch *54<Nst> für eine einzelne Nebenstelle",
+"verlaesslichkeit": "aktiv",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+},
+{
+"code": "*55",
+"wirkung": "Intercom-Rufe an mich sperren",
+"hinweis": "Auch *55<Nst>",
+"verlaesslichkeit": "aktiv",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+}
+]
+},
+{
+"name": "Info und Test",
+"beschreibung": "Modul Info Services und ein paar Helfer zum Ausprobieren.",
+"codes": [
+{
+"code": "*43",
+"wirkung": "Echotest",
+"hinweis": "Was du sagst, kommt zurück – prüft Audio in beide Richtungen und die Laufzeit",
+"verlaesslichkeit": "aktiv",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+},
+{
+"code": "*60",
+"wirkung": "Sprechende Uhr",
+"hinweis": "Sagt Datum und Uhrzeit an",
+"verlaesslichkeit": "aktiv",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+},
+{
+"code": "*65",
+"wirkung": "Eigene Nebenstellennummer ansagen",
+"hinweis": "Praktisch bei Fritz!Fon und ATAs: Welche Nebenstelle bin ich?",
+"verlaesslichkeit": "aktiv",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+},
+{
+"code": "*69",
+"wirkung": "Letzten Anrufer ansagen (Call Trace)",
+"hinweis": "Mit 1 zurückrufen",
+"verlaesslichkeit": "aktiv",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+},
+{
+"code": "7777",
+"wirkung": "Eingehenden Anruf von außen simulieren",
+"hinweis": "Läuft durch die Eingangsrouten wie ein echter Amtsanruf – gut zum Testen",
+"verlaesslichkeit": "aktiv",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+},
+{
+"code": "666",
+"wirkung": "Fax-Empfang der Anlage anwählen",
+"hinweis": "Modul Fax",
+"verlaesslichkeit": "aktiv",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+},
+{
+"code": "*87",
+"wirkung": "Konferenz-Status ansagen",
+"hinweis": "Standard im Modul Conferences, auf pbx2026 nicht im Dialplan",
+"verlaesslichkeit": "aus",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+},
+{
+"code": "555",
+"wirkung": "ChanSpy – laufende Gespräche mithören",
+"hinweis": "Core-Standard, auf pbx2026 abgeschaltet. Rechtlich heikel",
+"verlaesslichkeit": "aus",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+},
+{
+"code": "888",
+"wirkung": "ZapBarge – in DAHDI-Kanäle aufschalten",
+"hinweis": "Core-Standard, auf pbx2026 abgeschaltet",
+"verlaesslichkeit": "aus",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+},
+{
+"code": "*11",
+"wirkung": "Benutzer an diesem Telefon anmelden",
+"hinweis": "Nur im Modus Device & User, auf pbx2026 nicht im Dialplan",
+"verlaesslichkeit": "aus",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+},
+{
+"code": "*12",
+"wirkung": "Benutzer abmelden",
+"hinweis": "Nur im Modus Device & User",
+"verlaesslichkeit": "aus",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+}
+]
+},
+{
+"name": "Warteschlange und Follow Me",
+"beschreibung": "Module Queues und Find Me/Follow Me.",
+"codes": [
+{
+"code": "*45",
+"wirkung": "In allen Warteschlangen an-/abmelden (dynamische Mitglieder)",
+"hinweis": "",
+"verlaesslichkeit": "aktiv",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+},
+{
+"code": "*45*<Queue>",
+"wirkung": "In einer bestimmten Warteschlange an-/abmelden",
+"hinweis": "z. B. *451 für Queue 1 (BLF)",
+"verlaesslichkeit": "aktiv",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+},
+{
+"code": "*46",
+"wirkung": "Pause in allen Warteschlangen umschalten",
+"hinweis": "Auch *46*<Queue>",
+"verlaesslichkeit": "aktiv",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+},
+{
+"code": "*47",
+"wirkung": "Anzahl wartender Anrufer ansagen",
+"hinweis": "*47*1 für Queue 1",
+"verlaesslichkeit": "aktiv",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+},
+{
+"code": "*21",
+"wirkung": "Follow Me der eigenen Nebenstelle umschalten",
+"hinweis": "*21<Nst> für eine andere Nebenstelle",
+"verlaesslichkeit": "aktiv",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+}
+]
+},
+{
+"name": "Sperren und Freigaben",
+"beschreibung": "Module Blacklist und Allowlist.",
+"codes": [
+{
+"code": "*30",
+"wirkung": "Nummer auf die Sperrliste setzen",
+"hinweis": "Fragt nach der Nummer",
+"verlaesslichkeit": "aktiv",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+},
+{
+"code": "*31",
+"wirkung": "Nummer von der Sperrliste nehmen",
+"hinweis": "",
+"verlaesslichkeit": "aktiv",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+},
+{
+"code": "*32",
+"wirkung": "Letzten Anrufer sperren",
+"hinweis": "",
+"verlaesslichkeit": "aktiv",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+},
+{
+"code": "*38",
+"wirkung": "Nummer auf die Allowlist setzen",
+"hinweis": "",
+"verlaesslichkeit": "aktiv",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+},
+{
+"code": "*39",
+"wirkung": "Nummer von der Allowlist nehmen",
+"hinweis": "",
+"verlaesslichkeit": "aktiv",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+},
+{
+"code": "*40",
+"wirkung": "Letzten Anrufer auf die Allowlist setzen",
+"hinweis": "",
+"verlaesslichkeit": "aktiv",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+},
+{
+"code": "*41",
+"wirkung": "Allowlist-Prüfung pausieren/fortsetzen",
+"hinweis": "",
+"verlaesslichkeit": "aktiv",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+}
+]
+},
+{
+"name": "Schalter, Diktat, Weckruf",
+"beschreibung": "Call Flow Control, Zeitbedingungen, Diktat, Verpasste-Anrufe-Benachrichtigung, Hotel-Weckruf, Kurzwahlen aus dem Contact Manager.",
+"codes": [
+{
+"code": "*280",
+"wirkung": "Call Flow Toggle 0 („Voicemail“) umschalten",
+"hinweis": "Allgemein *28<ID> je Schalter; Tag/Nacht-Umschaltung, als BLF-Taste geeignet",
+"verlaesslichkeit": "aktiv",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+},
+{
+"code": "*27<ID>",
+"wirkung": "Zeitbedingung übersteuern",
+"hinweis": "Je Time Condition; auf pbx2026 ist keine angelegt",
+"verlaesslichkeit": "aus",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+},
+{
+"code": "*29<ID>",
+"wirkung": "Systemaufnahme per Telefon neu aufsprechen",
+"hinweis": "Nur wenn bei der Aufnahme „Link to Feature Code“ aktiv ist",
+"verlaesslichkeit": "aus",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+},
+{
+"code": "*34",
+"wirkung": "Diktat aufnehmen",
+"hinweis": "",
+"verlaesslichkeit": "aktiv",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+},
+{
+"code": "*35",
+"wirkung": "Fertiges Diktat per E-Mail schicken",
+"hinweis": "",
+"verlaesslichkeit": "aktiv",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+},
+{
+"code": "*56",
+"wirkung": "Benachrichtigung bei verpassten Anrufen einschalten",
+"hinweis": "Modul Missed Call",
+"verlaesslichkeit": "aktiv",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+},
+{
+"code": "*57",
+"wirkung": "Benachrichtigung bei verpassten Anrufen ausschalten",
+"hinweis": "",
+"verlaesslichkeit": "aktiv",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+},
+{
+"code": "*58",
+"wirkung": "Benachrichtigung bei verpassten Anrufen umschalten",
+"hinweis": "",
+"verlaesslichkeit": "aktiv",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+},
+{
+"code": "*68",
+"wirkung": "Weckruf einrichten",
+"hinweis": "Modul Wake Up Calls: Uhrzeit eintippen, die Anlage ruft zurück",
+"verlaesslichkeit": "aktiv",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+},
+{
+"code": "*10<Kurzwahl>",
+"wirkung": "Kurzwahl aus dem Contact Manager wählen",
+"hinweis": "Kurzwahl-Nummer steht beim Kontakt",
+"verlaesslichkeit": "aktiv",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+}
+]
+},
+{
+"name": "Hotel-Modul",
+"beschreibung": "Kommen aus einem installierten Hotel/PMS-Modul und sind auf pbx2026 tatsächlich im Dialplan. Für die WG ohne Nutzen – aber sie sind da.",
+"codes": [
+{
+"code": "*36",
+"wirkung": "Zimmer als „sauber“ melden",
+"hinweis": "Context [clean], meldet per AGI an ein Hotelsystem",
+"verlaesslichkeit": "aktiv",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+},
+{
+"code": "*37",
+"wirkung": "Minibar-Verbrauch eintippen",
+"hinweis": "Context [mini-bar]",
+"verlaesslichkeit": "aktiv",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+},
+{
+"code": "*44",
+"wirkung": "Zimmerservice/Housekeeping",
+"hinweis": "Spielt „room-service“; *44xx mit Statuscode",
+"verlaesslichkeit": "aktiv",
+"quelle": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+}
+]
+},
+{
+"name": "Eigene Codes der WG-Anlage",
+"beschreibung": "Nur auf pbx2026, aus dem eigenen Nummernplan (nummernplan_dialplan.conf, kurzwahl2mqtt). In jedem Menü gilt: ✱ = zurück, # = Bug oder Wunsch aufsprechen.",
+"codes": [
+{
+"code": "0",
+"wirkung": "Fräulein vom Amt mit Hauptmenü",
+"hinweis": "Auch *0 und 00 (für Fritz!Fon und Babyruf). Sprechen → 700 verbindet, Taste → Menüpunkt",
+"verlaesslichkeit": "eigen",
+"quelle": ""
+},
+{
+"code": "12",
+"wirkung": "Wer bin ich? – Nebenstelle einer Person zuordnen",
+"hinweis": "Ansagen, ändern (2–7) oder aufheben (0)",
+"verlaesslichkeit": "eigen",
+"quelle": ""
+},
+{
+"code": "13",
+"wirkung": "Claude Code auf Julians Laptop (Agent 701)",
+"hinweis": "Status kommt per MQTT",
+"verlaesslichkeit": "eigen",
+"quelle": ""
+},
+{
+"code": "14",
+"wirkung": "PIN für den Zugang von außen setzen",
+"hinweis": "Nur an fest zugeordneten Telefonen, alte PIN nötig",
+"verlaesslichkeit": "eigen",
+"quelle": ""
+},
+{
+"code": "20",
+"wirkung": "Menü Personen und Bereiche",
+"hinweis": "0 ganze WG, 1 Wohnzimmer, 2–7 Personen, 8 Wer ist wo, 9 St. Georgen",
+"verlaesslichkeit": "eigen",
+"quelle": ""
+},
+{
+"code": "2<P>8",
+"wirkung": "Handy einer Person anrufen",
+"hinweis": "z. B. 228; mit Annahme-Bestätigung am Handy",
+"verlaesslichkeit": "eigen",
+"quelle": ""
+},
+{
+"code": "2<P>9",
+"wirkung": "Sprachnachricht an eine Person (Telegram + E-Mail)",
+"hinweis": "z. B. 229; 219 = Nachricht an die WG",
+"verlaesslichkeit": "eigen",
+"quelle": ""
+},
+{
+"code": "28",
+"wirkung": "Wer ist wo?",
+"hinweis": "Standorte aus Home Assistant; 2<P>7 für eine Person",
+"verlaesslichkeit": "eigen",
+"quelle": ""
+},
+{
+"code": "*4",
+"wirkung": "Hotlines – Übersicht der Persönlichkeiten",
+"hinweis": "Auch 4 und 40. 41 Anti-Entspann, 42–48 Agenten, 49 Hype-Hotline",
+"verlaesslichkeit": "eigen",
+"quelle": ""
+},
+{
+"code": "41<x>",
+"wirkung": "Anti-Entspann-Hotline",
+"hinweis": "411–416 Szenarien, 417 Zufall",
+"verlaesslichkeit": "eigen",
+"quelle": ""
+},
+{
+"code": "49<x>",
+"wirkung": "Hype-Hotline",
+"hinweis": "491, 492 – übertriebene Komplimente",
+"verlaesslichkeit": "eigen",
+"quelle": ""
+},
+{
+"code": "50",
+"wirkung": "Durchsage, interaktiv",
+"hinweis": "Bereich wählen, aufsprechen, mit # bestätigen. 51–57 direkt je Bereich",
+"verlaesslichkeit": "eigen",
+"quelle": ""
+},
+{
+"code": "60",
+"wirkung": "Eigene Mailbox abhören",
+"hinweis": "61–67 Mailbox WG bzw. Person. 1 wiederholen, 7 löschen, 9 nächste",
+"verlaesslichkeit": "eigen",
+"quelle": ""
+},
+{
+"code": "7",
+"wirkung": "Home Assistant: Sprachmenü",
+"hinweis": "Auch 70. Ohne Eingabe → HA-Sprachagent 703",
+"verlaesslichkeit": "eigen",
+"quelle": ""
+},
+{
+"code": "7<Ziffern>",
+"wirkung": "Home-Assistant-Code direkt per MQTT",
+"hinweis": "Antwort wird angesagt; 700–703 sind Ausnahmen (Agenten)",
+"verlaesslichkeit": "eigen",
+"quelle": ""
+},
+{
+"code": "8",
+"wirkung": "To-Do-Liste (Home Assistant)",
+"hinweis": "Auch 80. 81 vorlesen, 82 aufsprechen",
+"verlaesslichkeit": "eigen",
+"quelle": ""
+},
+{
+"code": "*86736",
+"wirkung": "Kurzwahl OPEN – Haustür öffnen",
+"hinweis": "Vanity-Code: Wort auf der Tastatur (O-P-E-N). Auch ohne Stern: 86736",
+"verlaesslichkeit": "eigen",
+"quelle": ""
+},
+{
+"code": "*87973",
+"wirkung": "Kurzwahl SWR3 – Radio im Raum abspielen",
+"hinweis": "Auch 87973. 1 = anderen Bereich wählen",
+"verlaesslichkeit": "eigen",
+"quelle": ""
+},
+{
+"code": "*87873",
+"wirkung": "Kurzwahl PURE – Radio im Raum abspielen",
+"hinweis": "Auch 87873",
+"verlaesslichkeit": "eigen",
+"quelle": ""
+},
+{
+"code": "*9",
+"wirkung": "Konferenzraum für alle Standorte",
+"hinweis": "Auch 9 und 99",
+"verlaesslichkeit": "eigen",
+"quelle": ""
+},
+{
+"code": "✱ + PIN",
+"wirkung": "Von außen ins Hauptmenü",
+"hinweis": "Beim Anruf auf die WG-Nummer in der Warteschleife ✱ drücken, dann PIN",
+"verlaesslichkeit": "eigen",
+"quelle": ""
+}
+]
+}
+],
+"quellen": [
+{
+"titel": "Sangoma Docs – Feature Code (Default Value)",
+"url": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20351168/PBX+GUI+-+Feature+Code+Default+Value"
+},
+{
+"titel": "Sangoma Docs – Feature Codes Module",
+"url": "https://sangomakb.atlassian.net/wiki/spaces/PG/pages/20873386/PBX+GUI+-+Feature+Codes+Module"
+},
+{
+"titel": "pbx2026: /etc/asterisk/extensions_additional.conf und features_*_additional.conf (ausgelesen 05.12.2026)",
+"url": ""
+},
+{
+"titel": "pbx2026: Modul-Standardwerte in /var/www/html/admin/modules/*/ (setDefault)",
+"url": ""
+},
+{
+"titel": "Eigener Nummernplan: claudeProjects/freePbxConfig/Nummernplan.md",
+"url": ""
+}
+]
+}

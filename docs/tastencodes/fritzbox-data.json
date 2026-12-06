@@ -1,0 +1,805 @@
+{
+"kategorien": [
+{
+"name": "Interne Rufnummern",
+"beschreibung": "Interne Ziele, gewählt mit ** + interne Nummer (bei deaktivierter spontaner Amtsholung ohne **). Konkrete Belegung je Box unter Telefonbuch > Interne Rufnummern.",
+"codes": [
+{
+"code": "**9",
+"wirkung": "Rundruf/Sammelruf: alle Telefone klingeln, verbunden wird mit dem, der zuerst abhebt",
+"hinweis": "Aktuelle Handbücher (FRITZ!OS 7.2x)",
+"verlaesslichkeit": "AVM offiziell",
+"quelle": "https://uk.fritz.com/service/knowledge-base/dok/FRITZ-Box-7590/71_Conducting-internal-calls/"
+},
+{
+"code": "**1 / **2",
+"wirkung": "Analoge Nebenstelle FON 1 / FON 2 anrufen",
+"hinweis": "Im 7530-AX-Handbuch als Beispiel (1 statt **1 bei deaktivierter Amtsholung)",
+"verlaesslichkeit": "AVM offiziell",
+"quelle": "https://gzhls.at/blob/ldb/f/d/f/3/fe3548740a613b24bf61ebd83fe0a821e450.pdf"
+},
+{
+"code": "**3",
+"wirkung": "FON 3 anrufen",
+"hinweis": "Nur ältere Modelle mit 3 analogen Ports (z.B. 7170)",
+"verlaesslichkeit": "nur Forum/Ratgeber",
+"quelle": "https://www.ip-phone-forum.de/threads/liste-der-internen-rufnummer-der-fritz-box.300764/"
+},
+{
+"code": "**50",
+"wirkung": "Alle ISDN-Telefone am internen S0 rufen (bzw. Geräte ohne eingetragene MSN)",
+"hinweis": "Nur Boxen mit internem S0",
+"verlaesslichkeit": "mehrere Quellen",
+"quelle": "https://www.ip-phone-forum.de/threads/liste-der-internen-rufnummer-der-fritz-box.300764/"
+},
+{
+"code": "**51 … **58",
+"wirkung": "ISDN-Telefon mit interner Nummer 51–58 am internen S0",
+"hinweis": "Interne MSN am ISDN-Telefon eintragen; Telefon braucht Keypad/'Wahl von * und #'",
+"verlaesslichkeit": "mehrere Quellen",
+"quelle": "https://files.germany.ru/wwwthreads/files/113-30611788-FRITZ_Box-Foncodes-2008-4.pdf"
+},
+{
+"code": "**5*<MSN>#",
+"wirkung": "ISDN-Nebenstelle am S0 über MSN anrufen",
+"hinweis": "Liste von 2008",
+"verlaesslichkeit": "veraltet, nur alte Firmware",
+"quelle": "https://files.germany.ru/wwwthreads/files/113-30611788-FRITZ_Box-Foncodes-2008-4.pdf"
+},
+{
+"code": "**600 … **604",
+"wirkung": "Sprachmenü Anrufbeantworter 1–5 (Abhören, 3 = AB an/aus, 4 = Ansage aufnehmen, 5 = Aufnahme-/Hinweismodus)",
+"hinweis": "Im Menü: 1 Nachrichten, 2 alle löschen, 3 AB an/aus",
+"verlaesslichkeit": "AVM offiziell",
+"quelle": "https://gzhls.at/blob/ldb/c/b/e/b/fa93aeb0c48aa7492c464857c81fc69b0c06.pdf"
+},
+{
+"code": "**605 … **609",
+"wirkung": "Anrufbeantworter 1–5, Memo-Funktion",
+"hinweis": "Nicht im Handbuch-Kapitel Tastencodes",
+"verlaesslichkeit": "nur Forum/Ratgeber",
+"quelle": "https://www.ip-phone-forum.de/threads/liste-der-internen-rufnummer-der-fritz-box.300764/"
+},
+{
+"code": "**610 … **615",
+"wirkung": "DECT-Schnurlostelefone 1–6 (früher auch FRITZ!Mini bis **619)",
+"hinweis": "AVM nennt **610 als Beispiel für das erste Schnurlostelefon",
+"verlaesslichkeit": "AVM offiziell",
+"quelle": "https://uk.fritz.com/service/knowledge-base/dok/FRITZ-Box-7590/71_Conducting-internal-calls/"
+},
+{
+"code": "**620 … **629",
+"wirkung": "IP-Telefone 1–10 (inkl. FRITZ!App Fon)",
+"hinweis": "AVM nennt **620 als Beispiel; Bereich laut Forum/Handbuch 7390",
+"verlaesslichkeit": "mehrere Quellen",
+"quelle": "https://www.ip-phone-forum.de/threads/liste-der-internen-rufnummer-der-fritz-box.300764/"
+},
+{
+"code": "**701 (usw.)",
+"wirkung": "Interne Rufgruppe anrufen (Kurzwahl der Rufgruppe)",
+"hinweis": "AVM-Beispiel 701; Rufgruppen teilen sich den 7xx-Raum",
+"verlaesslichkeit": "AVM offiziell",
+"quelle": "https://uk.fritz.com/service/knowledge-base/dok/FRITZ-Box-7590/71_Conducting-internal-calls/"
+},
+{
+"code": "**700 … **799 (**7xx)",
+"wirkung": "Kurzwahl aus dem FRITZ!Box-Telefonbuch (pcwelt schreibt **7xx#)",
+"hinweis": "**797–**799 laut Forum von AVM vorbelegt (HD-Testnummern)",
+"verlaesslichkeit": "mehrere Quellen",
+"quelle": "https://www.pcwelt.de/article/2463256/fritzbox-mit-geheimen-tastencodes-steuern-so-gehts.html"
+},
+{
+"code": "**8abc",
+"wirkung": "Vanity-Rufnummer aus dem Telefonbuch",
+"hinweis": "Liste 2008",
+"verlaesslichkeit": "veraltet, nur alte Firmware",
+"quelle": "https://files.germany.ru/wwwthreads/files/113-30611788-FRITZ_Box-Foncodes-2008-4.pdf"
+},
+{
+"code": "**329",
+"wirkung": "Internes Fax (Faxempfang der Box)",
+"hinweis": "Forum 2014 ('internes Fax erreichbar über NST 329'); nicht auf 7170",
+"verlaesslichkeit": "nur Forum/Ratgeber",
+"quelle": "https://www.ip-phone-forum.de/threads/telefoncodes-der-fritzbox-neue-version.77281/post-2001704"
+}
+]
+},
+{
+"name": "Leitung wählen (Amtsholung)",
+"beschreibung": "Präfixe vor der Zielnummer, die für ein Gespräch eine bestimmte Leitung/eigene Rufnummer erzwingen.",
+"codes": [
+{
+"code": "*121#<Zielnr>",
+"wirkung": "Gespräch über die eigene Rufnummer mit Präfix *121# (erste Internetrufnummer)",
+"hinweis": "AVM-Beispiel: *121#030399760; Präfixe werden beim Einrichten automatisch vergeben und in der Rufnummernliste angezeigt",
+"verlaesslichkeit": "AVM offiziell",
+"quelle": "https://service.avm.de/help/en/FRITZ-Box-7590/019/hilfe_fon_internetliste"
+},
+{
+"code": "*122# … *129#, *120#",
+"wirkung": "Zweite bis zehnte Internetrufnummer",
+"hinweis": "AVM-KB nutzt *122#*#*50# als Beispiel für Keypad über 2. Rufnummer",
+"verlaesslichkeit": "mehrere Quellen",
+"quelle": "https://www.computerwoche.de/article/2865275/fritz-box-fon-ueber-telefontasten-konfigurieren.html"
+},
+{
+"code": "*111# (… *119#, *110#)",
+"wirkung": "Gespräch über Festnetz (analog/ISDN-MSN 1–10)",
+"hinweis": "Nur Boxen mit klassischem Festnetzanschluss; Zählung laut Liste 2008",
+"verlaesslichkeit": "mehrere Quellen",
+"quelle": "https://www.computerwoche.de/article/2865275/fritz-box-fon-ueber-telefontasten-konfigurieren.html"
+},
+{
+"code": "*11#<Zielnr>",
+"wirkung": "Externe Nummer über Festnetz (alte Kurzform)",
+"hinweis": "pcwelt; Liste 2008: 'alte Funktion von FBF'",
+"verlaesslichkeit": "veraltet, nur alte Firmware",
+"quelle": "https://www.pcwelt.de/article/2463256/fritzbox-mit-geheimen-tastencodes-steuern-so-gehts.html"
+},
+{
+"code": "*10# / *12#",
+"wirkung": "Direkt analoges Festnetz / SIP-Provider 1 (alte FBF)",
+"hinweis": "Liste 2008",
+"verlaesslichkeit": "veraltet, nur alte Firmware",
+"quelle": "https://files.germany.ru/wwwthreads/files/113-30611788-FRITZ_Box-Foncodes-2008-4.pdf"
+},
+{
+"code": "*30#",
+"wirkung": "Einmalig direktes Amt ohne Call-by-Call und Wahlregeln",
+"hinweis": "Liste 2008, nicht in aktuellen Handbüchern",
+"verlaesslichkeit": "veraltet, nur alte Firmware",
+"quelle": "https://files.germany.ru/wwwthreads/files/113-30611788-FRITZ_Box-Foncodes-2008-4.pdf"
+},
+{
+"code": "#11*0* / #11*1*",
+"wirkung": "Spontane Amtsholung am Anschluss FON aus/an (aus: intern ohne **, extern mit Vorwahl 0)",
+"hinweis": "Handbuch 7530 AX, FRITZ!OS 7.20",
+"verlaesslichkeit": "AVM offiziell",
+"quelle": "https://gzhls.at/blob/ldb/f/d/f/3/fe3548740a613b24bf61ebd83fe0a821e450.pdf"
+},
+{
+"code": "#56<NSt>*0* / #56<NSt>*1*",
+"wirkung": "Wahlregeln/LCR für Nebenstelle aus/an",
+"hinweis": "Mit #91** speichern; Forum 2006",
+"verlaesslichkeit": "veraltet, nur alte Firmware",
+"quelle": "https://www.ip-phone-forum.de/threads/telefoncodes-der-fritzbox-neue-version.77281/post-679217"
+},
+{
+"code": "<Zielnr>#",
+"wirkung": "Wahlende: Wählvorgang sofort starten",
+"hinweis": "",
+"verlaesslichkeit": "mehrere Quellen",
+"quelle": "https://www.computerwoche.de/article/2865275/fritz-box-fon-ueber-telefontasten-konfigurieren.html"
+}
+]
+},
+{
+"name": "Komfortfunktionen",
+"beschreibung": "CLIR, Rufumleitung, Pickup, Weckruf, Babyfon, Klingelsperre, Keypad. Tastencodes laut Handbuch-Kapitel 'FRITZ!Box mit Tastencodes steuern' (FRITZ!OS 7.2x). An IP-Telefonen gehen nur: intern anrufen, vermitteln, Keypad, *31#, Rufumleitung. Mit Smartphone/FRITZ!App Fon gehen sie nicht.",
+"codes": [
+{
+"code": "*31#<Zielnr>",
+"wirkung": "Rufnummer einmalig unterdrücken",
+"hinweis": "Achtung: im Mobilfunk (GSM) bedeutet *31# das Gegenteil",
+"verlaesslichkeit": "AVM offiziell",
+"quelle": "https://gzhls.at/blob/ldb/c/b/e/b/fa93aeb0c48aa7492c464857c81fc69b0c06.pdf"
+},
+{
+"code": "#31#<Zielnr>",
+"wirkung": "Rufnummer einmalig übertragen (wenn dauerhaft unterdrückt)",
+"hinweis": "Liste 2008",
+"verlaesslichkeit": "veraltet, nur alte Firmware",
+"quelle": "https://files.germany.ru/wwwthreads/files/113-30611788-FRITZ_Box-Foncodes-2008-4.pdf"
+},
+{
+"code": "*21*<ZRN>*#",
+"wirkung": "Rufumleitung sofort (alle Rufnummern) einschalten",
+"hinweis": "Wird beim Anbieter ausgeführt, wenn unterstützt, sonst zweite Verbindung der Box",
+"verlaesslichkeit": "AVM offiziell",
+"quelle": "https://gzhls.at/blob/ldb/c/b/e/b/fa93aeb0c48aa7492c464857c81fc69b0c06.pdf"
+},
+{
+"code": "*61*<ZRN>*#",
+"wirkung": "Rufumleitung nach 20 Sekunden einschalten",
+"hinweis": "",
+"verlaesslichkeit": "AVM offiziell",
+"quelle": "https://gzhls.at/blob/ldb/c/b/e/b/fa93aeb0c48aa7492c464857c81fc69b0c06.pdf"
+},
+{
+"code": "*67*<ZRN>*#",
+"wirkung": "Rufumleitung bei Besetzt einschalten",
+"hinweis": "",
+"verlaesslichkeit": "AVM offiziell",
+"quelle": "https://gzhls.at/blob/ldb/c/b/e/b/fa93aeb0c48aa7492c464857c81fc69b0c06.pdf"
+},
+{
+"code": "*21**# / *61**# / *67**#",
+"wirkung": "Rufumleitung sofort / verzögert / bei Besetzt ausschalten (alle Rufnummern)",
+"hinweis": "",
+"verlaesslichkeit": "AVM offiziell",
+"quelle": "https://gzhls.at/blob/ldb/c/b/e/b/fa93aeb0c48aa7492c464857c81fc69b0c06.pdf"
+},
+{
+"code": "*21*<ZRN>*<RN># (analog *61*, *67*)",
+"wirkung": "Rufumleitung nur für eigene Rufnummer <RN> einschalten",
+"hinweis": "",
+"verlaesslichkeit": "AVM offiziell",
+"quelle": "https://gzhls.at/blob/ldb/c/b/e/b/fa93aeb0c48aa7492c464857c81fc69b0c06.pdf"
+},
+{
+"code": "*21**<RN># (analog *61**<RN>#, *67**<RN>#)",
+"wirkung": "Rufumleitung für eine Rufnummer ausschalten",
+"hinweis": "",
+"verlaesslichkeit": "AVM offiziell",
+"quelle": "https://gzhls.at/blob/ldb/c/b/e/b/fa93aeb0c48aa7492c464857c81fc69b0c06.pdf"
+},
+{
+"code": "#411*<ZRN>*",
+"wirkung": "Rufumleitung für Anschluss FON sofort ohne Klingeln",
+"hinweis": "Allgemein #41<NSt>*<Ziel>*; ältere Doku: mit #91** speichern",
+"verlaesslichkeit": "AVM offiziell",
+"quelle": "https://gzhls.at/blob/ldb/f/d/f/3/fe3548740a613b24bf61ebd83fe0a821e450.pdf"
+},
+{
+"code": "#451*<ZRN>*",
+"wirkung": "Rufumleitung FON sofort mit Klingeln (Parallelruf)",
+"hinweis": "",
+"verlaesslichkeit": "AVM offiziell",
+"quelle": "https://gzhls.at/blob/ldb/f/d/f/3/fe3548740a613b24bf61ebd83fe0a821e450.pdf"
+},
+{
+"code": "#421*<ZRN>*",
+"wirkung": "Rufumleitung FON nach 20 Sekunden",
+"hinweis": "",
+"verlaesslichkeit": "AVM offiziell",
+"quelle": "https://gzhls.at/blob/ldb/f/d/f/3/fe3548740a613b24bf61ebd83fe0a821e450.pdf"
+},
+{
+"code": "#431*<ZRN>*",
+"wirkung": "Rufumleitung FON bei Besetzt",
+"hinweis": "",
+"verlaesslichkeit": "AVM offiziell",
+"quelle": "https://gzhls.at/blob/ldb/f/d/f/3/fe3548740a613b24bf61ebd83fe0a821e450.pdf"
+},
+{
+"code": "#441*<ZRN>*",
+"wirkung": "Rufumleitung FON bei Besetzt sofort, sonst verzögert",
+"hinweis": "",
+"verlaesslichkeit": "AVM offiziell",
+"quelle": "https://gzhls.at/blob/ldb/f/d/f/3/fe3548740a613b24bf61ebd83fe0a821e450.pdf"
+},
+{
+"code": "#401**",
+"wirkung": "Rufumleitung für Anschluss FON ausschalten",
+"hinweis": "Allgemein #40<NSt>**",
+"verlaesslichkeit": "AVM offiziell",
+"quelle": "https://gzhls.at/blob/ldb/f/d/f/3/fe3548740a613b24bf61ebd83fe0a821e450.pdf"
+},
+{
+"code": "*09",
+"wirkung": "Pickup: Anruf von anderem klingelndem Telefon oder vom Anrufbeantworter heranholen",
+"hinweis": "",
+"verlaesslichkeit": "AVM offiziell",
+"quelle": "https://en.fritz.com/service/knowledge-base/dok/FRITZ-Box-4060/64_Picking-up-a-call-from-an-answering-machine-or-a-different-telephone-pickup"
+},
+{
+"code": "*0<Nr> (z.B. *01, *02)",
+"wirkung": "Pickup gezielt von Nebenstelle FON <Nr>",
+"hinweis": "Liste 2008 / Forum",
+"verlaesslichkeit": "veraltet, nur alte Firmware",
+"quelle": "https://www.ip-phone-forum.de/threads/liste-der-internen-rufnummer-der-fritz-box.300764/"
+},
+{
+"code": "#881**",
+"wirkung": "Weckruf 1 aktivieren (vorher in der Oberfläche unter Telefonie/Weckruf einrichten)",
+"hinweis": "computerwoche schreibt fälschlich *881**",
+"verlaesslichkeit": "AVM offiziell",
+"quelle": "https://gzhls.at/blob/ldb/c/b/e/b/fa93aeb0c48aa7492c464857c81fc69b0c06.pdf"
+},
+{
+"code": "#881#",
+"wirkung": "Weckruf 1 deaktivieren",
+"hinweis": "",
+"verlaesslichkeit": "AVM offiziell",
+"quelle": "https://gzhls.at/blob/ldb/c/b/e/b/fa93aeb0c48aa7492c464857c81fc69b0c06.pdf"
+},
+{
+"code": "#88<W>*<hhmm><Opt>*<NSt>*",
+"wirkung": "Wecker 1–3 mit Uhrzeit/Option (0=Mo–Fr …) und Nebenstelle setzen",
+"hinweis": "Forum 2006, Optionswerte widersprüchlich; nicht im Handbuch",
+"verlaesslichkeit": "veraltet, nur alte Firmware",
+"quelle": "https://www.ip-phone-forum.de/showpost.php?p=384893&postcount=1"
+},
+{
+"code": "#4<Pegel>*<RN>#",
+"wirkung": "Babyfon/Raumüberwachung am FON-Port: ruft <RN> bei Geräusch; Pegel 1 (empfindlichste) bis 8; Deaktivieren durch Auflegen",
+"hinweis": "Interne Nummern ohne **; netzwelt schreibt #4(Pegel)*(RN)#*, Liste 2008 *4<Pegel>*<RN>#",
+"verlaesslichkeit": "AVM offiziell",
+"quelle": "https://gzhls.at/blob/ldb/f/d/f/3/fe3548740a613b24bf61ebd83fe0a821e450.pdf"
+},
+{
+"code": "#81<NSt>*0*",
+"wirkung": "Klingelsperre für Nebenstelle einschalten (z.B. #811*0* für FON 1)",
+"hinweis": "Handbuch nennt #811*1* nur als Beispiel-Tastencode; aktuell Einrichtung offiziell nur in der Oberfläche",
+"verlaesslichkeit": "mehrere Quellen",
+"quelle": "https://wiki.magenbrot.net/books/avm-fritz/page/fritzbox-tastencodes"
+},
+{
+"code": "#81<NSt>*1*",
+"wirkung": "Klingelsperre für Nebenstelle ausschalten",
+"hinweis": "",
+"verlaesslichkeit": "mehrere Quellen",
+"quelle": "https://www.computerwoche.de/article/2865275/fritz-box-fon-ueber-telefontasten-konfigurieren.html"
+},
+{
+"code": "#81<NSt>*6* / #80<NSt>*hhmm*hhmm*",
+"wirkung": "Klingelsperre nach Zeitplan einschalten / Zeitfenster setzen",
+"hinweis": "Liste 2008",
+"verlaesslichkeit": "veraltet, nur alte Firmware",
+"quelle": "https://files.germany.ru/wwwthreads/files/113-30611788-FRITZ_Box-Foncodes-2008-4.pdf"
+},
+{
+"code": "*#<Seq>",
+"wirkung": "Keypad-Sequenz unverändert an den Telefonanbieter senden (z.B. *#*50#, *#*43#)",
+"hinweis": "Über bestimmte Rufnummer: z.B. *122#*#*50#",
+"verlaesslichkeit": "AVM offiziell",
+"quelle": "https://en.fritz.com/service/knowledge-base/dok/FRITZ-Box-7590/98_Using-a-telephone-to-send-keypad-sequences-to-a-telephony-provider"
+},
+{
+"code": "*#*43# / *##43#",
+"wirkung": "Anklopfen beim Anbieter ein/aus (über FRITZ!Box)",
+"hinweis": "WOBCOM-VoIP, gilt nur mit FRITZ!Box",
+"verlaesslichkeit": "nur Forum/Ratgeber",
+"quelle": "https://wobcom.de/geschaeftskunden/wp-content/uploads/Anleitung_WOBCOM_Kurzwahlen_VoIP-1.pdf"
+},
+{
+"code": "*#*31# / *##31#",
+"wirkung": "Dauerhafte Rufnummernunterdrückung beim Anbieter ein/aus",
+"hinweis": "WOBCOM und ENTEGA (ENTEGA: CLIR über RFC 3323 einstellen)",
+"verlaesslichkeit": "mehrere Quellen",
+"quelle": "https://www.entega.de/fileadmin/uebergreifende-assets/downloads/kontakt-service/internet-telefon-einrichten/KD-840-002-550_Anleitung_Rufumleitung_Unterdrueckung.pdf"
+},
+{
+"code": "*#*21*<Nr># / *##21# (analog 61, 67)",
+"wirkung": "Rufumleitung im Netz des Anbieters ein/aus (sofort/Nichtmelden/Besetzt)",
+"hinweis": "ENTEGA, WOBCOM; *61 dort 15 bzw. 20 s",
+"verlaesslichkeit": "mehrere Quellen",
+"quelle": "https://www.entega.de/fileadmin/uebergreifende-assets/downloads/kontakt-service/internet-telefon-einrichten/KD-840-002-550_Anleitung_Rufumleitung_Unterdrueckung.pdf"
+},
+{
+"code": "*34# / #34#",
+"wirkung": "Anklopfschutz einmalig an (wenn Standard aus) / aus (wenn Standard an)",
+"hinweis": "Liste 2008; ebenso #2<NSt>*x* bzw. #52<NSt>*x* für dauerhaften Anklopfschutz",
+"verlaesslichkeit": "veraltet, nur alte Firmware",
+"quelle": "https://files.germany.ru/wwwthreads/files/113-30611788-FRITZ_Box-Foncodes-2008-4.pdf"
+},
+{
+"code": "#91** / #90**",
+"wirkung": "Per Code geänderte Einstellungen dauerhaft speichern / letzten Stand laden",
+"hinweis": "Nur alte Firmware nötig",
+"verlaesslichkeit": "veraltet, nur alte Firmware",
+"quelle": "https://www.computerwoche.de/article/2865275/fritz-box-fon-ueber-telefontasten-konfigurieren.html"
+}
+]
+},
+{
+"name": "Geheime Service-Codes",
+"beschreibung": "Systemfunktionen. Nur WLAN an/aus und Werkseinstellungen stehen im aktuellen AVM-Handbuch, der Rest ist Community-Wissen.",
+"codes": [
+{
+"code": "#96*1*",
+"wirkung": "WLAN anschalten",
+"hinweis": "",
+"verlaesslichkeit": "AVM offiziell",
+"quelle": "https://gzhls.at/blob/ldb/c/b/e/b/fa93aeb0c48aa7492c464857c81fc69b0c06.pdf"
+},
+{
+"code": "#96*0*",
+"wirkung": "WLAN ausschalten",
+"hinweis": "",
+"verlaesslichkeit": "AVM offiziell",
+"quelle": "https://gzhls.at/blob/ldb/c/b/e/b/fa93aeb0c48aa7492c464857c81fc69b0c06.pdf"
+},
+{
+"code": "#96*2*",
+"wirkung": "CAPI-over-TCP aus (Standard)",
+"hinweis": "Funktioniert laut Forum auch an neueren Boxen (7590)",
+"verlaesslichkeit": "mehrere Quellen",
+"quelle": "https://www.ip-phone-forum.de/threads/capiovertcp-ohne-telefon-aktivieren.170631/"
+},
+{
+"code": "#96*3*",
+"wirkung": "CAPI-over-TCP an (u.a. für FRITZ!fax/Fax über PC, chan_capi)",
+"hinweis": "Ohne Telefon: Telefonbucheintrag eines Analoggeräts anwählen",
+"verlaesslichkeit": "mehrere Quellen",
+"quelle": "https://www.ip-phone-forum.de/threads/capiovertcp-ohne-telefon-aktivieren.170631/"
+},
+{
+"code": "#96*5*",
+"wirkung": "Anrufmonitor (Callmonitor) TCP-Port 1012 einschalten",
+"hinweis": "Home Assistant und JAM-Doku; Liste 2008 vertauscht 4/5",
+"verlaesslichkeit": "mehrere Quellen",
+"quelle": "https://www.home-assistant.io/integrations/fritzbox_callmonitor/"
+},
+{
+"code": "#96*4*",
+"wirkung": "Anrufmonitor Port 1012 ausschalten",
+"hinweis": "",
+"verlaesslichkeit": "mehrere Quellen",
+"quelle": "https://manuals.jam-software.com/smartcallmonitor/EN/telephony_setup_fritz.html"
+},
+{
+"code": "#96*6*",
+"wirkung": "Scherz-Code ('Kein Bier vor 4' / 'Bier holen'), ohne Funktion",
+"hinweis": "",
+"verlaesslichkeit": "nur Forum/Ratgeber",
+"quelle": "https://www.netzwelt.de/avm-fritzbox/134921-fritz-box-tipps-wichtigsten-tastencodes-steuerung-fritz-box-per-telefon.html"
+},
+{
+"code": "#96*7*",
+"wirkung": "telnetd einschalten (Display 'telnetd an', früher 'High Grade on')",
+"hinweis": "Funktionierte bis etwa FRITZ!OS 5.5x/6.0x; Berichte zu Ausfällen ab 6.01 (Dez 2013), 2015 'nicht mehr unterstützt'. Genaue Entfernungsversion nicht belegt",
+"verlaesslichkeit": "veraltet, nur alte Firmware",
+"quelle": "https://www.ip-phone-forum.de/threads/telnet-bei-fritz-box-7490.265142/"
+},
+{
+"code": "#96*8*",
+"wirkung": "telnetd ausschalten",
+"hinweis": "wie #96*7*",
+"verlaesslichkeit": "veraltet, nur alte Firmware",
+"quelle": "https://www.ip-phone-forum.de/threads/telefoncodes-der-fritzbox-neue-version.77281/post-679217"
+},
+{
+"code": "#96*9*",
+"wirkung": "Uptime der Box im Display anzeigen",
+"hinweis": "",
+"verlaesslichkeit": "mehrere Quellen",
+"quelle": "https://www.pcwelt.de/article/2463256/fritzbox-mit-geheimen-tastencodes-steuern-so-gehts.html"
+},
+{
+"code": "#960*0* / #960*1* / #960*2*",
+"wirkung": "Displaymeldungen am internen S0 aus / Voll-Modus / Minimal-Modus",
+"hinweis": "Nur Boxen mit internem S0",
+"verlaesslichkeit": "veraltet, nur alte Firmware",
+"quelle": "https://www.ip-phone-forum.de/showpost.php?p=384893&postcount=1"
+},
+{
+"code": "#966*1* / #966*0*",
+"wirkung": "Energiesparmodus des internen S0-Busses aus / wieder an",
+"hinweis": "Forum 2012",
+"verlaesslichkeit": "nur Forum/Ratgeber",
+"quelle": "https://www.ip-phone-forum.de/threads/telefoncodes-der-fritzbox-neue-version.77281/post-2001704"
+},
+{
+"code": "#97*0* / #97*1*",
+"wirkung": "MWI (Nachrichtenanzeige) an / aus",
+"hinweis": "FW 43.04.16",
+"verlaesslichkeit": "veraltet, nur alte Firmware",
+"quelle": "https://www.ip-phone-forum.de/threads/telefoncodes-der-fritzbox-neue-version.77281/post-679217"
+},
+{
+"code": "#99*<x>*",
+"wirkung": "CLIP-Länderformat (1=NL … 0=Standard); #99** = VoIP-Einstellungen zurücksetzen",
+"hinweis": "Undokumentiert, Liste 2008",
+"verlaesslichkeit": "veraltet, nur alte Firmware",
+"quelle": "https://files.germany.ru/wwwthreads/files/113-30611788-FRITZ_Box-Foncodes-2008-4.pdf"
+},
+{
+"code": "#990*15901590*",
+"wirkung": "FRITZ!Box neu starten (Einstellungen bleiben)",
+"hinweis": "Seit 2007 und erneut 2025 im Forum bestätigt; pcwelt druckt ohne Schluss-*",
+"verlaesslichkeit": "mehrere Quellen",
+"quelle": "https://www.ip-phone-forum.de/threads/box-per-telefon-neu-starten.67962/latest"
+},
+{
+"code": "#991*15901590*",
+"wirkung": "Werkseinstellungen laden: alle Einstellungen, interner Speicher, AB-Nachrichten, Faxe gelöscht",
+"hinweis": "Zerstörerisch; im Handbuch FRITZ!OS 7.2x",
+"verlaesslichkeit": "AVM offiziell",
+"quelle": "https://gzhls.at/blob/ldb/c/b/e/b/fa93aeb0c48aa7492c464857c81fc69b0c06.pdf"
+},
+{
+"code": "#991# / #990#",
+"wirkung": "Supportdatenversand an AVM aktivieren / deaktivieren (Push Service nötig)",
+"hinweis": "Nicht mit #99x*15901590* verwechseln; Forum 2011, zitiert AVM-Supportanweisung",
+"verlaesslichkeit": "nur Forum/Ratgeber",
+"quelle": "https://www.ip-phone-forum.de/threads/telefoncodes-der-fritzbox-neue-version.77281/post-2001704"
+},
+{
+"code": "#83*hhmmddmmyyyy*",
+"wirkung": "Interne Uhr/Datum der Box setzen",
+"hinweis": "Liste 2008",
+"verlaesslichkeit": "veraltet, nur alte Firmware",
+"quelle": "https://files.germany.ru/wwwthreads/files/113-30611788-FRITZ_Box-Foncodes-2008-4.pdf"
+}
+]
+},
+{
+"name": "R-Taste im Gespräch",
+"beschreibung": "Während eines Gesprächs (Flash/Hookflash). Laut AVM-Handbuch FRITZ!OS 7.2x.",
+"codes": [
+{
+"code": "R",
+"wirkung": "Rückfrage: Gespräch halten, zweiten Teilnehmer wählen; bei Nichterreichen R zurück zu Teilnehmer 1",
+"hinweis": "",
+"verlaesslichkeit": "AVM offiziell",
+"quelle": "https://gzhls.at/blob/ldb/c/b/e/b/fa93aeb0c48aa7492c464857c81fc69b0c06.pdf"
+},
+{
+"code": "R2",
+"wirkung": "Makeln zwischen zwei Gesprächen; anklopfenden Anruf annehmen; Konferenz unterbrechen",
+"hinweis": "",
+"verlaesslichkeit": "AVM offiziell",
+"quelle": "https://gzhls.at/blob/ldb/c/b/e/b/fa93aeb0c48aa7492c464857c81fc69b0c06.pdf"
+},
+{
+"code": "R0",
+"wirkung": "Anklopfenden Anruf abweisen",
+"hinweis": "magenbrot nennt zusätzlich R0<Zielnr> für zweites Gespräch",
+"verlaesslichkeit": "AVM offiziell",
+"quelle": "https://gzhls.at/blob/ldb/c/b/e/b/fa93aeb0c48aa7492c464857c81fc69b0c06.pdf"
+},
+{
+"code": "R3",
+"wirkung": "Dreierkonferenz herstellen / unterbrochene Konferenz wiederherstellen",
+"hinweis": "pcwelt nennt R3 fälschlich als 'Anklopfen annehmen'",
+"verlaesslichkeit": "AVM offiziell",
+"quelle": "https://gzhls.at/blob/ldb/c/b/e/b/fa93aeb0c48aa7492c464857c81fc69b0c06.pdf"
+},
+{
+"code": "R1",
+"wirkung": "Gespräch 2 beenden und zu Gespräch 1 zurück (auch beim Vermitteln)",
+"hinweis": "",
+"verlaesslichkeit": "AVM offiziell",
+"quelle": "https://gzhls.at/blob/ldb/c/b/e/b/fa93aeb0c48aa7492c464857c81fc69b0c06.pdf"
+},
+{
+"code": "R <Nr>, dann Auflegen (Schnurlos: *4)",
+"wirkung": "Vermitteln mit/ohne Rückfrage an interne oder externe Nummer",
+"hinweis": "Handbuch: an Schnurlostelefonen *4, sonst (Symbol, vermutlich Auflegen)",
+"verlaesslichkeit": "AVM offiziell",
+"quelle": "https://gzhls.at/blob/ldb/c/b/e/b/fa93aeb0c48aa7492c464857c81fc69b0c06.pdf"
+},
+{
+"code": "R4",
+"wirkung": "Gespräch weiterleiten/extern vermitteln",
+"hinweis": "Nicht im aktuellen Handbuch",
+"verlaesslichkeit": "nur Forum/Ratgeber",
+"quelle": "https://www.netzwelt.de/avm-fritzbox/134921-fritz-box-tipps-wichtigsten-tastencodes-steuerung-fritz-box-per-telefon.html"
+},
+{
+"code": "R*1<Parkcode>* / *1<Parkcode>*",
+"wirkung": "Gespräch parken (00–99) / wieder holen",
+"hinweis": "Liste 2008",
+"verlaesslichkeit": "veraltet, nur alte Firmware",
+"quelle": "https://files.germany.ru/wwwthreads/files/113-30611788-FRITZ_Box-Foncodes-2008-4.pdf"
+},
+{
+"code": "R*37#",
+"wirkung": "Rückruf bei Besetzt (CCBS) bzw. bei Nichtmelden (CCNR) anfordern",
+"hinweis": "Liste 2008; #37# löscht ältesten Rückrufwunsch",
+"verlaesslichkeit": "veraltet, nur alte Firmware",
+"quelle": "https://files.germany.ru/wwwthreads/files/113-30611788-FRITZ_Box-Foncodes-2008-4.pdf"
+},
+{
+"code": "R*39#",
+"wirkung": "Fangen (MCID, böswillige Anrufer identifizieren)",
+"hinweis": "Liste 2008",
+"verlaesslichkeit": "veraltet, nur alte Firmware",
+"quelle": "https://files.germany.ru/wwwthreads/files/113-30611788-FRITZ_Box-Foncodes-2008-4.pdf"
+}
+]
+},
+{
+"name": "Telekom-Netz und ISDN",
+"beschreibung": "Codes direkt ans Netz (ohne FRITZ!Box-Präfix). Heute nur MagentaZuhause IP mit Telekom-Router ohne Telefonanlage garantiert; hinter einer FRITZ!Box mit *# davor. Viele PIN-Codes, Standard-PIN 0000.",
+"codes": [
+{
+"code": "*21*<Ziel># / #21#",
+"wirkung": "Anrufweiterschaltung sofort ein / aus",
+"hinweis": "Festnetz-Telekom; T-Net und IP",
+"verlaesslichkeit": "mehrere Quellen",
+"quelle": "https://www.telekom.de/hilfe/internet-telefonie/telefonie/anrufweiterleitungen"
+},
+{
+"code": "*61*<Ziel># / #61#",
+"wirkung": "Anrufweiterschaltung bei Nichtmelden ein / aus",
+"hinweis": "Zeit 15 bzw. 20 s je nach Quelle; Telekom nennt *61*<Ziel>*<Zeitwert>#",
+"verlaesslichkeit": "mehrere Quellen",
+"quelle": "https://www.connect.de/ratgeber/komfortfunktionen-im-netz-374381-3555.html"
+},
+{
+"code": "*67*<Ziel># / #67#",
+"wirkung": "Anrufweiterschaltung bei Besetzt ein / aus",
+"hinweis": "",
+"verlaesslichkeit": "mehrere Quellen",
+"quelle": "https://www.telespiegel.de/wissen/netzcode-anrufumleitung/"
+},
+{
+"code": "*#21# / *#61# / *#67#",
+"wirkung": "Status der Weiterschaltung abfragen",
+"hinweis": "Belegt für Mobilfunk (GSM); im Festnetz nicht sicher belegt",
+"verlaesslichkeit": "nur Forum/Ratgeber",
+"quelle": "https://forum.congstar.de/community/file-download/3877"
+},
+{
+"code": "*43# / #43#",
+"wirkung": "Anklopfen ein / aus",
+"hinweis": "Telekom-Hilfe MagentaZuhause; Abweisen bei besetzt hat keinen Steuercode (nur Speedport/App)",
+"verlaesslichkeit": "mehrere Quellen",
+"quelle": "https://www.telekom.de/hilfe/festnetz-internet-tv/telefonieren-einstellungen/makeln-anklopfen-konferenz/ip-anschluss-anklopfen-deaktivieren"
+},
+{
+"code": "*31#<Zielnr>",
+"wirkung": "Rufnummer einmalig unterdrücken (Arcor früher *31*)",
+"hinweis": "Nicht bei Notrufen",
+"verlaesslichkeit": "mehrere Quellen",
+"quelle": "https://www.telekom.de/hilfe/internet-telefonie/telefonie/rufnummernanzeige"
+},
+{
+"code": "*32*PIN# / #32*PIN# / *#32#",
+"wirkung": "Rufnummer dauerhaft unterdrücken / anzeigen / Status",
+"hinweis": "Telekom-Seiten widersprechen sich, ob *#32# Abfrage oder Unterdrücken ist",
+"verlaesslichkeit": "mehrere Quellen",
+"quelle": "https://www.telekom.de/hilfe/internet-telefonie/telefonie/rufnummernanzeige"
+},
+{
+"code": "*#30#",
+"wirkung": "Status Rufnummernanzeige ankommend (CLIP)",
+"hinweis": "",
+"verlaesslichkeit": "nur Forum/Ratgeber",
+"quelle": "https://forum.congstar.de/community/file-download/3877"
+},
+{
+"code": "R, *37#, auflegen / #37#",
+"wirkung": "Rückruf bei Besetzt bzw. Nichtmelden anfordern / löschen",
+"hinweis": "Klassisches T-Net/ISDN; heute nur netzintern",
+"verlaesslichkeit": "mehrere Quellen",
+"quelle": "https://www.connect.de/ratgeber/komfortfunktionen-im-netz-374381-3555.html"
+},
+{
+"code": "R2 / R3 / R0 / R1",
+"wirkung": "T-Net: makeln / Dreierkonferenz / anklopfenden Ruf abweisen / aktuelles Gespräch beenden",
+"hinweis": "Flash 300 ms (Telekom-T-Net)",
+"verlaesslichkeit": "mehrere Quellen",
+"quelle": "https://www.connect.de/ratgeber/komfortfunktionen-im-netz-374381-3555.html"
+},
+{
+"code": "*338*PIN*<Rufnr>#",
+"wirkung": "Ankommende Rufnummer sperren (Negativliste bis 50 Einträge); mit *0# für alle eigenen Rufnummern",
+"hinweis": "Aus Telekom-Community",
+"verlaesslichkeit": "nur Forum/Ratgeber",
+"quelle": "https://telekomhilft.telekom.de/conversations/festnetz-internet/rufnummernsperre-f%C3%BCr-eingehende-anrufe-einrichten/66871a744ae73561daa94bec"
+},
+{
+"code": "*99*PIN-alt*PIN-neu*PIN-neu#",
+"wirkung": "Sicherheits-PIN der Steuercodes ändern (Ausgangs-PIN 0000)",
+"hinweis": "",
+"verlaesslichkeit": "mehrere Quellen",
+"quelle": "https://telekomhilft.telekom.de/conversations/festnetz-internet/rufnummernsperre-f%C3%BCr-eingehende-anrufe-einrichten/66871a744ae73561daa94bec"
+},
+{
+"code": "*934*PIN#",
+"wirkung": "Letzten Anrufer (innerhalb 1 Minute) sperren",
+"hinweis": "Nur pcwelt, nicht von Telekom bestätigt",
+"verlaesslichkeit": "nur Forum/Ratgeber",
+"quelle": "https://www.pcwelt.de/?p=1206003"
+}
+]
+}
+],
+"quellen": [
+{
+"titel": "AVM Handbuch FRITZ!Box 4060 (FRITZ!OS 7.28), Kapitel 'FRITZ!Box mit Tastencodes steuern'",
+"url": "https://gzhls.at/blob/ldb/c/b/e/b/fa93aeb0c48aa7492c464857c81fc69b0c06.pdf"
+},
+{
+"titel": "AVM Handbuch FRITZ!Box 7530 AX (FRITZ!OS 7.20), Tastencodes inkl. FON-Port, Babyfon, Amtsholung",
+"url": "https://gzhls.at/blob/ldb/f/d/f/3/fe3548740a613b24bf61ebd83fe0a821e450.pdf"
+},
+{
+"titel": "AVM Wissensdatenbank: Intern telefonieren",
+"url": "https://uk.fritz.com/service/knowledge-base/dok/FRITZ-Box-7590/71_Conducting-internal-calls/"
+},
+{
+"titel": "AVM Wissensdatenbank: Keypad-Sequenzen an Anbieter senden",
+"url": "https://en.fritz.com/service/knowledge-base/dok/FRITZ-Box-7590/98_Using-a-telephone-to-send-keypad-sequences-to-a-telephony-provider"
+},
+{
+"titel": "AVM Wissensdatenbank: Pickup",
+"url": "https://en.fritz.com/service/knowledge-base/dok/FRITZ-Box-4060/64_Picking-up-a-call-from-an-answering-machine-or-a-different-telephone-pickup"
+},
+{
+"titel": "AVM Hilfe: Rufnummern (Präfix *121#)",
+"url": "https://service.avm.de/help/en/FRITZ-Box-7590/019/hilfe_fon_internetliste"
+},
+{
+"titel": "FRITZ!Box-Foncodes 2008 (Community-Liste, PDF)",
+"url": "https://files.germany.ru/wwwthreads/files/113-30611788-FRITZ_Box-Foncodes-2008-4.pdf"
+},
+{
+"titel": "ip-phone-forum: Liste der internen Rufnummern der FRITZ!Box",
+"url": "https://www.ip-phone-forum.de/threads/liste-der-internen-rufnummer-der-fritz-box.300764/"
+},
+{
+"titel": "ip-phone-forum: Telefoncodes der Fritzbox (neue Version)",
+"url": "https://www.ip-phone-forum.de/showpost.php?p=384893&postcount=1"
+},
+{
+"titel": "ip-phone-forum: Box per Telefon neu starten",
+"url": "https://www.ip-phone-forum.de/threads/box-per-telefon-neu-starten.67962/latest"
+},
+{
+"titel": "ip-phone-forum: Telnet bei Fritz!Box 7490",
+"url": "https://www.ip-phone-forum.de/threads/telnet-bei-fritz-box-7490.265142/"
+},
+{
+"titel": "ip-phone-forum: CapioverTCP ohne Telefon aktivieren",
+"url": "https://www.ip-phone-forum.de/threads/capiovertcp-ohne-telefon-aktivieren.170631/"
+},
+{
+"titel": "Home Assistant: FRITZ!Box Call Monitor",
+"url": "https://www.home-assistant.io/integrations/fritzbox_callmonitor/"
+},
+{
+"titel": "JAM Software SmartCallMonitor: FRITZ!Box",
+"url": "https://manuals.jam-software.com/smartcallmonitor/EN/telephony_setup_fritz.html"
+},
+{
+"titel": "netzwelt: Geheime Fritz!Box-Codes",
+"url": "https://www.netzwelt.de/news/239142-geheimcodes-praktische-fritzbox-funktionen-10-tastenkuerzel-bewirken-2102.html"
+},
+{
+"titel": "netzwelt: Wichtigste Tastencodes",
+"url": "https://www.netzwelt.de/avm-fritzbox/134921-fritz-box-tipps-wichtigsten-tastencodes-steuerung-fritz-box-per-telefon.html"
+},
+{
+"titel": "PC-WELT: Fritzbox mit geheimen Tastencodes steuern",
+"url": "https://www.pcwelt.de/article/2463256/fritzbox-mit-geheimen-tastencodes-steuern-so-gehts.html"
+},
+{
+"titel": "Computerwoche: Fritz!Box Fon über Telefontasten konfigurieren (2015)",
+"url": "https://www.computerwoche.de/article/2865275/fritz-box-fon-ueber-telefontasten-konfigurieren.html"
+},
+{
+"titel": "magenbrot Wiki: Fritz!Box Tastencodes",
+"url": "https://wiki.magenbrot.net/books/avm-fritz/page/fritzbox-tastencodes"
+},
+{
+"titel": "WOBCOM: Kurzwahlen VoIP mit FRITZ!Box",
+"url": "https://wobcom.de/geschaeftskunden/wp-content/uploads/Anleitung_WOBCOM_Kurzwahlen_VoIP-1.pdf"
+},
+{
+"titel": "ENTEGA: Rufumleitung/Unterdrückung über FRITZ!Box",
+"url": "https://www.entega.de/fileadmin/uebergreifende-assets/downloads/kontakt-service/internet-telefon-einrichten/KD-840-002-550_Anleitung_Rufumleitung_Unterdrueckung.pdf"
+},
+{
+"titel": "connect: Komfortfunktionen im Netz",
+"url": "https://www.connect.de/ratgeber/komfortfunktionen-im-netz-374381-3555.html"
+},
+{
+"titel": "telespiegel: Netzcodes Anrufumleitung",
+"url": "https://www.telespiegel.de/wissen/netzcode-anrufumleitung/"
+},
+{
+"titel": "Telekom Hilfe: Anklopfen",
+"url": "https://www.telekom.de/hilfe/festnetz-internet-tv/telefonieren-einstellungen/makeln-anklopfen-konferenz/ip-anschluss-anklopfen-deaktivieren"
+},
+{
+"titel": "Telekom Hilfe: Rufnummernanzeige",
+"url": "https://www.telekom.de/hilfe/internet-telefonie/telefonie/rufnummernanzeige"
+},
+{
+"titel": "Telekom Hilfe: Anrufweiterleitungen",
+"url": "https://www.telekom.de/hilfe/internet-telefonie/telefonie/anrufweiterleitungen"
+},
+{
+"titel": "Telekom hilft: Rufnummernsperre einrichten",
+"url": "https://telekomhilft.telekom.de/conversations/festnetz-internet/rufnummernsperre-f%C3%BCr-eingehende-anrufe-einrichten/66871a744ae73561daa94bec"
+},
+{
+"titel": "congstar: GSM-Steuercodes (PDF)",
+"url": "https://forum.congstar.de/community/file-download/3877"
+}
+]
+}
