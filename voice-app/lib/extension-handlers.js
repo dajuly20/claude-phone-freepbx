@@ -14,6 +14,7 @@ const { parseYesNo, sleep, extractVoiceLine } = require('./call-session');
 
 const TRANSFER_RE = /🔀\s*TRANSFER:\s*\*?\*?\s*([0-9*#+]+)/i;
 const HANGUP_RE = /📴\s*AUFLEGEN/i;
+const VORTRAG_RE = /📜\s*VORTRAG:\s*([a-z0-9_-]+)/i;
 const RECHNER_RE = /💻\s*RECHNER/i;
 const RECHNER_TARGETS = ['701', '13', '013'];   // nie per REFER (Anlage lässt 701 nur für Julian zu)   // Fräulein gibt an Claude auf Julians Rechner weiter (0 und 1 zusammengelegt)
 
@@ -237,6 +238,20 @@ function spokenDigits(nummer) {
   return String(nummer).split('').map(c => (c === '*' ? 'Stern' : c === '#' ? 'Raute' : c)).join(' ');
 }
 
+/** Hotline-Vortrag: true, wenn ein hinterlegter Text vorgetragen wurde (Gedicht vollständig, nicht vom Modell) */
+async function recite(call, device, response) {
+  const m = String(response || '').match(VORTRAG_RE);
+  const v = m && device.vortraege && device.vortraege[m[1].toLowerCase()];
+  if (!v) return false;
+  log('CLAUDE Vortrag ' + m[1] + ' (' + device.extension + ', ' + v.strophen.length + ' Strophen)');
+  for (const strophe of v.strophen) {
+    if (!call.active || call.handedOff) return true;
+    await call.say(strophe.split('\n').map(l => l.trim()).join(' … '));
+  }
+  if (call.active && !call.handedOff && device.vortrag_schluss) await call.say(device.vortrag_schluss);
+  return true;
+}
+
 /** type: claude – plain conversation with one agent */
 async function handleClaude(call, device) {
   if (!(await agentReady(call, device))) return;
@@ -267,6 +282,8 @@ async function handleClaude(call, device) {
           await call.say('Das Zurückverbinden klappt gerade nicht – wähl bitte selbst die ' + spokenDigits(m[1]) + '.');
         }
       }
+      // "📜 VORTRAG: <key>" → hinterlegten Text wortgetreu vortragen, Strophe für Strophe
+      if (await recite(call, device, response)) return 'continue';
       if (HANGUP_RE.test(response)) {
         log('CLAUDE hangs up (' + device.extension + ')');
         return 'stop';
@@ -708,4 +725,4 @@ async function runExtension(call, device, ctx) {
 
 module.exports = {
   konferenzNamen, runExtension, TRANSFER_RE, identifyCaller, addressBookPrompt, operatorGreeting, spokenDigits,
-  matchKeyword, operatorSilenceText, OPERATOR_KEYWORDS, starHashMap, calledRecently };
+  matchKeyword, operatorSilenceText, OPERATOR_KEYWORDS, starHashMap, calledRecently, recite };

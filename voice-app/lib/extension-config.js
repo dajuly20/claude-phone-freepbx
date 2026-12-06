@@ -30,16 +30,39 @@ const HOTLINE_MARKERS = 'Zurück ins Hotline-Menü (der Anrufer sagt „zurück�
   '(laut deiner Rolle oder der Anrufer verabschiedet sich): eine eigene Zeile "📴 AUFLEGEN" schreiben. Die VOICE_RESPONSE steht in einer einzigen ' +
   'Zeile mit höchstens 60 Wörtern – Verse eines Gedichts mit „…“ trennen, keine Zeilenumbrüche.';
 
+/** agent.json "vortraege": {key: {titel, datei}} → {key: {titel, strophen: [..]}} (Strophen = Absätze der Textdatei) */
+function loadVortraege(dir, spec) {
+  const out = {};
+  for (const [key, v] of Object.entries(spec || {})) {
+    try {
+      const text = fs.readFileSync(require('path').join(HOTLINES_DIR, String(dir), v.datei), 'utf8');
+      const strophen = text.split(/\n\s*\n/).map(t => t.trim()).filter(Boolean);
+      if (strophen.length) out[key] = { titel: v.titel || key, strophen };
+    } catch (err) {
+      logger.warn('Vortrag missing', { hotline: dir, key, error: err.message });
+    }
+  }
+  return out;
+}
+
 /** Hotline character from agent.json → { greeting, prompt, voice, name } */
 function loadHotline(dir) {
   const file = require('path').join(HOTLINES_DIR, String(dir), 'agent.json');
   const a = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const vortraege = loadVortraege(dir, a.vortraege);
+  const keys = Object.keys(vortraege);
+  const vortragHint = keys.length ? 'Wortgetreu hinterlegte Vorträge: ' +
+    keys.map(k => '„' + vortraege[k].titel + '“ → eigene Zeile "📜 VORTRAG: ' + k + '"').join('; ') +
+    '. Für einen solchen Vortrag schreibst du nur die Zeile und als VOICE_RESPONSE eine kurze, leise Einleitung ' +
+    '(ein Satz) – den Text selbst trägt die Anlage danach vollständig vor. Nie selbst zitieren oder kürzen.' : '';
   return {
     name: a.name,
     greeting: a.begruessung,
     voice: a.voice_id_vorschlag,
-    prompt: [a.prompt_allgemein, a.prompt, HOTLINE_MARKERS].filter(Boolean).join('\n\n'),
-    transfer_targets: ['40']
+    prompt: [a.prompt_allgemein, a.prompt, vortragHint, HOTLINE_MARKERS].filter(Boolean).join('\n\n'),
+    transfer_targets: ['40'],
+    vortraege: keys.length ? vortraege : undefined,
+    vortrag_schluss: a.vortrag_schluss
   };
 }
 
@@ -121,4 +144,4 @@ function buildDirectoryText(devices, directory, selfExtension) {
   return lines.join('\n');
 }
 
-module.exports = { exists, load, buildDirectoryText, loadHotline, CONFIG_PATH };
+module.exports = { exists, load, buildDirectoryText, loadHotline, loadVortraege, CONFIG_PATH };
