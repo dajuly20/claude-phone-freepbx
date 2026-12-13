@@ -61,6 +61,8 @@ function loadHotline(dir) {
     voice: a.voice_id_vorschlag,
     prompt: [a.prompt_allgemein, a.prompt, vortragHint, HOTLINE_MARKERS].filter(Boolean).join('\n\n'),
     transfer_targets: ['40'],
+    star_hash: true, star_target: '40',   // ✱ zurück ins Hotline-Menü, # Bug/Wunsch
+    after_hangup: false,                  // aufgelegt = Gespräch vorbei (kein Rückruf)
     vortraege: keys.length ? vortraege : undefined,
     vortrag_schluss: a.vortrag_schluss
   };
@@ -93,7 +95,7 @@ function load() {
     if (entry.hotline) {
       try {
         const h = loadHotline(entry.hotline);
-        for (const [k, v] of Object.entries(h)) if (entry[k] === undefined && v) entry[k] = v;
+        for (const [k, v] of Object.entries(h)) if (entry[k] === undefined && v !== undefined && v !== null && v !== '') entry[k] = v;
       } catch (err) {
         logger.warn('Hotline character missing, skipping', { extension, hotline: entry.hotline, error: err.message });
         continue;

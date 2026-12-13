@@ -47,7 +47,8 @@ async function defaultHaGet(entity, attribute) {
 async function defaultPlaceCall(w) {
   const port = Number(process.env.HTTP_PORT) || 3000;
   await axios.post('http://127.0.0.1:' + port + '/api/outbound-call',
-    { to: w.to, message: w.message, mode: 'announce', device: w.device || undefined }, { timeout: 10000 });
+    { to: w.to, message: w.message, mode: w.conversation ? 'conversation' : 'announce', device: w.device || undefined,
+      context: w.context || undefined }, { timeout: 10000 });
 }
 
 /** "19:30" (Europe/Berlin, today or tomorrow) or an ISO timestamp → ms */
@@ -122,12 +123,13 @@ async function pollAll() {
 
 const MAX_TIMER_MS = 7 * 86400000;
 
-function add({ entity, values, to, message, attribute, device, hours, minutes, at }) {
+function add({ entity, values, to, message, attribute, device, hours, minutes, at, conversation, context }) {
   to = String(to || '').replace(/[\s/-]/g, '');
   if (!/^(\+[1-9]\d{1,14}|\d{1,15})$/.test(to)) throw new Error('to fehlt/ungültig');
   if (!message || String(message).length > 500) throw new Error('message fehlt/zu lang');
   if (watches.size >= MAX_WATCHES) throw new Error('zu viele Rückrufe aktiv');
   const base = { id: crypto.randomBytes(4).toString('hex'), to, message: String(message), device: device || '',
+    conversation: !!conversation, context: context ? String(context).slice(0, 1000) : '',
     created: new Date().toISOString() };
   let w;
   if (minutes !== undefined && minutes !== null && minutes !== '' || at) {

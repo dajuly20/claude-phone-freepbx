@@ -45,6 +45,21 @@ const CALLBACK_HINT = '[RÜCKRUF] Du kannst Rückrufe anlegen – an den Anrufer
   '"werte":"cleaning","attribut":"status"} (ruft an, sobald Home Assistant in den Wert wechselt). ' +
   'Sag dem Anrufer kurz, wann wer angerufen wird.';
 
+// Aufgelegt direkt nach dem Satz: Auftrag trotzdem ausführen, Rückfrage per Rückruf
+const AFTER_HANGUP_HINT = '[AUFGELEGT] Der Anrufer hat direkt nach diesem Satz aufgelegt und hört dich nicht mehr. ' +
+  'Führe seinen Auftrag trotzdem vollständig aus (Werkzeuge wie sonst). Kein TRANSFER, keine KONFERENZ. ' +
+  'Fehlt eine Angabe oder brauchst du eine Rückfrage, ruf ihn zurück: ⏰ RÜCKRUF: {"an":"","in_minuten":1,' +
+  '"ansage":"<kurz: worum es geht und deine Frage>","gespraech":true,"kontext":"<was er wollte, was fehlt>"}. ' +
+  'Sonst keinen Rückruf.';
+const AFTER_HANGUP_QUESTION = '[AUFGELEGT] Der Anrufer hat aufgelegt, bevor er deine letzte Antwort gehört hat. ' +
+  'War darin eine Rückfrage, ruf ihn zurück: ⏰ RÜCKRUF: {"an":"","in_minuten":1,"ansage":"<deine Frage>",' +
+  '"gespraech":true,"kontext":"<was er wollte, was fehlt>"}. Sonst schreib nur VOICE_RESPONSE: ok.';
+const HAS_CALLBACK_RE = /⏰\s*RÜCKRUF:/;
+
+// Barge-in: spricht der Anrufer in eine Ansage hinein, verstummt der Agent und hört zu
+const BARGE_IN = !/^(0|false|no|aus)$/i.test(process.env.BARGE_IN || '');
+const BARGE_IN_SPEECH_MS = Number(process.env.BARGE_IN_SPEECH_MS) || 300;   // so viel Sprache, bevor abgebrochen wird
+
 /**
  * Create the callbacks an agent asked for (⏰ RÜCKRUF lines).
  * @returns {{ok: number, failed: string[]}}
@@ -58,7 +73,7 @@ function scheduleCallbacks(response, { callerId, device } = {}) {
       const wenn = j.wenn || {};
       const w = callbackWatch.add({
         to: j.an || callerId, message: j.ansage, device: device,
-        minutes: j.in_minuten, at: j.um,
+        minutes: j.in_minuten, at: j.um, conversation: j.gespraech === true, context: j.kontext,
         entity: wenn.entity, values: wenn.werte, attribute: wenn.attribut, hours: wenn.stunden
       });
       log('CALLBACK scheduled ' + w.id + ' for ' + w.to);
@@ -226,11 +241,58 @@ class CallSession {
     }
   }
 
-  async say(text) {
+  bargeInEnabled() {
+    return BARGE_IN && !(this.device && this.device.barge_in === false) && !!(this.options && this.options.audioForkServer);
+  }
+
+  /**
+   * Speak text. With barge-in: if the caller starts talking (≥ BARGE_IN_SPEECH_MS of speech),
+   * playback stops and his utterance is kept for the next listen(). While he is talking,
+   * further say() calls are skipped (this.bargedIn).
+   */
+  async say(text, { bargeIn = true } = {}) {
     if (!this.active) return;
+    if (this.bargedIn) { log('SAY skipped (Anrufer spricht): "' + text + '"'); return; }
     log('SAY: "' + text + '"');
     const url = await this.options.ttsService.generateSpeech(text, this.voiceId);
-    await this.play(url);
+    if (!bargeIn || !this.bargeInEnabled() || this.handedOff) return this.play(url);
+    try {
+      await this.startListening();
+    } catch (err) {
+      log('BARGE-IN nicht möglich: ' + err.message);
+      return this.play(url);
+    }
+    const audio = this.audio;
+    audio.setCaptureEnabled(true);
+    let poll = null;
+    const onStart = () => {
+      if (poll) return;
+      poll = setInterval(() => {
+        if (this.bargedIn) return clearInterval(poll);
+        if (!audio._inSpeech) { clearInterval(poll); poll = null; return; }
+        if (audio._chunkDurationMs(audio._speechBytes) >= BARGE_IN_SPEECH_MS) {
+          clearInterval(poll);
+          this.bargedIn = true;
+          log('BARGE-IN: Anrufer spricht – Ansage abgebrochen');
+          this.breakPlayback();
+        }
+      }, 50);
+    };
+    const onUtterance = (u) => { if (this.bargedIn) this._pendingUtterance = u; };
+    audio.on('speechStart', onStart);
+    audio.on('utterance', onUtterance);
+    try {
+      await this.play(url);
+    } finally {
+      if (poll) clearInterval(poll);
+      audio.off('speechStart', onStart);
+      if (this.bargedIn) {
+        this._bargeHandler = onUtterance;   // listen() übernimmt die laufende Äußerung
+      } else {
+        audio.off('utterance', onUtterance);
+        audio.setCaptureEnabled(false);
+      }
+    }
   }
 
   /** Background hold music, stopped by stopHoldMusic() */
@@ -256,22 +318,32 @@ class CallSession {
   async listen({ timeoutMs = 30000, noSpeechMs = 0 } = {}) {
     this.lastListenSilent = false;
     await this.startListening();
-    await this.play(READY_BEEP_URL);
-    if (!this.active) return null;
-
-    this.audio.setCaptureEnabled(true);
-    log('LISTEN Waiting for speech...');
-    let utterance = null;
-    try {
-      utterance = await this.audio.waitForUtterance({ timeoutMs, noSpeechMs });
-    } catch (err) {
-      if (err.code === 'NO_SPEECH') this.lastListenSilent = true;
-      log('LISTEN Timeout: ' + err.message);
+    // Barge-in: der Anrufer spricht schon (in die Ansage hinein) – ohne Piep, Aufnahme läuft weiter
+    const barged = !!this.bargedIn;
+    let utterance = this._pendingUtterance || null;
+    this.bargedIn = false;
+    this._pendingUtterance = null;
+    if (this._bargeHandler) { this.audio.off('utterance', this._bargeHandler); this._bargeHandler = null; }
+    if (!barged) {
+      await this.play(READY_BEEP_URL);
+      if (!this.active) return null;
+      this.audio.setCaptureEnabled(true);
+    }
+    if (!utterance) {
+      log('LISTEN Waiting for speech...' + (barged ? ' (Barge-in)' : ''));
+      try {
+        utterance = await this.audio.waitForUtterance({ timeoutMs, noSpeechMs });
+      } catch (err) {
+        if (err.code === 'NO_SPEECH') this.lastListenSilent = true;
+        log('LISTEN Timeout: ' + err.message);
+      }
     }
     this.audio.setCaptureEnabled(false);
-    if (!utterance || !this.active) return null;
-
-    await this.play(GOTIT_BEEP_URL);
+    if (!utterance) return null;
+    // Aufgelegt direkt nach dem Satz: trotzdem erkennen – converse() führt den Auftrag noch aus
+    const hungUp = !this.active;
+    if (hungUp) log('LISTEN Anrufer hat nach dem Satz aufgelegt – werte ihn trotzdem aus');
+    else await this.play(GOTIT_BEEP_URL);
     let transcript;
     try {
       transcript = await this.options.whisperClient.transcribe(utterance.audio, {
@@ -282,6 +354,7 @@ class CallSession {
       // Tell the caller instead of going silent, then end the call
       const noCredits = err.status === 429 && /quota|credit/i.test(err.code + ' ' + err.message);
       log('WHISPER failed: ' + (err.status || '') + ' ' + (err.code || '') + ' ' + err.message);
+      if (hungUp) return null;
       await this.say(noCredits
         ? 'Die Spracherkennung ist gerade nicht verfügbar: Das OpenAI-Guthaben ist aufgebraucht.'
         : 'Die Spracherkennung funktioniert gerade nicht. Bitte versuch es später noch einmal.');
@@ -334,7 +407,10 @@ class CallSession {
    */
   async converse(apiUrl, { greeting, devicePrompt, timeout, maxTurns = 20, onResponse,
     firstSilenceMs = 0, onFirstSilence, silenceHints = [], beforeAsk, extraPrompt, thinkingPhrases,
-    firstTranscript, maxSilentTurns = 3, callbacks = true, endText, beforeSay } = {}) {
+    firstTranscript, maxSilentTurns = 3, callbacks = true, endText, beforeSay, afterHangup } = {}) {
+    // Aufgelegt nach dem Satz → Auftrag trotzdem ausführen (Standard: wo Rückrufe erlaubt sind)
+    const finishOnHangup = afterHangup !== undefined ? afterHangup
+      : callbacks && !(this.device && this.device.after_hangup === false);
     this.endReason = '';
     if (greeting) await this.say(greeting);
     const hints = firstTranscript ? [] : [
@@ -352,7 +428,13 @@ class CallSession {
       const hint = turn === 1 && hints.length ? hints[0] : null;
       const transcript = pending || await this.listen(hint ? { noSpeechMs: hint.ms } : {});
       pending = '';
-      if (!this.active || this.handedOff) break;
+      if (this.handedOff) break;
+      if (!this.active) {
+        if (transcript && finishOnHangup && !isGoodbye(transcript)) {
+          await this.finishAfterHangup(apiUrl, transcript, { devicePrompt, extraPrompt, timeout });
+        }
+        break;
+      }
       if (!transcript && hint) {
         hints.shift();
         await hint.run();
@@ -385,7 +467,12 @@ class CallSession {
       const extra = extraPrompt ? await extraPrompt(transcript) : '';
       const prompt = [devicePrompt || '', extra, callbacks ? CALLBACK_HINT : ''].filter(Boolean).join('\n');
       const response = await this.askClaude(apiUrl, transcript, { devicePrompt: prompt, timeout, thinkingPhrases });
-      if (!this.active || this.handedOff) break;
+      if (this.handedOff) break;
+      if (!this.active) {
+        // Aufgelegt, während der Agent noch nachdachte: Werkzeuge sind gelaufen, Rückruf(e) trotzdem anlegen
+        if (finishOnHangup) await this.finishAfterHangup(apiUrl, transcript, { devicePrompt: prompt, timeout, response });
+        break;
+      }
 
       // beforeSay: die Antwort vor dem Vorlesen abfangen (z. B. Konferenz: sofort handeln, kurz bestätigen)
       if (beforeSay && (await beforeSay(response)) === 'stop') return;
@@ -400,6 +487,35 @@ class CallSession {
     if (turn >= maxTurns && this.active && !this.handedOff) {
       this.endReason = 'maxturns';
       if (endText !== null) await this.say(endText || "Wir haben jetzt schon eine Weile gesprochen. Auf Wiederhören!");
+    }
+  }
+
+  /**
+   * The caller hung up right after speaking: still carry out his request (no audio),
+   * and if a question is left, call him back (⏰ RÜCKRUF with gespraech:true).
+   * @param {string} [opts.response] - Claude already answered (caller hung up while it was thinking)
+   */
+  async finishAfterHangup(apiUrl, transcript, { devicePrompt, extraPrompt, timeout, response } = {}) {
+    const bridge = this.options.claudeBridge;
+    const ask = (text, prompt) => bridge.query(text, { callId: this.callUuid, caller: this.callerId,
+      devicePrompt: prompt, apiUrl, timeout });
+    try {
+      let r = response;
+      if (r == null) {
+        log('AFTER-HANGUP führe aus: "' + transcript + '"');
+        this.usedApis.add(apiUrl);
+        const extra = extraPrompt ? await extraPrompt(transcript) : '';
+        r = await ask(transcript, [devicePrompt || '', extra, CALLBACK_HINT, AFTER_HANGUP_HINT].filter(Boolean).join('\n'));
+      } else if (!HAS_CALLBACK_RE.test(r) && /\?\s*$/.test(extractVoiceLine(r))) {
+        log('AFTER-HANGUP Rückfrage nicht gehört – Rückruf');
+        r = await ask(AFTER_HANGUP_QUESTION, [devicePrompt || '', CALLBACK_HINT].filter(Boolean).join('\n'));
+      }
+      const cb = scheduleCallbacks(r, { callerId: this.callerId, device: this.device && this.device.extension });
+      log('AFTER-HANGUP fertig (' + cb.ok + ' Rückruf(e)' + (cb.failed.length ? ', ' + cb.failed.length + ' abgelehnt' : '') + ')');
+      return r;
+    } catch (err) {
+      log('AFTER-HANGUP fehlgeschlagen: ' + err.message);
+      return null;
     }
   }
 
@@ -451,4 +567,4 @@ class CallSession {
   }
 }
 
-module.exports = { CallSession, waitForReferOutcome, scheduleCallbacks, CALLBACK_HINT, extractVoiceLine, isGoodbye, parseYesNo, sleep };
+module.exports = { CallSession, waitForReferOutcome, scheduleCallbacks, CALLBACK_HINT, AFTER_HANGUP_HINT, extractVoiceLine, isGoodbye, parseYesNo, sleep };

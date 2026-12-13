@@ -70,6 +70,8 @@ class AudioForkSession extends EventEmitter {
     ws.on('message', (data) => this._onMessage(data));
     ws.on('close', () => {
       console.log('[AUDIO-DEBUG] WebSocket CLOSED for ' + callUuid + '. Total messages: ' + this._messageCount + ', binary: ' + this._binaryCount);
+      // Aufgelegt, während der Anrufer noch sprach: den Satz trotzdem abgeben (wird noch ausgeführt)
+      if (this.captureEnabled && this._inSpeech) this._finalizeUtterance('hangup');
       this.emit('close');
     });
     ws.on('error', (err) => {
