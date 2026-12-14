@@ -58,7 +58,11 @@ const HAS_CALLBACK_RE = /⏰\s*RÜCKRUF:/;
 
 // Barge-in: spricht der Anrufer in eine Ansage hinein, verstummt der Agent und hört zu
 const BARGE_IN = !/^(0|false|no|aus)$/i.test(process.env.BARGE_IN || '');
-const BARGE_IN_SPEECH_MS = Number(process.env.BARGE_IN_SPEECH_MS) || 300;   // so viel Sprache, bevor abgebrochen wird
+const BARGE_IN_SPEECH_MS = Number(process.env.BARGE_IN_SPEECH_MS) || 700;   // so viel Sprache, bevor abgebrochen wird
+// Begrüßung: erst nach längerem Sprechen abbrechen (Knacken, Echo der eigenen Ansage)
+const BARGE_IN_GREETING_MS = Number(process.env.BARGE_IN_GREETING_MS) || 1200;
+// Sprache in den ersten ms einer Ansage zählt nicht (Leitungsknacken, Echo beim Anlaufen)
+const BARGE_IN_GRACE_MS = process.env.BARGE_IN_GRACE_MS !== undefined ? Number(process.env.BARGE_IN_GRACE_MS) : 800;
 
 /**
  * Create the callbacks an agent asked for (⏰ RÜCKRUF lines).
@@ -241,6 +245,12 @@ class CallSession {
     }
   }
 
+  /** Begrüßung: Rechner (host) erst nach längerem Sprechen unterbrechen; je Gerät barge_in_greeting_ms */
+  greetingBargeInMs() {
+    const d = this.device || {};
+    return d.barge_in_greeting_ms || (d.type === 'host' ? BARGE_IN_GREETING_MS : undefined);
+  }
+
   bargeInEnabled() {
     return BARGE_IN && !(this.device && this.device.barge_in === false) && !!(this.options && this.options.audioForkServer);
   }
@@ -250,7 +260,7 @@ class CallSession {
    * playback stops and his utterance is kept for the next listen(). While he is talking,
    * further say() calls are skipped (this.bargedIn).
    */
-  async say(text, { bargeIn = true } = {}) {
+  async say(text, { bargeIn = true, minSpeechMs } = {}) {
     if (!this.active) return;
     if (this.bargedIn) { log('SAY skipped (Anrufer spricht): "' + text + '"'); return; }
     log('SAY: "' + text + '"');
@@ -264,13 +274,16 @@ class CallSession {
     }
     const audio = this.audio;
     audio.setCaptureEnabled(true);
+    const need = minSpeechMs || (this.device && this.device.barge_in_ms) || BARGE_IN_SPEECH_MS;
+    const graceUntil = Date.now() + BARGE_IN_GRACE_MS;
     let poll = null;
     const onStart = () => {
       if (poll) return;
       poll = setInterval(() => {
         if (this.bargedIn) return clearInterval(poll);
         if (!audio._inSpeech) { clearInterval(poll); poll = null; return; }
-        if (audio._chunkDurationMs(audio._speechBytes) >= BARGE_IN_SPEECH_MS) {
+        if (Date.now() < graceUntil) return;   // Anlaufen der Ansage: noch nicht abbrechen
+        if (audio._chunkDurationMs(audio._speechBytes) >= need) {
           clearInterval(poll);
           this.bargedIn = true;
           log('BARGE-IN: Anrufer spricht – Ansage abgebrochen');
@@ -412,7 +425,7 @@ class CallSession {
     const finishOnHangup = afterHangup !== undefined ? afterHangup
       : callbacks && !(this.device && this.device.after_hangup === false);
     this.endReason = '';
-    if (greeting) await this.say(greeting);
+    if (greeting) await this.say(greeting, { minSpeechMs: this.greetingBargeInMs() });
     const hints = firstTranscript ? [] : [
       ...(firstSilenceMs > 0 && onFirstSilence ? [{ ms: firstSilenceMs, run: onFirstSilence }] : []),
       ...silenceHints.filter(h => h && h.ms > 0 && h.run)];

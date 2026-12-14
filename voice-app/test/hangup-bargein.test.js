@@ -2,6 +2,7 @@
  * Bugliste 13.12.: Auflegen nach dem Sprechen (trotzdem ausführen, sonst Rückruf) und Barge-in.
  * Run with: node --test test/hangup-bargein.test.js
  */
+process.env.BARGE_IN_GRACE_MS = '0';   // Anlauf-Schonzeit im Test aus
 const test = require('node:test');
 const assert = require('assert');
 const { EventEmitter } = require('events');
@@ -95,7 +96,7 @@ test('Barge-in: Sprechen während der Ansage bricht sie ab, listen() nimmt die �
   await new Promise(r => setTimeout(r, 0));
   assert.strictEqual(audio.captureEnabled, true);
   audio._inSpeech = true; audio.emit('speechStart');
-  audio._speechBytes = 32 * 400;                       // 400 ms Sprache
+  audio._speechBytes = 32 * 800;                       // 800 ms Sprache (Schwelle 700)
   await saying;
   assert.strictEqual(call.bargedIn, true);
   assert.ok(broken >= 1);
@@ -108,7 +109,7 @@ test('Barge-in: Sprechen während der Ansage bricht sie ab, listen() nimmt die �
   assert.strictEqual(call.bargedIn, false);
 });
 
-test('Barge-in: kurzes Geräusch (< 300 ms) bricht nicht ab', async () => {
+test('Barge-in: kurzes Geräusch (< 700 ms) bricht nicht ab', async () => {
   const audio = fakeAudio();
   let broken = 0; let finishPlay;
   const call = new CallSession({ endpoint: { on() {}, api: async () => { broken++; } }, dialog: { on() {} }, callUuid: 'n',
@@ -117,7 +118,7 @@ test('Barge-in: kurzes Geräusch (< 300 ms) bricht nicht ab', async () => {
   call.play = () => new Promise(r => { finishPlay = r; });
   const saying = call.say('Hallo');
   await new Promise(r => setTimeout(r, 0));
-  audio._inSpeech = true; audio.emit('speechStart'); audio._speechBytes = 32 * 100;
+  audio._inSpeech = true; audio.emit('speechStart'); audio._speechBytes = 32 * 500;
   await new Promise(r => setTimeout(r, 120));
   audio._inSpeech = false;
   await new Promise(r => setTimeout(r, 80));
@@ -126,4 +127,28 @@ test('Barge-in: kurzes Geräusch (< 300 ms) bricht nicht ab', async () => {
   assert.strictEqual(broken, 0);
   assert.ok(!call.bargedIn);
   assert.strictEqual(audio.captureEnabled, false);
+});
+
+test('Barge-in: Begrüßung am Rechner (host) braucht längeres Sprechen', async () => {
+  const audio = fakeAudio();
+  let broken = 0; let finishPlay;
+  const call = new CallSession({ endpoint: { on() {}, api: async () => { broken++; } }, dialog: { on() {} }, callUuid: 'g',
+    options: { audioForkServer: {}, ttsService: { generateSpeech: async (t) => 'url:' + t } },
+    device: { extension: '701', type: 'host' } });
+  assert.strictEqual(call.greetingBargeInMs(), 1200);
+  assert.strictEqual(new CallSession({ endpoint: { on() {} }, dialog: { on() {} }, callUuid: 'o', options: {},
+    device: { extension: '700', type: 'operator' } }).greetingBargeInMs(), undefined);
+  call.audio = audio;
+  call.play = () => new Promise(r => { finishPlay = r; });
+  const saying = call.say('Hier ist Claude auf Julians Rechner.', { minSpeechMs: call.greetingBargeInMs() });
+  await new Promise(r => setTimeout(r, 0));
+  audio._inSpeech = true; audio.emit('speechStart'); audio._speechBytes = 32 * 900;   // 900 ms < 1200
+  await new Promise(r => setTimeout(r, 120));
+  assert.strictEqual(broken, 0);
+  audio._speechBytes = 32 * 1300;
+  await new Promise(r => setTimeout(r, 120));
+  assert.ok(broken >= 1);
+  finishPlay();
+  await saying;
+  assert.strictEqual(call.bargedIn, true);
 });
