@@ -42,7 +42,7 @@ const WAIT_NOTICE_MS = Number(process.env.WAIT_NOTICE_MS) || 20000;
 const WAIT_NOTICE_TEXTS = ['Ich bin noch dran, das dauert einen Moment.', 'Immer noch dabei – gleich habe ich es.',
   'Dauert leider etwas länger. Bleib bitte dran.'];
 // Satzende: so lange Stille, bis eine Äußerung als fertig gilt. Am Rechner (host) länger – Julian denkt beim Diktieren nach
-const HOST_END_SILENCE_MS = Number(process.env.HOST_END_SILENCE_MS) || 1800;
+const HOST_END_SILENCE_MS = Number(process.env.HOST_END_SILENCE_MS) || 2000;
 const THINKING_MAX_MS = Number(process.env.THINKING_MAX_MS) || 6000;   // Denk-Satz höchstens so lang
 
 // Every agent may schedule callbacks: one line per callback in its answer.

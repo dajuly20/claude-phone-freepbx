@@ -35,7 +35,7 @@ test('schnelle Antwort: keine Zwischenansage', async () => {
 });
 
 test('Satzende-Stille: Rechner länger, sonst Standard, je Gerät einstellbar', () => {
-  assert.strictEqual(mk({ type: 'host' }, 1).call.endSilenceMs(1200), 1800);
+  assert.strictEqual(mk({ type: 'host' }, 1).call.endSilenceMs(1200), 2000);
   assert.strictEqual(mk({ type: 'operator' }, 1).call.endSilenceMs(1200), 1200);
   assert.strictEqual(mk({ type: 'claude', end_silence_ms: 1500 }, 1).call.endSilenceMs(1200), 1500);
 });
