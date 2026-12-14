@@ -10,7 +10,7 @@ const recentTargets = require('./recent-targets');
 const { inviteToConference, parseKonferenz } = require('./conference-invite');
 const guest = require('./guest');
 const contacts = require('./contacts');
-const { parseYesNo, sleep, extractVoiceLine } = require('./call-session');
+const { parseYesNo, sleep } = require('./call-session');
 
 const TRANSFER_RE = /🔀\s*TRANSFER:\s*\*?\*?\s*([0-9*#+]+)/i;
 const HANGUP_RE = /📴\s*AUFLEGEN/i;
@@ -460,7 +460,6 @@ async function handleOperator(call, device, ctx) {
 
   let transferring = false;
   let revealed = false;
-  let lastTranscript = '';
   let rechner = null;   // { apiUrl, device } wenn an Claude auf dem Rechner weitergegeben wird
   async function transferTo(target, why, remember) {
     if (transferring) return false;
@@ -528,7 +527,6 @@ async function handleOperator(call, device, ctx) {
         .filter(Boolean).join('\n');
     },
     beforeAsk: async function(transcript) {
-      lastTranscript = transcript;
       const target = matchKeyword(transcript, device.keywords || OPERATOR_KEYWORDS);
       if (!target) return 'continue';
       await call.say('Ich stöpsle durch.');
@@ -593,18 +591,28 @@ async function handleOperator(call, device, ctx) {
     }
   }
 
-  // 0 und 1 zusammengelegt: dasselbe Gespräch läuft mit Claude auf dem Rechner weiter (gleiche Stimme)
-  if (rechner && call.active && !call.handedOff) {
-    log('OPERATOR -> Claude auf dem Rechner (' + rechner.apiUrl + ')');
-    const prompt = [rechner.device.prompt || '', caller.line].filter(Boolean).join('\n');
-    const timeout = rechner.device.timeout || 120;
-    if (lastTranscript) {
-      const first = await call.askClaude(rechner.apiUrl, lastTranscript, { devicePrompt: prompt, timeout });
-      if (call.active) await call.say(extractVoiceLine(first));
-    }
-    if (call.active) await call.converse(rechner.apiUrl, { greeting: lastTranscript ? null : 'Was soll ich am Rechner tun?',
-      devicePrompt: prompt, timeout });
-  }
+  // 0 und 1 zusammengelegt: das Gespräch läuft mit Claude auf dem Rechner weiter – hörbar als Rechner
+  // (eigene Stimme, kurze Begrüßung), ohne den Vermittlungssatz als erste Anfrage (Julian 14.12.)
+  if (rechner && call.active && !call.handedOff) await handOverToRechner(call, rechner, caller);
+}
+
+const RECHNER_HANDOVER_HINT = '[ÜBERGABE] Das Fräulein vom Amt hat Julian eben zu dir durchgestellt – du BIST ' +
+  'Claude auf seinem Rechner, das Ziel ist erreicht. Nicht weiterverbinden, nicht nach dem Ziel fragen, ' +
+  'nichts von Vermittlung sagen. Warte auf seinen Auftrag und erledige ihn am Rechner.';
+const RECHNER_HANDOVER_GREETING = 'Hier ist dein Rechner. Was soll ich tun?';
+
+/** Fräulein → Rechner: Stimme und Gerät wechseln, eigene kurze Begrüßung, dann normales Gespräch */
+async function handOverToRechner(call, rechner, caller) {
+  log('OPERATOR -> Claude auf dem Rechner (' + rechner.apiUrl + ')');
+  const dev = rechner.device;
+  call.device = dev;
+  if (dev.voiceId) call.voiceId = dev.voiceId;
+  const prompt = [dev.prompt || '', RECHNER_HANDOVER_HINT, caller && caller.line].filter(Boolean).join('\n');
+  await call.converse(rechner.apiUrl, {
+    greeting: dev.handover_greeting || RECHNER_HANDOVER_GREETING,
+    devicePrompt: prompt,
+    timeout: dev.timeout || 120
+  });
 }
 
 /** Julian's laptop (type host) if its claude-api-server answers right now – no wake-up */
@@ -724,5 +732,6 @@ async function runExtension(call, device, ctx) {
 }
 
 module.exports = {
+  handOverToRechner, RECHNER_HANDOVER_HINT,
   konferenzNamen, runExtension, TRANSFER_RE, identifyCaller, addressBookPrompt, operatorGreeting, spokenDigits,
   matchKeyword, operatorSilenceText, OPERATOR_KEYWORDS, starHashMap, calledRecently, recite };
