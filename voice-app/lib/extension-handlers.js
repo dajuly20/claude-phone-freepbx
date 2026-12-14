@@ -609,7 +609,7 @@ async function handOverToRechner(call, rechner, caller) {
   if (dev.voiceId) call.voiceId = dev.voiceId;
   const prompt = [dev.prompt || '', RECHNER_HANDOVER_HINT, caller && caller.line].filter(Boolean).join('\n');
   await call.converse(rechner.apiUrl, {
-    greeting: dev.handover_greeting || RECHNER_HANDOVER_GREETING,
+    greeting: dev.handover_greeting || dev.greeting || RECHNER_HANDOVER_GREETING,
     devicePrompt: prompt,
     timeout: dev.timeout || 120
   });

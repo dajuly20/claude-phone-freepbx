@@ -67,6 +67,9 @@ configs:
           password: ${EXT_701_PASSWORD}
           description: Claude Code auf Julians Rechner. Weckt den Rechner bei Bedarf.
           voice: p2Wol3C7j3rHbfOrbL18           # „die Oma aus Berlin“ (ElevenLabs Oma's Nähkästchen), Julian 14.12.
+          # Persona „Claudia“ (Berliner Schnauze), Begrüßung wörtlich von Julian 14.12. – gilt bei 013/701 und nach der Übergabe vom Fräulein
+          greeting: "Hallo, hier ist Claudia. Höhö! Ik bin die Trulla, die der janzen Scheiße hier noch schönen Klang verleiht!"
+          prompt: "Du bist Claudia, die Stimme von Claude auf Julians Rechner: eine Berliner Oma mit Berliner Schnauze – frech, herzlich, direkt. Sprich ein bisschen berlinerisch (ik, wat, det, janz), aber bleib verständlich und bei der Sache: Aufträge am Rechner genau erledigen, Ergebnisse knapp und korrekt sagen."
 
         "702":
           name: Netzwerk-Agent

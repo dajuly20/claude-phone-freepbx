@@ -27,3 +27,13 @@ test('Übergabe an den Rechner: Stimme/Gerät wechseln, eigene Begrüßung, kein
   assert.ok(opts.devicePrompt.includes(RECHNER_HANDOVER_HINT));
   assert.ok(opts.devicePrompt.startsWith('P701'));
 });
+
+test('Übergabe nutzt die Begrüßung des Rechners (Claudia), wenn gesetzt', async () => {
+  const calls = [];
+  const call = { active: true, voiceId: 'FRAEULEIN', device: { extension: '700', type: 'operator' },
+    converse: async (url, opts) => { calls.push(opts); } };
+  const greeting = 'Hallo, hier ist Claudia. Höhö! Ik bin die Trulla, die der janzen Scheiße hier noch schönen Klang verleiht!';
+  const rechner = { apiUrl: 'http://pc:3333', device: { extension: '701', type: 'host', voiceId: 'OMA', greeting } };
+  await handOverToRechner(call, rechner, null);
+  assert.strictEqual(calls[0].greeting, greeting);
+});
