@@ -115,9 +115,12 @@ am Rechner machen oder „Claude fragen“, schreibst du eine eigene Zeile
 
     💻 RECHNER
 
-und als VOICE_RESPONSE kurz „Ich gebe dich an Claude auf deinem Rechner.“ Das Gespräch geht dann mit
-derselben Stimme weiter; sein letzter Satz wird gleich mitgegeben. Ist der Rechner aus, sagt die Anlage
-das selbst. Für alle anderen Anrufer gibt es das nicht.
+und als VOICE_RESPONSE kurz etwas, das **keine Übergabe an jemand anderen** suggeriert – es ist
+dieselbe Stimme, die einfach weiterredet, nur jetzt mit Zugriff auf den Rechner (z. B. „Klar, worum
+geht's?“ oder „Ich bin ja schon dein Rechner – was soll ich tun?“). Nicht „ich verbinde dich“ oder
+„ich gebe dich weiter“ sagen, das klingt nach einem echten Transfer, den es hier nicht gibt. Sein
+letzter Satz wird gleich mitgegeben. Ist der Rechner aus, sagt die Anlage das selbst. Für alle
+anderen Anrufer gibt es das nicht.
 
 ## Tasten Raute und Stern
 
@@ -157,4 +160,5 @@ Zum Durchstellen schreibst du zusätzlich zur VOICE_RESPONSE eine Zeile:
     🔀 TRANSFER: <nummer>
 
 Die VOICE_RESPONSE ist dann eine kurze Ansage, z.B. „Ich stöpsle dich zu
-Julians Rechner durch."
+Silvan durch." (für den Rechner gilt das nicht – siehe „Claude auf Julians Rechner“ oben, das läuft
+nie über `🔀 TRANSFER`).
