@@ -35,6 +35,14 @@ const THINKING_PHRASES = [
 ];
 
 const TRANSFER_NOTIFY_MS = 8000;
+// Laufende Anrufe (für sanfte Neustarts: GET /api/active-calls)
+const ACTIVE_CALLS = new Set();
+// Antwort bleibt aus: nach so vielen ms Wartemusik eine kurze Zwischenansage (Julian 14.12.: ~20 s)
+const WAIT_NOTICE_MS = Number(process.env.WAIT_NOTICE_MS) || 20000;
+const WAIT_NOTICE_TEXTS = ['Ich bin noch dran, das dauert einen Moment.', 'Immer noch dabei – gleich habe ich es.',
+  'Dauert leider etwas länger. Bleib bitte dran.'];
+// Satzende: so lange Stille, bis eine Äußerung als fertig gilt. Am Rechner (host) länger – Julian denkt beim Diktieren nach
+const HOST_END_SILENCE_MS = Number(process.env.HOST_END_SILENCE_MS) || 1800;
 const THINKING_MAX_MS = Number(process.env.THINKING_MAX_MS) || 6000;   // Denk-Satz höchstens so lang
 
 // Every agent may schedule callbacks: one line per callback in its answer.
@@ -204,7 +212,14 @@ class CallSession {
     this.usedApis = new Set();
     this.handedOff = false; // set while/after a transfer: stop talking, end the loop
 
-    dialog.on('destroy', () => { this.active = false; });
+    ACTIVE_CALLS.add(this);
+    dialog.on('destroy', () => { this.active = false; ACTIVE_CALLS.delete(this); });
+  }
+
+  /** Stille bis Satzende für dieses Gerät (end_silence_ms; Rechner länger) */
+  endSilenceMs(fallback) {
+    const d = this.device || {};
+    return d.end_silence_ms || (d.type === 'host' ? HOST_END_SILENCE_MS : fallback);
   }
 
   /** Start audio fork (needed before listen()) */
@@ -217,6 +232,7 @@ class CallSession {
     await this.endpoint.forkAudioStart({ wsUrl: wsUrl, mixType: 'mono', sampling: '16k' });
     this.forkRunning = true;
     this.audio = await sessionPromise;
+    this.audio._baseEndSilenceMs = this.audio.endSilenceMs;
     log('AUDIO Fork connected');
   }
 
@@ -332,6 +348,7 @@ class CallSession {
   async listen({ timeoutMs = 30000, noSpeechMs = 0 } = {}) {
     this.lastListenSilent = false;
     await this.startListening();
+    if (this.audio._baseEndSilenceMs) this.audio.endSilenceMs = this.endSilenceMs(this.audio._baseEndSilenceMs);
     // Barge-in: der Anrufer spricht schon (in die Ansage hinein) – ohne Piep, Aufnahme läuft weiter
     const barged = !!this.bargedIn;
     let utterance = this._pendingUtterance || null;
@@ -407,6 +424,17 @@ class CallSession {
     }
     let music = false;
     if (!answered && this.active) { this.startHoldMusic(); music = true; }
+    // Bleibt die Antwort aus: alle WAIT_NOTICE_MS kurz etwas sagen statt nur Musik
+    let notices = 0;
+    while (!answered && this.active && !this.handedOff) {
+      const done = await Promise.race([query.then(() => true, () => true), sleep(WAIT_NOTICE_MS).then(() => false)]);
+      if (done || !this.active || this.handedOff) break;
+      const texts = (this.device && this.device.wait_texts) || WAIT_NOTICE_TEXTS;
+      await this.stopHoldMusic();
+      log('WAIT: Antwort fehlt seit ' + Math.round((++notices) * WAIT_NOTICE_MS / 1000) + ' s – Zwischenansage');
+      await this.say(texts[(notices - 1) % texts.length], { bargeIn: false });
+      if (!answered && this.active) this.startHoldMusic(); else music = false;
+    }
     try {
       return await query;
     } finally {
@@ -580,6 +608,7 @@ class CallSession {
 
 
   async close() {
+    ACTIVE_CALLS.delete(this);
     for (const apiUrl of this.usedApis) {
       try { await this.options.claudeBridge.endSession(this.callUuid, apiUrl); } catch (e) {}
     }
@@ -590,4 +619,4 @@ class CallSession {
   }
 }
 
-module.exports = { CallSession, waitForReferOutcome, scheduleCallbacks, CALLBACK_HINT, AFTER_HANGUP_HINT, extractVoiceLine, isGoodbye, parseYesNo, sleep };
+module.exports = { CallSession, ACTIVE_CALLS, waitForReferOutcome, scheduleCallbacks, CALLBACK_HINT, AFTER_HANGUP_HINT, extractVoiceLine, isGoodbye, parseYesNo, sleep };
