@@ -35,6 +35,7 @@ const THINKING_PHRASES = [
 ];
 
 const TRANSFER_NOTIFY_MS = 8000;
+const THINKING_MAX_MS = Number(process.env.THINKING_MAX_MS) || 6000;   // Denk-Satz höchstens so lang
 
 // Every agent may schedule callbacks: one line per callback in its answer.
 const CALLBACK_RE = /⏰\s*RÜCKRUF:\s*(\{[^\n]*\})/g;
@@ -318,7 +319,7 @@ class CallSession {
 
   async stopHoldMusic() {
     try {
-      await this.endpoint.api('uuid_break', this.endpoint.uuid);
+      await this.endpoint.api('uuid_break', this.endpoint.uuid + ' all');   // auch Wartendes verwerfen
     } catch (e) {}
   }
 
@@ -381,27 +382,36 @@ class CallSession {
   async askClaude(apiUrl, transcript, { devicePrompt, timeout, thinkingPhrases } = {}) {
     this.usedApis.add(apiUrl);
 
-    // THINKING FEEDBACK
-    // Capped at 3s: ElevenLabs occasionally "hallucinates" an oversized
-    // clip (10+ seconds) for short filler phrases. Waiting for the full
-    // clip in that case would leave the caller in dead air, so we give up
-    // waiting after 3s and move on (the clip keeps playing in the background).
-    const thinkingUrl = await this.options.ttsService.generateSpeech(getRandomThinkingPhrase(thinkingPhrases), this.voiceId);
-    if (this.active) {
-      await Promise.race([this.play(thinkingUrl), sleep(3000)]);
-    }
-    this.startHoldMusic();
-
-    const response = await this.options.claudeBridge.query(transcript, {
+    // Anfrage sofort losschicken, Denk-Satz parallel. Der Denk-Satz läuft immer zu Ende (nicht mitten im
+    // Wort abbrechen – klang „abgehackt“, Julian 14.12.); Wartemusik nur, wenn die Antwort danach noch fehlt.
+    // Obergrenze THINKING_MAX_MS: ElevenLabs erzeugt für kurze Sätze manchmal 10+ s lange Clips.
+    const query = this.options.claudeBridge.query(transcript, {
       callId: this.callUuid,
       caller: this.callerId,
       devicePrompt: devicePrompt,
       apiUrl: apiUrl,
       timeout: timeout
     });
+    let answered = false;
+    query.then(() => { answered = true; }, () => { answered = true; });
 
-    await this.stopHoldMusic();
-    return response;
+    if (this.active) {
+      try {
+        const thinkingUrl = await this.options.ttsService.generateSpeech(getRandomThinkingPhrase(thinkingPhrases), this.voiceId);
+        if (answered) throw new Error('Antwort schon da – Denk-Satz entfällt');
+        const timedOut = await Promise.race([this.play(thinkingUrl).then(() => false), sleep(THINKING_MAX_MS).then(() => true)]);
+        if (timedOut) await this.breakPlayback();   // überlanger Clip: abbrechen, sonst stünde die Musik dahinter an
+      } catch (e) {
+        log('THINKING: ' + e.message);
+      }
+    }
+    let music = false;
+    if (!answered && this.active) { this.startHoldMusic(); music = true; }
+    try {
+      return await query;
+    } finally {
+      if (music) await this.stopHoldMusic();
+    }
   }
 
   /**
