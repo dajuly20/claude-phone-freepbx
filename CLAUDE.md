@@ -24,6 +24,10 @@ nachtragen (Branch `master` von `~/BashScripts`, Präfix `knowledge:`), Testanru
 **Arbeitsbranch:** `shared-wg-telefonie` (in diesem Repo; auch der Docker-Host 192.168.188.222 läuft darauf).
 Nicht direkt auf `main` committen – zurück nach `main` nur auf Julians Ansage.
 
+**Deploy nur sanft:** `ssh 192.168.188.222 /home/julian/docker/claude-phone-freepbx/deploy-voice-app.sh`
+(wartet, bis `GET :3000/api/active-calls` 0 meldet; `--no-build` nach reiner Compose-Änderung). Nie
+`docker compose up` direkt – ein Neustart mitten im Gespräch lässt den Anrufer in der Wartemusik hängen.
+
 ## Project Overview
 
 Claude Phone gives your Claude Code installation a phone number through 3CX PBX integration:
