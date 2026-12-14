@@ -69,6 +69,7 @@ const HAS_CALLBACK_RE = /⏰\s*RÜCKRUF:/;
 const BARGE_IN = !/^(0|false|no|aus)$/i.test(process.env.BARGE_IN || '');
 const BARGE_IN_SPEECH_MS = Number(process.env.BARGE_IN_SPEECH_MS) || 700;   // so viel Sprache, bevor abgebrochen wird
 // Begrüßung: erst nach längerem Sprechen abbrechen (Knacken, Echo der eigenen Ansage)
+const BARGE_IN_REPEAT_MS = Number(process.env.BARGE_IN_REPEAT_MS) || 1500;   // Wiederholung nach Fehl-Abbruch
 const BARGE_IN_GREETING_MS = Number(process.env.BARGE_IN_GREETING_MS) || 1200;
 // Sprache in den ersten ms einer Ansage zählt nicht (Leitungsknacken, Echo beim Anlaufen)
 const BARGE_IN_GRACE_MS = process.env.BARGE_IN_GRACE_MS !== undefined ? Number(process.env.BARGE_IN_GRACE_MS) : 800;
@@ -303,6 +304,7 @@ class CallSession {
         if (audio._chunkDurationMs(audio._speechBytes) >= need) {
           clearInterval(poll);
           this.bargedIn = true;
+          this._interrupted = text;   // falls doch nichts Verständliches kam: Satz noch einmal sagen
           log('BARGE-IN: Anrufer spricht – Ansage abgebrochen');
           this.breakPlayback();
         }
@@ -351,6 +353,7 @@ class CallSession {
     if (this.audio._baseEndSilenceMs) this.audio.endSilenceMs = this.endSilenceMs(this.audio._baseEndSilenceMs);
     // Barge-in: der Anrufer spricht schon (in die Ansage hinein) – ohne Piep, Aufnahme läuft weiter
     const barged = !!this.bargedIn;
+    this.lastListenBarged = barged;
     let utterance = this._pendingUtterance || null;
     this.bargedIn = false;
     this._pendingUtterance = null;
@@ -493,6 +496,17 @@ class CallSession {
         continue;
       }
       hints.length = 0; // the caller spoke – no more silence hints
+      // Abgebrochen, aber nichts Verständliches (Echo, Geräusch): den unterbrochenen Satz einmal neu sagen,
+      // diesmal nur nach längerem Sprechen unterbrechbar – statt „nichts verstanden“ (Julian 14.12.)
+      if (!transcript && this.lastListenBarged && this._interrupted) {
+        const again = this._interrupted;
+        this._interrupted = null;
+        log('BARGE-IN ohne Text – sage den Satz noch einmal');
+        await this.say(again, { minSpeechMs: BARGE_IN_REPEAT_MS });
+        turn--;
+        continue;
+      }
+      this._interrupted = null;
       if (!transcript) {
         silent++;
         if (maxSilentTurns > 0 && silent >= maxSilentTurns) {

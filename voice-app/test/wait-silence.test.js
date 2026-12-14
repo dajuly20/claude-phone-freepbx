@@ -46,3 +46,16 @@ test('laufende Anrufe: drin bis zum Auflegen', () => {
   dialog.emit('destroy');
   assert.ok(!ACTIVE_CALLS.has(call));
 });
+
+test('Fehl-Abbruch (Barge-in ohne Text): unterbrochener Satz wird wiederholt statt „nichts verstanden“', async () => {
+  const { call } = mk({ extension: '701', type: 'host' }, 1);
+  const said = [];
+  call.say = async (t, o) => { said.push([t, o]); };
+  const answers = ['', 'tschüss'];
+  call.listen = async () => { call.lastListenBarged = answers.length === 2; return answers.shift(); };
+  call._interrupted = 'Die lange Antwort.';
+  await call.converse('http://a', { greeting: null });
+  assert.strictEqual(said[0][0], 'Die lange Antwort.');
+  assert.ok(said[0][1].minSpeechMs >= 1500);
+  assert.ok(!said.some(([t]) => /nichts verstanden/.test(t)));
+});
