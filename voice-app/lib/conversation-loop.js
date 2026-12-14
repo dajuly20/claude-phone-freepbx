@@ -131,13 +131,27 @@ async function runConversationLoop(endpoint, dialog, callUuid, options) {
     audioForkServer,
     whisperClient,
     claudeBridge,
-    ttsService,
+    ttsService: rawTts,
     wsPort,
     initialContext = null,
     skipGreeting = false,
     deviceConfig = null,
     maxTurns = 20
   } = options;
+  // Ersatzstimme: einmal pro Anruf vorher die Fräulein-Ansage (wie CallSession.speech)
+  let ersatzAngesagt = false;
+  const ttsService = {
+    async generateSpeech(text, voice) {
+      const info = {};
+      const url = await rawTts.generateSpeech(text, voice, info);
+      if (info.fallback && !ersatzAngesagt) {
+        ersatzAngesagt = true;
+        const hinweis = rawTts.ersatzHinweisUrl && rawTts.ersatzHinweisUrl();
+        if (hinweis) await endpoint.play(hinweis).catch(() => {});
+      }
+      return url;
+    }
+  };
 
   // Extract devicePrompt and voiceId from deviceConfig (for Cephanie etc)
   const devicePrompt = deviceConfig?.prompt || null;

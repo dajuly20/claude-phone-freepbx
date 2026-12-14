@@ -83,3 +83,14 @@ test('long texts are not cached', async () => {
   await tts.generateSpeech(long);
   assert.deepStrictEqual(log, ['eleven', 'eleven']);
 });
+
+test('info.fallback zeigt die Ersatzstimme an (für die Fräulein-Ansage)', async () => {
+  elevenFails = new Error('timeout'); tts._resetPause();
+  const a = {};
+  await tts.generateSpeech('Ersatz-Test eins', undefined, a);
+  assert.strictEqual(a.fallback, true);
+  elevenFails = null;
+  const b = {};
+  await tts.generateSpeech('Ersatz-Test zwei', undefined, b);
+  assert.strictEqual(b.fallback, undefined);
+});

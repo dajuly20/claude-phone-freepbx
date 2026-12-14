@@ -136,14 +136,16 @@ async function generateSpeechHA(text, cacheFile = cacheName('ha', haVoiceKey(), 
 
 /**
  * Speech for `text`: ElevenLabs, falling back to Home Assistant TTS
+ * @param {object} [info] - wird gefüllt: info.fallback = true, wenn die Ersatzstimme (HA) gesprochen hat
  * @returns {Promise<string>} HTTP URL to audio file
  */
-async function generateSpeech(text, voiceId = DEFAULT_VOICE_ID) {
+async function generateSpeech(text, voiceId = DEFAULT_VOICE_ID, info = null) {
   const fallback = (process.env.TTS_FALLBACK || 'homeassistant') !== 'none';
+  const viaHA = (t) => { if (info) info.fallback = true; return generateSpeechHA(t); };
   const elFile = cacheName('el', voiceId, text);
   const cached = cacheGet(elFile);
   if (cached) return cached;
-  if (fallback && Date.now() < elevenLabsPausedUntil) return generateSpeechHA(text);
+  if (fallback && Date.now() < elevenLabsPausedUntil) return viaHA(text);
   try {
     return await generateSpeechElevenLabs(text, voiceId, elFile);
   } catch (err) {
@@ -153,11 +155,36 @@ async function generateSpeech(text, voiceId = DEFAULT_VOICE_ID) {
       logger.warn('ElevenLabs paused, using Home Assistant TTS', { minutes: PAUSE_MS / 60000, reason: err.message });
     }
     try {
-      return await generateSpeechHA(text);
+      return await viaHA(text);
     } catch (haErr) {
       logger.error('Home Assistant TTS failed too', { error: haErr.message });
       throw err;
     }
+  }
+}
+
+// Ersatzansage (Julian 14.12., wörtlich abgestimmt mit freepbx): springt die Ersatzstimme ein, sagt das
+// Fräulein das einmal pro Anruf vorab. Liegt als feste Datei vor (nicht im Cache, wird nie aufgeräumt),
+// weil das Fräulein selbst über ElevenLabs spricht und im Ausfall nicht live erzeugt werden kann.
+const ERSATZ_TEXT = 'Hallo, ich bin das Fräulein vom Amt und ich bin hier Ersatz für die richtige Stimme von ElevenLabs.';
+const ERSATZ_VOICE = process.env.ERSATZ_VOICE_ID || 'DUAKkudcC2PI6KEqJ60K';   // Fräulein (Haunting Hector)
+const ERSATZ_FILE = 'ersatz-hinweis.mp3';
+
+/** URL der Ersatzansage, oder null, wenn sie (noch) nicht erzeugt ist */
+function ersatzHinweisUrl() {
+  return fs.existsSync(path.join(audioDir, ERSATZ_FILE)) ? fileUrl(ERSATZ_FILE) : null;
+}
+
+/** Ersatzansage einmal in der Fräulein-Stimme erzeugen (beim Start; vorhandene Datei bleibt) */
+async function ersatzHinweisVorbereiten({ force = false } = {}) {
+  if (!force && ersatzHinweisUrl()) return ersatzHinweisUrl();
+  try {
+    await generateSpeechElevenLabs(ERSATZ_TEXT, ERSATZ_VOICE, ERSATZ_FILE);
+    logger.info('Ersatzansage erzeugt', { file: ERSATZ_FILE });
+    return ersatzHinweisUrl();
+  } catch (err) {
+    logger.warn('Ersatzansage nicht erzeugt', { error: err.message });
+    return null;
   }
 }
 
@@ -314,6 +341,9 @@ function _resetPause() { elevenLabsPausedUntil = 0; }
 
 module.exports = {
   generateSpeech,
+  ersatzHinweisUrl,
+  ersatzHinweisVorbereiten,
+  ERSATZ_TEXT,
   generateSpeechHA,
   _resetPause,
   setAudioDir,

@@ -274,6 +274,27 @@ class CallSession {
   }
 
   /**
+   * Audio-URL für `text` in der Stimme des Anrufs. Springt dabei die Ersatzstimme ein, spielt vorher einmal
+   * pro Anruf die Fräulein-Ansage „… Ersatz für die richtige Stimme von ElevenLabs“ (Julian 14.12.).
+   */
+  async speech(text) {
+    const tts = this.options.ttsService;
+    const info = {};
+    const url = await tts.generateSpeech(text, this.voiceId, info);
+    if (info.fallback && !this.ersatzAngesagt && this.active) {
+      this.ersatzAngesagt = true;
+      const hinweis = tts.ersatzHinweisUrl && tts.ersatzHinweisUrl();
+      if (hinweis) {
+        log('ERSATZSTIMME: Fräulein-Ansage vorab');
+        await this.play(hinweis);
+      } else {
+        log('ERSATZSTIMME: Ansage-Datei fehlt');
+      }
+    }
+    return url;
+  }
+
+  /**
    * Speak text. With barge-in: if the caller starts talking (≥ BARGE_IN_SPEECH_MS of speech),
    * playback stops and his utterance is kept for the next listen(). While he is talking,
    * further say() calls are skipped (this.bargedIn).
@@ -282,7 +303,7 @@ class CallSession {
     if (!this.active) return;
     if (this.bargedIn) { log('SAY skipped (Anrufer spricht): "' + text + '"'); return; }
     log('SAY: "' + text + '"');
-    const url = await this.options.ttsService.generateSpeech(text, this.voiceId);
+    const url = await this.speech(text);
     if (!bargeIn || !this.bargeInEnabled() || this.handedOff) return this.play(url);
     try {
       await this.startListening();
@@ -417,7 +438,7 @@ class CallSession {
 
     if (this.active) {
       try {
-        const thinkingUrl = await this.options.ttsService.generateSpeech(getRandomThinkingPhrase(thinkingPhrases), this.voiceId);
+        const thinkingUrl = await this.speech(getRandomThinkingPhrase(thinkingPhrases));
         if (answered) throw new Error('Antwort schon da – Denk-Satz entfällt');
         const timedOut = await Promise.race([this.play(thinkingUrl).then(() => false), sleep(THINKING_MAX_MS).then(() => true)]);
         if (timedOut) await this.breakPlayback();   // überlanger Clip: abbrechen, sonst stünde die Musik dahinter an

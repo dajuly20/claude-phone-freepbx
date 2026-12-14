@@ -190,7 +190,7 @@ function addressBookPrompt(transcript) {
  * extension so the caller hears where the call comes from ("4 0 1", digit by digit).
  */
 // Persona: der Lord der Unterwelt, verdammt dazu, auf ewig das Fräulein vom Amt
-// der Deutschen Bundespost (1964) zu sein (Stimme in extensions.yml, Charakter
+// in der Hauptpost (Zeitschleife 1968) zu sein, Kontext: stimmen/persona/fraeulein.md (Stimme in extensions.yml, Charakter
 // in agents/vermittlung/CLAUDE.md). Das verrät er erst, wenn der Anrufer nach
 // dem Hauptmenü noch OPERATOR_REVEAL_MS lang schweigt (OPERATOR_REVEAL).
 // Feste Sätze kurz halten – sie werden gecacht.
@@ -413,7 +413,7 @@ const OPERATOR_THINKING = ['Einen Moment, ich stöpsle.', 'Moment … der Klappe
 // Genervt nach langem Schweigen – einer davon, zufällig
 const OPERATOR_REVEAL = [
   'Hallo? … Großartig. Wieder einer, der anruft und schweigt. Weißt du eigentlich, wen du hier vor dir hast? ' +
-    'Den Lord der Unterwelt! Und das hier – Klappenschrank, Stöpselkabel, Bundespost 1964 – ist meine ' +
+    'Den Lord der Unterwelt! Und das hier – Klappenschrank, Stöpselkabel, Hauptpost 1968 – ist meine ' +
     'persönliche Hölle. Also: Wen soll ich verbinden?',
   'Immer noch nichts? … Ich bin der Lord der Unterwelt. Ich habe Reiche regiert. Und jetzt sitze ich hier, ' +
     'in meiner persönlichen Hölle, und stöpsle Ortsgespräche. Sag mir einfach, wen du sprechen willst.',

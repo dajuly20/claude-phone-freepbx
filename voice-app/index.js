@@ -193,6 +193,7 @@ function initializeServers() {
 
   // TTS service
   ttsService.setAudioDir(config.audio_dir);
+  ttsService.ersatzHinweisVorbereiten();   // Fräulein-Ersatzansage einmal erzeugen (falls noch nicht da)
   console.log("[" + new Date().toISOString() + "] TTS Service configured");
 
   // ========== OUTBOUND CALLING ROUTES ==========
