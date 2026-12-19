@@ -493,6 +493,7 @@ class CallSession {
   /**
    * Multi-turn conversation with a claude-api-server.
    * @param {Function} [opts.onResponse] - (response) => 'continue' | 'stop'
+   * @param {Function} [opts.voiceLine] - (response, line) => line, die gesprochene Zeile anpassen (z. B. Durchwahl)
    * @param {Function} [opts.beforeSay] - (response) => 'stop' to handle it before the voice line is spoken
    * @param {number} [opts.firstSilenceMs] - after the greeting: if the caller says
    *   nothing (or nothing understandable) within this time, call opts.onFirstSilence()
@@ -506,7 +507,7 @@ class CallSession {
    */
   async converse(apiUrl, { greeting, devicePrompt, timeout, maxTurns = 20, onResponse,
     firstSilenceMs = 0, onFirstSilence, silenceHints = [], beforeAsk, extraPrompt, thinkingPhrases,
-    firstTranscript, maxSilentTurns = 3, callbacks = true, endText, beforeSay, afterHangup } = {}) {
+    firstTranscript, maxSilentTurns = 3, callbacks = true, endText, beforeSay, afterHangup, voiceLine } = {}) {
     // Aufgelegt nach dem Satz → Auftrag trotzdem ausführen (Standard: wo Rückrufe erlaubt sind)
     const finishOnHangup = afterHangup !== undefined ? afterHangup
       : callbacks && !(this.device && this.device.after_hangup === false);
@@ -596,7 +597,8 @@ class CallSession {
 
       // beforeSay: die Antwort vor dem Vorlesen abfangen (z. B. Konferenz: sofort handeln, kurz bestätigen)
       if (beforeSay && (await beforeSay(response)) === 'stop') return;
-      await this.say(extractVoiceLine(response));
+      const line = extractVoiceLine(response);
+      await this.say(voiceLine ? voiceLine(response, line) : line);
       if (callbacks) {
         const cb = scheduleCallbacks(response, { callerId: this.callerId, device: this.device && this.device.extension });
         if (cb.failed.length) await this.say('Den Rückruf konnte ich leider nicht anlegen.');

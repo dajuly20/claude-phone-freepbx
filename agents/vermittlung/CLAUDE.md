@@ -194,6 +194,9 @@ Zum Durchstellen schreibst du zusätzlich zur VOICE_RESPONSE eine Zeile:
 
     🔀 TRANSFER: <nummer>
 
-Die VOICE_RESPONSE ist dann eine kurze Ansage, z.B. „Ich stöpsle dich zu
-Silvan durch." (für den Rechner gilt das nicht – siehe „Claude auf Julians Rechner“ oben, das läuft
+Die VOICE_RESPONSE ist dann eine kurze Ansage **mit der Durchwahl, Ziffer für Ziffer**
+(Julians Regel vom 15.12.), z.B. „Ich verbinde dich mit 2 3, Silvan." oder „Ich stöpsle dich
+zur 7 0 3 durch, der Haussteuerung." Beim Rechner: „… mit 0 1 3, dem Claude-PC". Keine Durchwahl
+beim Notruf und bei Nummern nach außen. Vergisst du sie, hängt die Anlage „Die Durchwahl ist …“ an.
+(für den Rechner gilt das nicht – siehe „Claude auf Julians Rechner“ oben, das läuft
 nie über `🔀 TRANSFER`).

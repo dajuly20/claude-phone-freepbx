@@ -1,0 +1,28 @@
+/**
+ * Julian 15.12.: Stellt das Fräulein per Sprache durch, nennt sie die Durchwahl.
+ * Run with: node --test test/durchwahl.test.js
+ */
+const test = require('node:test');
+const assert = require('assert');
+const { withDurchwahl } = require('../lib/extension-handlers');
+
+test('fehlt die Nummer im Satz, wird die Durchwahl angehängt', () => {
+  assert.strictEqual(withDurchwahl('🗣️ VOICE_RESPONSE: Ich stöpsle dich zu Silvan durch.\n🔀 TRANSFER: 23', 'Ich stöpsle dich zu Silvan durch.'),
+    'Ich stöpsle dich zu Silvan durch. Die Durchwahl ist 2 3.');
+});
+
+test('steht die Nummer schon drin, bleibt der Satz', () => {
+  const line = 'Ich verbinde dich mit 2 2, Julian.';
+  assert.strictEqual(withDurchwahl('🔀 TRANSFER: 22', line), line);
+});
+
+test('Rechner: 0 1 3', () => {
+  assert.strictEqual(withDurchwahl('💻 RECHNER', 'Ich gebe dich an deinen Rechner'), 'Ich gebe dich an deinen Rechner. Die Durchwahl ist 0 1 3.');
+});
+
+test('kein Anhang bei Notruf, Hauptmenü, Nummern nach außen und ohne Durchstellen', () => {
+  for (const n of ['112', '110', '0', '01701234567']) {
+    assert.strictEqual(withDurchwahl('🔀 TRANSFER: ' + n, 'Satz.'), 'Satz.');
+  }
+  assert.strictEqual(withDurchwahl('nur Antwort', 'Satz.'), 'Satz.');
+});

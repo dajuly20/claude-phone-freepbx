@@ -238,6 +238,23 @@ function spokenDigits(nummer) {
   return String(nummer).split('').map(c => (c === '*' ? 'Stern' : c === '#' ? 'Raute' : c)).join(' ');
 }
 
+/**
+ * Julian 15.12. (allgemeine Regel): Stellt das Fräulein per Sprache durch, nennt sie die Durchwahl, z. B.
+ * „Ich verbinde dich mit 2 2, Julian.“ Steht die Nummer nicht schon im Satz, wird „Die Durchwahl ist 2 2.“
+ * angehängt. Nicht bei Notruf, Hauptmenü (0) und Nummern nach außen.
+ */
+function withDurchwahl(response, line) {
+  const text = String(response || '');
+  const m = text.match(TRANSFER_RE);
+  const nummer = m ? m[1] : RECHNER_RE.test(text) ? '013' : null;
+  if (!nummer || !line) return line;
+  if (['0', '110', '112'].includes(nummer) || nummer.replace(/^\*+/, '').length > 4) return line;
+  const ohneLeer = line.replace(/[\s.,]/g, '');
+  if (ohneLeer.includes(nummer)) return line;
+  const satz = line.trim().replace(/[\s,;:–-]+$/, '');
+  return (/[.!?]$/.test(satz) ? satz : satz + '.') + ' Die Durchwahl ist ' + spokenDigits(nummer) + '.';
+}
+
 /** Hotline-Vortrag: true, wenn ein hinterlegter Text vorgetragen wurde (Gedicht vollständig, nicht vom Modell) */
 async function recite(call, device, response) {
   const m = String(response || '').match(VORTRAG_RE);
@@ -529,12 +546,13 @@ async function handleOperator(call, device, ctx) {
     beforeAsk: async function(transcript) {
       const target = matchKeyword(transcript, device.keywords || OPERATOR_KEYWORDS);
       if (!target) return 'continue';
-      await call.say('Ich stöpsle durch.');
+      await call.say('Ich stöpsle durch. Die Durchwahl ist ' + spokenDigits(target) + '.');
       return (await transferTo(target, 'Stichwort: ' + transcript, false)) ? 'stop' : 'continue';
     },
     beforeSay: async function(response) {
       return parseKonferenz(response) ? handleResponse(response) : 'continue';
     },
+    voiceLine: withDurchwahl,
     onResponse: async function(response) {
       if (parseKonferenz(response)) return 'continue';   // schon in beforeSay erledigt
       return handleResponse(response);
@@ -733,5 +751,5 @@ async function runExtension(call, device, ctx) {
 
 module.exports = {
   handOverToRechner, RECHNER_HANDOVER_HINT,
-  konferenzNamen, runExtension, TRANSFER_RE, identifyCaller, addressBookPrompt, operatorGreeting, spokenDigits,
+  konferenzNamen, runExtension, TRANSFER_RE, withDurchwahl, identifyCaller, addressBookPrompt, operatorGreeting, spokenDigits,
   matchKeyword, operatorSilenceText, OPERATOR_KEYWORDS, starHashMap, calledRecently, recite };
