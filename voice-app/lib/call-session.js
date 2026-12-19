@@ -197,6 +197,25 @@ function extractVoiceLine(response) {
   return response.substring(0, 500).trim();
 }
 
+const RESUME_BACK_MS = 1500;   // nach Fehl-Abbruch so viel vor der Abbruchstelle wieder einsetzen
+
+/**
+ * Wo nach einem Fehl-Abbruch weitersprechen? Aus dem FreeSWITCH-Ergebnis (Position in Samples + gespielte ms)
+ * die Rate ableiten und RESUME_BACK_MS zurückgehen. 0 = von vorn (kaum gespielt), -1 = unbekannt.
+ */
+function resumeOffset(intr) {
+  const r = intr && intr.result;
+  const pos = r && Number(r.playbackLastOffsetPos);
+  const ms = r && Number(r.playbackMilliseconds);
+  if (!pos || !ms || pos <= 0 || ms <= 0) return -1;
+  const start = intr.startOffset || 0;
+  const perMs = (pos - start) / ms;
+  if (!(perMs > 0)) return -1;
+  const back = Math.round(pos - perMs * RESUME_BACK_MS);
+  if (start > 0) return Math.max(start, back);     // schon einmal fortgesetzt: nie vor den letzten Einstieg
+  return back > perMs * 500 ? back : 0;
+}
+
 class CallSession {
   constructor({ endpoint, dialog, callUuid, callerId, pbxCaller, options, device }) {
     this.endpoint = endpoint;
@@ -254,10 +273,11 @@ class CallSession {
     try { await this.endpoint.api('uuid_break', this.endpoint.uuid + ' all'); } catch (e) {}
   }
 
-  async play(url) {
+  /** @returns {Promise<object|undefined>} FreeSWITCH-Ergebnis (playbackMilliseconds, playbackLastOffsetPos) */
+  async play(url, seekOffset = 0) {
     if (!this.active || this.handedOff) return;
     try {
-      await this.endpoint.play(url);
+      return await this.endpoint.play(seekOffset > 0 ? { file: url, seekOffset } : url);
     } catch (e) {
       log('PLAY failed, continuing: ' + e.message);
     }
@@ -299,17 +319,17 @@ class CallSession {
    * playback stops and his utterance is kept for the next listen(). While he is talking,
    * further say() calls are skipped (this.bargedIn).
    */
-  async say(text, { bargeIn = true, minSpeechMs } = {}) {
+  async say(text, { bargeIn = true, minSpeechMs, url: givenUrl, seekOffset = 0 } = {}) {
     if (!this.active) return;
     if (this.bargedIn) { log('SAY skipped (Anrufer spricht): "' + text + '"'); return; }
-    log('SAY: "' + text + '"');
-    const url = await this.speech(text);
-    if (!bargeIn || !this.bargeInEnabled() || this.handedOff) return this.play(url);
+    log((seekOffset ? 'SAY (weiter ab Abbruch): "' : 'SAY: "') + text + '"');
+    const url = givenUrl || await this.speech(text);
+    if (!bargeIn || !this.bargeInEnabled() || this.handedOff) return this.play(url, seekOffset);
     try {
       await this.startListening();
     } catch (err) {
       log('BARGE-IN nicht möglich: ' + err.message);
-      return this.play(url);
+      return this.play(url, seekOffset);
     }
     const audio = this.audio;
     audio.setCaptureEnabled(true);
@@ -325,7 +345,7 @@ class CallSession {
         if (audio._chunkDurationMs(audio._speechBytes) >= need) {
           clearInterval(poll);
           this.bargedIn = true;
-          this._interrupted = text;   // falls doch nichts Verständliches kam: Satz noch einmal sagen
+          this._interrupted = { text, url };   // falls doch nichts Verständliches kam: ab hier weitersprechen
           log('BARGE-IN: Anrufer spricht – Ansage abgebrochen');
           this.breakPlayback();
         }
@@ -335,7 +355,11 @@ class CallSession {
     audio.on('speechStart', onStart);
     audio.on('utterance', onUtterance);
     try {
-      await this.play(url);
+      const res = await this.play(url, seekOffset);
+      if (this.bargedIn && this._interrupted && this._interrupted.url === url) {
+        this._interrupted.result = res;
+        this._interrupted.startOffset = seekOffset;
+      }
     } finally {
       if (poll) clearInterval(poll);
       audio.off('speechStart', onStart);
@@ -519,11 +543,21 @@ class CallSession {
       hints.length = 0; // the caller spoke – no more silence hints
       // Abgebrochen, aber nichts Verständliches (Echo, Geräusch): den unterbrochenen Satz einmal neu sagen,
       // diesmal nur nach längerem Sprechen unterbrechbar – statt „nichts verstanden“ (Julian 14.12.)
+      // Nicht von vorn (Julian 15.12.: „Ansagen wiederholen sich doppelt“), sondern ab der Abbruchstelle
+      // etwas zurück weiterreden; ohne Position nur kurze Sätze ganz wiederholen, lange gar nicht.
       if (!transcript && this.lastListenBarged && this._interrupted) {
         const again = this._interrupted;
         this._interrupted = null;
-        log('BARGE-IN ohne Text – sage den Satz noch einmal');
-        await this.say(again, { minSpeechMs: BARGE_IN_REPEAT_MS });
+        const seek = resumeOffset(again);
+        if (seek > 0) {
+          log('BARGE-IN ohne Text – spreche ab der Abbruchstelle weiter');
+          await this.say(again.text, { minSpeechMs: BARGE_IN_REPEAT_MS, url: again.url, seekOffset: seek });
+        } else if (seek === 0) {
+          log('BARGE-IN ohne Text – Satz war erst angefangen, sage ihn noch einmal');
+          await this.say(again.text, { minSpeechMs: BARGE_IN_REPEAT_MS, url: again.url });
+        } else {
+          log('BARGE-IN ohne Text – Abbruchstelle unbekannt, kein Wiederholen');
+        }
         turn--;
         continue;
       }
@@ -654,4 +688,4 @@ class CallSession {
   }
 }
 
-module.exports = { CallSession, ACTIVE_CALLS, waitForReferOutcome, scheduleCallbacks, CALLBACK_HINT, AFTER_HANGUP_HINT, extractVoiceLine, isGoodbye, parseYesNo, sleep };
+module.exports = { CallSession, ACTIVE_CALLS, resumeOffset, waitForReferOutcome, scheduleCallbacks, CALLBACK_HINT, AFTER_HANGUP_HINT, extractVoiceLine, isGoodbye, parseYesNo, sleep };

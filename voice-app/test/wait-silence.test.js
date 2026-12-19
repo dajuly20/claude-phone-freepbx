@@ -7,7 +7,7 @@ process.env.WAIT_NOTICE_MS = '60';
 const test = require('node:test');
 const assert = require('assert');
 const { EventEmitter } = require('events');
-const { CallSession, ACTIVE_CALLS } = require('../lib/call-session');
+const { CallSession, ACTIVE_CALLS, resumeOffset } = require('../lib/call-session');
 
 function mk(device, answerMs) {
   const ev = []; const dialog = new EventEmitter();
@@ -47,15 +47,35 @@ test('laufende Anrufe: drin bis zum Auflegen', () => {
   assert.ok(!ACTIVE_CALLS.has(call));
 });
 
-test('Fehl-Abbruch (Barge-in ohne Text): unterbrochener Satz wird wiederholt statt „nichts verstanden“', async () => {
+test('Fehl-Abbruch (Barge-in ohne Text): weiter ab der Abbruchstelle, nicht von vorn (Julian 15.12.)', async () => {
   const { call } = mk({ extension: '701', type: 'host' }, 1);
   const said = [];
   call.say = async (t, o) => { said.push([t, o]); };
   const answers = ['', 'tschüss'];
   call.listen = async () => { call.lastListenBarged = answers.length === 2; return answers.shift(); };
-  call._interrupted = 'Die lange Antwort.';
+  // 6 s gespielt bei 8 Samples/ms → Position 48000; 1,5 s zurück = 36000
+  call._interrupted = { text: 'Die lange Antwort.', url: 'u', result: { playbackLastOffsetPos: '48000', playbackMilliseconds: '6000' } };
   await call.converse('http://a', { greeting: null });
   assert.strictEqual(said[0][0], 'Die lange Antwort.');
+  assert.strictEqual(said[0][1].seekOffset, 36000);
+  assert.strictEqual(said[0][1].url, 'u');
   assert.ok(said[0][1].minSpeechMs >= 1500);
   assert.ok(!said.some(([t]) => /nichts verstanden/.test(t)));
+});
+
+test('Fehl-Abbruch ohne bekannte Position: nichts wiederholen', async () => {
+  const { call } = mk({ extension: '701', type: 'host' }, 1);
+  const said = [];
+  call.say = async (t, o) => { said.push([t, o]); };
+  const answers = ['', 'tschüss'];
+  call.listen = async () => { call.lastListenBarged = answers.length === 2; return answers.shift(); };
+  call._interrupted = { text: 'Die lange Antwort.', url: 'u' };
+  await call.converse('http://a', { greeting: null });
+  assert.ok(!said.some(([t]) => t === 'Die lange Antwort.'));
+});
+
+test('resumeOffset: kaum gespielt → von vorn, fortgesetzt → nie vor den letzten Einstieg', () => {
+  assert.strictEqual(resumeOffset({ result: { playbackLastOffsetPos: '8000', playbackMilliseconds: '1000' } }), 0);
+  assert.strictEqual(resumeOffset({ startOffset: 40000, result: { playbackLastOffsetPos: '44000', playbackMilliseconds: '500' } }), 40000);
+  assert.strictEqual(resumeOffset({ result: {} }), -1);
 });
