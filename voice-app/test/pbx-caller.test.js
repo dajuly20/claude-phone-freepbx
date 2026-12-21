@@ -118,7 +118,7 @@ test('X-PBX-Extern: PIN caller counts like the person, wg without name', () => {
 
 test('Raute/Stern: 700–703 bekommen # → 82 und ✱ → 1 (703: 7), Hotlines nicht', () => {
   const { starHashMap, matchKeyword, OPERATOR_KEYWORDS } = require('../lib/extension-handlers');
-  assert.deepStrictEqual(starHashMap({ extension: '700' }), { '#': '82', '*': '1' });
+  assert.deepStrictEqual(starHashMap({ extension: '700' }), { '#': '82', '*': '0' });
   assert.deepStrictEqual(starHashMap({ extension: '703' }), { '#': '82', '*': '7' });
   assert.deepStrictEqual(starHashMap({ extension: '944' }), {});
   assert.deepStrictEqual(starHashMap({ extension: '700', star_hash: false }), {});
@@ -134,7 +134,7 @@ test('MAIN_MENU_NUMBER=0: ✱ führt auf 0 (703 weiter auf 7)', () => {
     assert.strictEqual(starHashMap({ extension: '700' })['*'], '0');
     assert.strictEqual(starHashMap({ extension: '703' })['*'], '7');
   } finally { delete process.env.MAIN_MENU_NUMBER; }
-  assert.strictEqual(starHashMap({ extension: '700' })['*'], '1');
+  assert.strictEqual(starHashMap({ extension: '700' })['*'], '0');
 });
 
 test('✱ führt dorthin zurück, wo man herkam', () => {
@@ -144,8 +144,8 @@ test('✱ führt dorthin zurück, wo man herkam', () => {
   assert.strictEqual(starHashMap({ extension: '703' }, call({ 'X-PBX-Zurueck': '1' }))['*'], '1');
   assert.strictEqual(starHashMap({ extension: '703' }, call({ 'X-PBX-Caller-Ext': '502' }))['*'], '7');
   assert.strictEqual(starHashMap({ extension: '700' }, call({ 'X-PBX-Konferenz': '9', 'X-PBX-Zurueck': '9' }))['*'], 'AUFLEGEN');
-  assert.strictEqual(starHashMap({ extension: '700' }, call({ 'X-PBX-Zurueck': 'drop table' }))['*'], '1');
-  assert.strictEqual(starHashMap({ extension: '700' }, { pbxCaller: null })['*'], '1');
+  assert.strictEqual(starHashMap({ extension: '700' }, call({ 'X-PBX-Zurueck': 'drop table' }))['*'], '0');
+  assert.strictEqual(starHashMap({ extension: '700' }, { pbxCaller: null })['*'], '0');
 });
 
 test('X-PBX-Ungueltig wird gelesen', () => {

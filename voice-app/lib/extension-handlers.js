@@ -21,8 +21,8 @@ const RECHNER_TARGETS = ['701', '13', '013'];   // nie per REFER (Anlage lässt 
 // Raute/Stern in Gesprächen mit 700–703: # = Bug/Wunsch aufsprechen (Anlage), ✱ = zurück ins Hauptmenü
 // (bei 703 ins Menü 7). Je Nebenstelle: star_hash: false/true, bug_target, star_target.
 const BUG_TARGET = '82';
-// Wählnummer des Hauptmenüs der Anlage (heute 1; nach „ein Eingang“ 0 → MAIN_MENU_NUMBER=0 in .env)
-const MAIN_MENU = () => String(process.env.MAIN_MENU_NUMBER || '1');
+// Wählnummer des Hauptmenüs der Anlage (seit 03.12.: 0 = Fräulein mit Hauptmenü; .env MAIN_MENU_NUMBER)
+const MAIN_MENU = () => String(process.env.MAIN_MENU_NUMBER || '0');
 const STAR_HASH_EXTS = ['700', '701', '702', '703'];
 
 const HANGUP = 'AUFLEGEN';   // ✱-Ziel „einfach auflegen“ (aus der Konferenz: die Anlage holt den Anrufer zurück)
@@ -384,11 +384,11 @@ async function handlePlaceholder(call, device) {
   await call.say(device.message || device.name + ' ist noch nicht eingerichtet.');
 }
 
-// Main menu of the PBX ("1"): keys pressed during the operator call are put
+// Main menu of the PBX ("0"): keys pressed during the operator call are put
 // straight through. Override per extension in extensions.yml: dtmf_map, keywords,
 // menu_text, thinking_phrases.
-const OPERATOR_DTMF_MAP = { 1: MAIN_MENU(), 2: '20', 3: '30', 4: '40', 5: '50', 6: '60', 7: '7', 8: '80', 9: '9' };
-const OPERATOR_MENU_TEXT = 'Oder wähle aus dem Hauptmenü: Personen die 2, St. Georgen die 3, ' +
+const OPERATOR_DTMF_MAP = { 1: MAIN_MENU(), 2: '20', 3: '3*', 4: '40', 5: '50', 6: '60', 7: '7', 8: '80', 9: '9' };
+const OPERATOR_MENU_TEXT = 'Oder wähle aus dem Hauptmenü: Personen und Bereiche die 2, Musik die 3, ' +
   'Hotlines und Sprachassistenten die 4, Durchsage die 5, Mailbox die 6, Home Assistant die 7, ' +
   'To-do-Liste die 8, Konferenzraum die 9.';
 
@@ -396,7 +396,7 @@ const OPERATOR_MENU_TEXT = 'Oder wähle aus dem Hauptmenü: Personen die 2, St. 
 const OPERATOR_KEYWORDS = {
   'hauptmenü': MAIN_MENU(), 'hauptmenue': MAIN_MENU(), 'haupt menü': MAIN_MENU(), 'menü': MAIN_MENU(),
   'personen': '20', 'wg': '20',
-  'st georgen': '30', 'sankt georgen': '30', 'georgen': '30',
+  'musik': '3*', 'radio': '3*',
   'durchsage': '50', 'durchsagen': '50',
   'mailbox': '60', 'mailboxen': '60', 'anrufbeantworter': '60',
   'home assistant': '7', 'homeassistant': '7', 'home assistent': '7', 'smart home': '7',

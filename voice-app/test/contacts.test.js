@@ -100,10 +100,11 @@ test('operator greeting: name, else extension digit by digit, else plain', () =>
 
 test('operator keywords: only a bare keyword goes straight through', () => {
   const { matchKeyword, OPERATOR_KEYWORDS: K } = require('../lib/extension-handlers');
-  assert.strictEqual(matchKeyword('Hauptmenü bitte.', K), '1');
+  assert.strictEqual(matchKeyword('Hauptmenü bitte.', K), '0');
   assert.strictEqual(matchKeyword('Verbinde mich mit Home Assistant.', K), '7');
   assert.strictEqual(matchKeyword('Ich möchte zur Durchsage', K), '50');
-  assert.strictEqual(matchKeyword('St. Georgen', K), '30');
+  assert.strictEqual(matchKeyword('Musik bitte', K), '3*');
+  assert.strictEqual(matchKeyword('St. Georgen', K), null);   // zurückgestellt (15.12.)
   assert.strictEqual(matchKeyword('Konferenzraum!', K), '9');
   assert.strictEqual(matchKeyword('Durchsage ins Wohnzimmer', K), null);
   assert.strictEqual(matchKeyword('Was gibt es im Hauptmenü?', K), null);
@@ -112,6 +113,6 @@ test('operator keywords: only a bare keyword goes straight through', () => {
 
 test('operator silence text: address book only for the owner', () => {
   const { operatorSilenceText } = require('../lib/extension-handlers');
-  assert.match(operatorSilenceText({ owner: true }), /WG direkt.*Adressbuch.*Hauptmenü: Personen die 2/);
+  assert.match(operatorSilenceText({ owner: true }), /WG direkt.*Adressbuch.*Hauptmenü: Personen und Bereiche die 2, Musik die 3/);
   assert.doesNotMatch(operatorSilenceText({ owner: false }), /Adressbuch/);
 });
