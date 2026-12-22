@@ -231,8 +231,8 @@ class AudioForkSession extends EventEmitter {
     if (!stats) stats = this._trackNoise(buf);
 
     const floor = this._noiseFloor();
-    const rmsThreshold = Math.max(VAD_RMS_MIN, floor.rms * VAD_RMS_FACTOR);
-    const maxThreshold = Math.max(VAD_PEAK_MIN, floor.max * VAD_PEAK_FACTOR);
+    const rmsThreshold = Math.max(this.vadRmsMin || VAD_RMS_MIN, floor.rms * VAD_RMS_FACTOR);
+    const maxThreshold = Math.max(this.vadPeakMin || VAD_PEAK_MIN, floor.max * VAD_PEAK_FACTOR);
 
     const looksSilent = stats.nearZeroRatio > 0.94 && stats.rms < rmsThreshold;
     if (looksSilent) return false;

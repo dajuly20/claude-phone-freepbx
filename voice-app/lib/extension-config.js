@@ -25,10 +25,10 @@ const TYPES = ['operator', 'host', 'claude', 'placeholder', 'guest'];
 const HOTLINES_DIR = process.env.HOTLINES_DIR || '/app/hotlines';
 
 // Für alle Hotlines: so geht es zurück ins Menü und so wird aufgelegt
-const HOTLINE_MARKERS = 'Zurück ins Hotline-Menü (der Anrufer sagt „zurück“, „Menü“ oder „Stern“): kurz ' +
+const hotlineMarkers = (maxWords) => 'Zurück ins Hotline-Menü (der Anrufer sagt „zurück“, „Menü“ oder „Stern“): kurz ' +
   'verabschieden und zusätzlich eine eigene Zeile "🔀 TRANSFER: 40" schreiben. Soll das Gespräch enden ' +
   '(laut deiner Rolle oder der Anrufer verabschiedet sich): eine eigene Zeile "📴 AUFLEGEN" schreiben. Die VOICE_RESPONSE steht in einer einzigen ' +
-  'Zeile mit höchstens 60 Wörtern – Verse eines Gedichts mit „…“ trennen, keine Zeilenumbrüche.';
+  'Zeile mit höchstens ' + maxWords + ' Wörtern – Verse eines Gedichts mit „…“ trennen, keine Zeilenumbrüche.';
 
 /** agent.json "vortraege": {key: {titel, datei}} → {key: {titel, strophen: [..]}} (Strophen = Absätze der Textdatei) */
 function loadVortraege(dir, spec) {
@@ -59,14 +59,17 @@ function loadHotline(dir) {
     name: a.name,
     greeting: a.begruessung,
     voice: a.voice_id_vorschlag,
-    prompt: [a.prompt_allgemein, a.prompt, vortragHint, HOTLINE_MARKERS].filter(Boolean).join('\n\n'),
+    prompt: [a.prompt_allgemein, a.prompt, vortragHint, hotlineMarkers(Number(a.max_worte) || 60)].filter(Boolean).join('\n\n'),
+    max_voice_words: Number(a.max_worte) || undefined,   // längere Antworten (Gänsehaut-Gedichte, 23.12.)
+    vad_rms_min: a.vad_rms_min, vad_peak_min: a.vad_peak_min,   // eigene Sprach-Schwelle (geflüsterte Stichwörter)
     transfer_targets: ['40'],
     star_hash: true, star_target: '40',   // ✱ zurück ins Hotline-Menü, # Bug/Wunsch
     after_hangup: false,                  // aufgelegt = Gespräch vorbei (kein Rückruf)
     vortraege: keys.length ? vortraege : undefined,
     vortrag_schluss: a.vortrag_schluss,
     thinking_phrases: Array.isArray(a.denksprueche) && a.denksprueche.length ? a.denksprueche : undefined,  // eigene Denk-Sprüche (Messias 22.12.)
-    wait_texts: Array.isArray(a.zwischenansagen) && a.zwischenansagen.length ? a.zwischenansagen : undefined   // eigene Zwischenansagen (23.12.)
+    wait_texts: Array.isArray(a.zwischenansagen) && a.zwischenansagen.length ? a.zwischenansagen : undefined,  // eigene Zwischenansagen (23.12.)
+    tts_gain_db: a.tts_gain_db                 // lauter/leiser nach der TTS (Gänsehaut 23.12.)
   };
 }
 
@@ -122,6 +125,12 @@ function load() {
       hostConfig: type === 'host' ? { id: entry.host, ...hosts[entry.host] } : null
     };
   }
+
+  // Lautstärke je Stimme an die Sprachsynthese geben (tts_gain_db im Telefonbuch oder agent.json)
+  try {
+    const tts = require('./tts-service');
+    for (const d of Object.values(devices)) if (d.tts_gain_db) tts.setVoiceGain(d.voiceId, d.tts_gain_db);
+  } catch (err) { logger.warn('TTS gain not set', { error: err.message }); }
 
   logger.info('Phone book loaded', {
     path: CONFIG_PATH,

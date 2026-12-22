@@ -80,3 +80,22 @@ test('Einzelne Spitze (Knacks) startet keine Äußerung', async () => {
   const { starts } = await run(chunks);
   assert.strictEqual(starts, 0);
 });
+
+test('Gänsehaut: leises Stichwort (RMS ~700) wird mit ihrer eigenen Schwelle erkannt, mit der allgemeinen nicht', async () => {
+  const mk = () => { const c = []; for (let i = 0; i < 100; i++) c.push(zero()); for (let i = 0; i < 40; i++) c.push(speechChunk(700)); for (let i = 0; i < 60; i++) c.push(zero()); return c; };
+  const ws = new EventEmitter();
+  const s = new AudioForkSession({ ws, callUuid: 'g', endSilenceMs: 800 });
+  s._pcmEndian = 'LE'; s.vadRmsMin = 650; s.vadPeakMin = 1800;   // wie agents/hotlines/46-gaensehaut/agent.json
+  let starts = 0; s.on('speechStart', () => starts++);
+  for (const c of mk()) { ws.emit('message', c); await new Promise((r) => setTimeout(r, 0)); }
+  assert.strictEqual(starts, 1, 'leises Stichwort bei Gänsehaut nicht erkannt');
+  const general = await run(mk());
+  assert.strictEqual(general.starts, 0);
+});
+
+test('Gänsehaut: eigene Lautstärke, längere Gedichte, eigene Schwelle (agent.json)', () => {
+  const a = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '../../agents/hotlines/46-gaensehaut/agent.json'), 'utf8'));
+  assert.ok(a.max_worte >= 120);
+  assert.ok(a.vad_rms_min < 1000);
+  assert.match(a.begruessung, /Stichwort/);
+});

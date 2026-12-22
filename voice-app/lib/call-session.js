@@ -177,12 +177,12 @@ function parseYesNo(transcript) {
  * Extract voice-friendly line from Claude's response
  * Priority: VOICE_RESPONSE > CUSTOM COMPLETED > COMPLETED > first sentence
  */
-function extractVoiceLine(response) {
+function extractVoiceLine(response, maxWords = 60) {
   // Priority 1: VOICE_RESPONSE (new format)
   var voiceMatch = response.match(/🗣️\s*VOICE_RESPONSE:\s*([^\n]+)/im);
   if (voiceMatch) {
     var text = voiceMatch[1].trim().replace(/\*+/g, '').replace(/\[.*?\]/g, '').trim();
-    if (text && text.split(/\s+/).length <= 60) {
+    if (text && text.split(/\s+/).length <= maxWords) {
       return text;
     }
   }
@@ -275,6 +275,10 @@ class CallSession {
     this.forkRunning = true;
     this.audio = await sessionPromise;
     this.audio._baseEndSilenceMs = this.audio.endSilenceMs;
+    // Je Nebenstelle eigene Sprach-Schwelle (z. B. Gänsehaut: geflüsterte Stichwörter, 23.12.)
+    const d = this.device || {};
+    if (d.vad_rms_min) this.audio.vadRmsMin = Number(d.vad_rms_min);
+    if (d.vad_peak_min) this.audio.vadPeakMin = Number(d.vad_peak_min);
     log('AUDIO Fork connected');
   }
 
@@ -653,7 +657,7 @@ class CallSession {
 
       // beforeSay: die Antwort vor dem Vorlesen abfangen (z. B. Konferenz: sofort handeln, kurz bestätigen)
       if (beforeSay && (await beforeSay(response)) === 'stop') return;
-      const line = extractVoiceLine(response);
+      const line = extractVoiceLine(response, (this.device && this.device.max_voice_words) || 60);
       await this.say(voiceLine ? voiceLine(response, line) : line);
       if (callbacks) {
         const cb = scheduleCallbacks(response, { callerId: this.callerId, device: this.device && this.device.extension });
