@@ -687,6 +687,7 @@ async function handOverToRechner(call, rechner, caller) {
     greeting: dev.handover_greeting || dev.greeting || RECHNER_HANDOVER_GREETING,
     devicePrompt: withMenuHint(dev, prompt),
     menuTarget: menuTarget(dev),
+    thinkingPhrases: dev.thinking_phrases,
     timeout: dev.timeout || 120,
     onResponse: async (response) => ((await menuTransfer(call, dev, response)) ? 'stop' : 'continue')
   });
@@ -791,6 +792,7 @@ async function handleHost(call, device) {
     greeting: device.greeting || 'Hier ist Claude auf ' + hostName + '. Was kann ich tun?',
     devicePrompt: withMenuHint(device, [device.prompt || '', identifyCaller(call.callerId, call.pbxCaller).line].join('\n')),
     menuTarget: menuTarget(device),
+    thinkingPhrases: device.thinking_phrases,
     timeout: device.timeout || 120,
     onResponse: async (response) => ((await menuTransfer(call, device, response)) ? 'stop' : 'continue')
   });

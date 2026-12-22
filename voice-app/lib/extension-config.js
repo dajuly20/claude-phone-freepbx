@@ -64,7 +64,8 @@ function loadHotline(dir) {
     star_hash: true, star_target: '40',   // ✱ zurück ins Hotline-Menü, # Bug/Wunsch
     after_hangup: false,                  // aufgelegt = Gespräch vorbei (kein Rückruf)
     vortraege: keys.length ? vortraege : undefined,
-    vortrag_schluss: a.vortrag_schluss
+    vortrag_schluss: a.vortrag_schluss,
+    thinking_phrases: Array.isArray(a.denksprueche) && a.denksprueche.length ? a.denksprueche : undefined   // eigene Denk-Sprüche (Messias 22.12.)
   };
 }
 
@@ -108,6 +109,7 @@ function load() {
 
     devices[extension] = {
       ...entry,
+      thinking_phrases: entry.thinking_phrases || entry.thinkingPhrases,   // beide Schreibweisen im Telefonbuch
       name: entry.name || extension,
       extension,
       type,

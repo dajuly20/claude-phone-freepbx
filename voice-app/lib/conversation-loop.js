@@ -40,8 +40,9 @@ const THINKING_PHRASES = [
   "Searching my brain...",
 ];
 
-function getRandomThinkingPhrase() {
-  return THINKING_PHRASES[Math.floor(Math.random() * THINKING_PHRASES.length)];
+function getRandomThinkingPhrase(phrases) {
+  const list = phrases && phrases.length ? phrases : THINKING_PHRASES;   // je Agent eigene (thinking_phrases)
+  return list[Math.floor(Math.random() * list.length)];
 }
 
 function isGoodbye(transcript) {
@@ -366,7 +367,7 @@ async function runConversationLoop(endpoint, dialog, callUuid, options) {
       // clip (10+ seconds) for short filler phrases. Waiting for the full
       // clip in that case would leave the caller in dead air, so we give up
       // waiting after 3s and move on (the clip keeps playing in the background).
-      const thinkingPhrase = getRandomThinkingPhrase();
+      const thinkingPhrase = getRandomThinkingPhrase(deviceConfig && deviceConfig.thinking_phrases);
       logger.info('Playing thinking phrase', { callUuid, phrase: thinkingPhrase });
       const thinkingUrl = await ttsService.generateSpeech(thinkingPhrase, voiceId);
       if (callActive) {
