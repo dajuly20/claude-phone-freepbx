@@ -73,3 +73,18 @@ test('nicht angenommen → ein weiterer Versuch nach 2 min, dann Schluss', async
   assert.ok(again[0].due - Date.now() > 100000);
   watch._reset();
 });
+
+test('Zwischenansagen über 10 Minuten: 20 s, +40 s, dann alle 3 min', () => {
+  const { waitNoticeDelay } = require('../lib/call-session');
+  const delays = [0, 1, 2, 3].map(waitNoticeDelay);
+  assert.deepStrictEqual(delays, [20000, 40000, 180000, 180000]);
+  let t = 0, n = 0;
+  while (t + waitNoticeDelay(n) <= 600000) { t += waitNoticeDelay(n); n++; }
+  assert.ok(n <= 5, 'höchstens 5 Ansagen in 10 Minuten, waren ' + n);
+});
+
+test('701 hat 600 s Zeit (Telefonbuch)', () => {
+  const yml = require('fs').readFileSync(require('path').join(__dirname, '../../docker-compose.yml'), 'utf8');
+  const block = yml.slice(yml.indexOf('"701":'), yml.indexOf('"702":'));
+  assert.match(block, /timeout: 600/);
+});

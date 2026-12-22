@@ -39,6 +39,9 @@ const TRANSFER_NOTIFY_MS = 8000;
 const ACTIVE_CALLS = new Set();
 // Antwort bleibt aus: nach so vielen ms Wartemusik eine kurze Zwischenansage (Julian 14.12.: ~20 s)
 const WAIT_NOTICE_MS = Number(process.env.WAIT_NOTICE_MS) || 20000;
+// Bei langen Aufträgen (701 bis 10 min) nicht alle 20 s reden: 20 s, dann nach weiteren 40 s, danach alle 3 min
+const WAIT_NOTICE_LATER_MS = [40000, 180000];
+function waitNoticeDelay(n) { return n === 0 ? WAIT_NOTICE_MS : WAIT_NOTICE_LATER_MS[Math.min(n - 1, WAIT_NOTICE_LATER_MS.length - 1)]; }
 const WAIT_NOTICE_TEXTS = ['Ich bin noch dran, das dauert einen Moment.', 'Immer noch dabei – gleich habe ich es.',
   'Dauert leider etwas länger. Bleib bitte dran.'];
 // Satzende: so lange Stille, bis eine Äußerung als fertig gilt. Am Rechner (host) länger – Julian denkt beim Diktieren nach
@@ -507,11 +510,12 @@ class CallSession {
     // Bleibt die Antwort aus: alle WAIT_NOTICE_MS kurz etwas sagen statt nur Musik
     let notices = 0;
     while (!answered && this.active && !this.handedOff) {
-      const done = await Promise.race([query.then(() => true, () => true), sleep(WAIT_NOTICE_MS).then(() => false)]);
+      const done = await Promise.race([query.then(() => true, () => true), sleep(waitNoticeDelay(notices)).then(() => false)]);
       if (done || !this.active || this.handedOff) break;
       const texts = (this.device && this.device.wait_texts) || WAIT_NOTICE_TEXTS;
       await this.stopHoldMusic();
-      log('WAIT: Antwort fehlt seit ' + Math.round((++notices) * WAIT_NOTICE_MS / 1000) + ' s – Zwischenansage');
+      ++notices;
+      log('WAIT: Antwort fehlt noch – Zwischenansage ' + notices);
       // Mit Rückruf: erste Zwischenansage sagt, dass man auflegen kann (statt „Bleib bitte dran“)
       const notice = notices === 1 && this.autoCallback
         ? 'Dauert noch einen Moment. ' + ((this.device && this.device.hangup_hint) || HANGUP_HINT_TEXT)
@@ -786,4 +790,4 @@ class CallSession {
   }
 }
 
-module.exports = { CallSession, ACTIVE_CALLS, isBareNull, autoCallbackAllowed, HANGUP_HINT_TEXT, resumeOffset, waitForReferOutcome, scheduleCallbacks, CALLBACK_HINT, AFTER_HANGUP_HINT, extractVoiceLine, isGoodbye, parseYesNo, sleep };
+module.exports = { CallSession, ACTIVE_CALLS, isBareNull, waitNoticeDelay, autoCallbackAllowed, HANGUP_HINT_TEXT, resumeOffset, waitForReferOutcome, scheduleCallbacks, CALLBACK_HINT, AFTER_HANGUP_HINT, extractVoiceLine, isGoodbye, parseYesNo, sleep };

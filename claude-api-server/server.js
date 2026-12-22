@@ -612,7 +612,9 @@ app.get('/', (req, res) => {
 });
 
 // Start server
-app.listen(PORT, '0.0.0.0', () => {
+// Node schließt Anfragen sonst nach 300 s (requestTimeout) – 701 darf 10 Minuten arbeiten (Julian 22.12.)
+const REQUEST_TIMEOUT_MS = Number(process.env.REQUEST_TIMEOUT_MS) || 15 * 60 * 1000;
+const server = app.listen(PORT, '0.0.0.0', () => {
   console.log('='.repeat(64));
   console.log('Claude HTTP API Server');
   console.log('='.repeat(64));
@@ -620,6 +622,9 @@ app.listen(PORT, '0.0.0.0', () => {
   console.log(`Health check: http://localhost:${PORT}/health`);
   console.log('\nReady to receive Claude queries from voice interface.\n');
 });
+server.requestTimeout = REQUEST_TIMEOUT_MS;
+server.headersTimeout = Math.min(server.headersTimeout, REQUEST_TIMEOUT_MS);
+
 
 // Graceful shutdown
 process.on('SIGTERM', () => {
