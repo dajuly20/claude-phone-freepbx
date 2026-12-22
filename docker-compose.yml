@@ -185,6 +185,11 @@ services:
         max-file: "3"
 
   freeswitch:
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "3"
     image: drachtio/drachtio-freeswitch-mrf:latest
     restart: unless-stopped
     network_mode: host
@@ -209,6 +214,11 @@ services:
       --advertise-external-ip
 
   voice-app:
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "3"
     build: ./voice-app
     restart: unless-stopped
     network_mode: host          # auch nötig für Wake-on-LAN-Broadcast
@@ -235,6 +245,11 @@ services:
   #  Jede Instanz = ein Ordner unter ./agents/ (CLAUDE.md = Persönlichkeit,
   #  .claude/settings.json = Rechte). Port nur lokal für die voice-app.
   agent-vermittlung:
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "3"
     build:
       context: .
       dockerfile: claude-agent/Dockerfile
@@ -256,6 +271,11 @@ services:
       retries: 2
 
   agent-homeassistant:                   # Nebenstelle 703
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "3"
     build:
       context: .
       dockerfile: claude-agent/Dockerfile
@@ -288,6 +308,11 @@ services:
       retries: 2
 
   agent-hotlines:                        # Hotline-Persönlichkeiten 942–948 (Rolle kommt je Anruf im Prompt)
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "3"
     build:
       context: .
       dockerfile: claude-agent/Dockerfile
@@ -309,6 +334,11 @@ services:
       retries: 2
 
   agent-gast:                            # Nebenstelle 704 – Gast-Empfang für Anrufer von außen
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "3"
     build:
       context: .
       dockerfile: claude-agent/Dockerfile
