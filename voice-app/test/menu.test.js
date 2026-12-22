@@ -52,3 +52,13 @@ test('„Null“ nur allein', () => {
   for (const t of ['Null', 'Null.', 'Null bitte', 'die Null', '0']) assert.strictEqual(isBareNull(t), true, t);
   for (const t of ['null Grad', 'null Bock', 'Licht auf null', 'in null Komma nix', 'Menü', '10']) assert.strictEqual(isBareNull(t), false, t);
 });
+
+test('Hauptmenü neu: Tasten beim Fräulein (PLAN-hauptmenue-neu.md)', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '../lib/extension-handlers.js'), 'utf8');
+  const map = src.match(/const OPERATOR_DTMF_MAP = (\{[^}]+\})/)[1];
+  assert.doesNotMatch(map, /\b1:/);                // Taste 1 frei
+  assert.match(map, /3: '30'/); assert.match(map, /9: '90'/);
+  const { operatorSilenceText } = require('../lib/extension-handlers');
+  assert.match(operatorSilenceText({}), /Einstellungen die 9/);
+  assert.doesNotMatch(operatorSilenceText({}), /Konferenzraum die 9/);
+});

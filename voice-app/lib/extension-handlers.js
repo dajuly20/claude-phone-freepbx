@@ -197,7 +197,7 @@ function addressBookPrompt(transcript) {
 // Feste Sätze kurz halten – sie werden gecacht.
 const OPERATOR_INTRO = 'Fernamt, Vermittlung. ';
 const OPERATOR_QUESTION = 'Wen soll ich stöpseln? Eine bestimmte Person, oder etwas aus dem Hauptmenü – ' +
-  'Personen, St. Georgen, Hotlines, Durchsage, Mailbox, Home Assistant, To-do-Liste oder Konferenzraum?';
+  'Personen, Musik, Hotlines, Durchsage, Mailbox, Home Assistant, To-do-Liste oder Einstellungen?';
 // Über die Sprechpause gekommen: der Anrufer hat schon angefangen zu reden
 const READY_GREETING = 'Ja? Was kann ich für dich tun?';
 
@@ -229,7 +229,7 @@ function operatorGreeting(caller, opts = {}) {
   if (caller.extern) return OPERATOR_INTRO + 'Hallo, du rufst von außen an. ' + OPERATOR_QUESTION;
   if (caller.extension) {
     return OPERATOR_INTRO + 'Hallo, Nebenstelle ' + spokenDigits(caller.extension) +
-      (caller.room ? ', ' + caller.room : '') + '. Wer du bist, kannst du mit der 0 1 2 einstellen. ' + OPERATOR_QUESTION;
+      (caller.room ? ', ' + caller.room : '') + '. Wer du bist, kannst du mit der 9 1 einstellen. ' + OPERATOR_QUESTION;
   }
   return OPERATOR_INTRO + OPERATOR_QUESTION;
 }
@@ -437,20 +437,23 @@ async function handlePlaceholder(call, device) {
 // Main menu of the PBX ("0"): keys pressed during the operator call are put
 // straight through. Override per extension in extensions.yml: dtmf_map, keywords,
 // menu_text, thinking_phrases.
-const OPERATOR_DTMF_MAP = { 1: MAIN_MENU(), 2: '20', 3: '3*', 4: '40', 5: '50', 6: '60', 7: '7', 8: '80', 9: '9' };
+// Hauptmenü neu (PLAN-hauptmenue-neu.md, 22.12.): 1 frei, 3 Musik (30), 9 Einstellungen (90); Konferenz jetzt 29
+const OPERATOR_DTMF_MAP = { 2: '20', 3: '30', 4: '40', 5: '50', 6: '60', 7: '7', 8: '80', 9: '90' };
+const MENU_MAIN = () => String(process.env.MENU_TARGET_MAIN || MAIN_MENU());   // direkt ins Menü (0*)
+const CONFERENCE_ROOM = () => String(process.env.CONFERENCE_ROOM || '29');
 const OPERATOR_MENU_TEXT = 'Oder wähle aus dem Hauptmenü: Personen und Bereiche die 2, Musik die 3, ' +
   'Hotlines und Sprachassistenten die 4, Durchsage die 5, Mailbox die 6, Home Assistant die 7, ' +
-  'To-do-Liste die 8, Konferenzraum die 9.';
+  'To-do-Liste die 8, Einstellungen die 9.';
 
 // Said on its own (filler words aside) → straight through, no Claude round
 const OPERATOR_KEYWORDS = {
-  'hauptmenü': MAIN_MENU(), 'hauptmenue': MAIN_MENU(), 'haupt menü': MAIN_MENU(), 'menü': MAIN_MENU(),
+  'hauptmenü': MENU_MAIN(), 'hauptmenue': MENU_MAIN(), 'haupt menü': MENU_MAIN(), 'menü': MENU_MAIN(),
   'personen': '20', 'wg': '20',
-  'musik': '3*', 'radio': '3*',
+  'musik': '30', 'radio': '30', 'einstellungen': '90',
   'durchsage': '50', 'durchsagen': '50',
   'mailbox': '60', 'mailboxen': '60', 'anrufbeantworter': '60',
   'home assistant': '7', 'homeassistant': '7', 'home assistent': '7', 'smart home': '7',
-  'konferenz': '9', 'konferenzraum': '9', 'telefonkonferenz': '9',
+  'konferenz': CONFERENCE_ROOM(), 'konferenzraum': CONFERENCE_ROOM(), 'telefonkonferenz': CONFERENCE_ROOM(),
   'hotline': '40', 'hotlines': '40', 'sprachassistent': '40', 'sprachassistenten': '40',
   'todo': '80', 'to do': '80', 'todo liste': '80', 'to do liste': '80', 'todoliste': '80',
   'aufgaben': '80', 'aufgabenliste': '80', 'bugliste': '80', 'wunschliste': '80'
@@ -627,7 +630,7 @@ async function handleOperator(call, device, ctx) {
       // den Anrufer selbst schon mal in den Konferenzraum stellen
       const konferenz = parseKonferenz(response);
       if (konferenz && konferenz.length) {
-        const room = String(fromConference || device.conference_room || '9');
+        const room = String(fromConference || device.conference_room || CONFERENCE_ROOM());
         inviteToConference(konferenz, { srf: ctx.srf, mediaServer: ctx.mediaServer, options: ctx, device, room,
           inviter: caller.name || caller.room || 'Jemand aus der WG' })
           .catch((err) => log('KONFERENZ Einladen fehlgeschlagen: ' + err.message));

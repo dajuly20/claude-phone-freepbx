@@ -100,10 +100,10 @@ async function inviteOne(target, { srf, mediaServer, options, device, room, invi
 
 /**
  * Invite all targets in parallel; resolves with { target: result } when all are done.
- * @param {object} ctx - { srf, mediaServer, options, device, room = '9', inviter }
+ * @param {object} ctx - { srf, mediaServer, options, device, room = '29', inviter }
  */
 async function inviteToConference(targets, ctx) {
-  const room = ctx.room || '9';
+  const room = ctx.room || process.env.CONFERENCE_ROOM || '29';   // Konferenzraum seit Hauptmenü neu: 29
   if (!ctx.srf || !ctx.mediaServer) throw new Error('srf/mediaServer fehlen – Einladen nicht möglich');
   log('KONFERENZ lade ein: ' + targets.join(', ') + ' → ' + room + (ctx.inviter ? ' (von ' + ctx.inviter + ')' : ''));
   const results = await Promise.all(targets.map((t) => inviteOne(t, { ...ctx, room })

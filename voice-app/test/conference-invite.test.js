@@ -39,7 +39,7 @@ test('inviteToConference: Taste 1 / „ja“ → REFER auf 9, „nein“ abgeleh
     { srf: {}, mediaServer: {}, options: {}, device: { extension: '700' }, inviter: 'Julian', deps });
   assert.deepStrictEqual(r, { 24: 'dabei', 23: 'dabei', 25: 'abgelehnt', 26: 'nicht erreicht' });
   const lars = script.sessions.find(s => s.target === '24');
-  assert.strictEqual(lars.referred, '9');
+  assert.strictEqual(lars.referred, '29');   // Konferenzraum seit Hauptmenü neu
   assert.match(lars.said[0], /Julian holt dich in den Konferenzraum/);
   assert.ok(script.sessions.every(s => s.closed));
   assert.deepStrictEqual(dialed.sort(), ['230', '240', '250', '260']);  // Direktnummern 2x0
