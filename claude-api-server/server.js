@@ -226,12 +226,20 @@ const SETTINGS_ARGS = fs.existsSync(AGENT_SETTINGS) ? ['--settings', AGENT_SETTI
 console.log('[STARTUP] Permissions:', SKIP_PERMISSIONS ? 'skip (deny rules only)' : 'allow list only',
   SETTINGS_ARGS.length ? '– settings ' + AGENT_SETTINGS : '– no settings file');
 
+// Optional MCP servers per agent (e.g. "wissen", Julian's knowledge base):
+// agents/<name>/.claude/mcp.json. --strict-mcp-config: only these, nothing from
+// ~/.claude.json. Which tools may run is still decided by settings.json.
+const AGENT_MCP = path.join(process.env.CLAUDE_WORKDIR || process.cwd(), '.claude', 'mcp.json');
+const MCP_ARGS = fs.existsSync(AGENT_MCP) ? ['--mcp-config', AGENT_MCP, '--strict-mcp-config'] : [];
+console.log('[STARTUP] MCP:', MCP_ARGS.length ? AGENT_MCP : 'none');
+
 function runClaudeOnce({ fullPrompt, callId, caller, timestamp }) {
   const startTime = Date.now();
 
   const args = [
     ...(SKIP_PERMISSIONS ? ['--dangerously-skip-permissions'] : []),
     ...SETTINGS_ARGS,
+    ...MCP_ARGS,
     '-p', fullPrompt,
     '--model', CLAUDE_MODEL
   ];

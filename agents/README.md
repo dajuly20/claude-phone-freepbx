@@ -8,6 +8,7 @@ Arbeitsverzeichnis nach `/agent` gemountet.
 |---|---|
 | `CLAUDE.md` | Persönlichkeit, Aufgaben, Regeln |
 | `.claude/settings.json` | Rechte (erlaubte/verbotene Tools), wie bei Claude Code üblich |
+| `.claude/mcp.json` | optional: MCP-Server des Agents (`--mcp-config … --strict-mcp-config`); welche Tools laufen dürfen, regelt weiter `settings.json` |
 | weitere Dateien | alles, was der Agent lesen soll (Doku, Skripte …) |
 
 Das Modell wird pro Service über `CLAUDE_MODEL` in der Compose-Datei gesetzt.
@@ -25,6 +26,6 @@ und bekommen ein einzelnes Werkzeug, das selbst noch einmal prüft (`bin/ha`).
 
 | Agent | Nebenstelle | Werkzeuge |
 |---|---|---|
-| `vermittlung` | 700 | keine (nur Text, Durchstellen per `🔀 TRANSFER`) |
+| `vermittlung` | 700 | nur MCP `wissen` lesend (`suchen`, `seite_lesen`, `liste_seiten`, `offene_punkte`); Durchstellen per `🔀 TRANSFER` |
 | `netzwerk` | 702 | noch nicht eingerichtet |
 | `homeassistant` | 703 | nur `bin/ha`, Grenzen in `permissions.json` |

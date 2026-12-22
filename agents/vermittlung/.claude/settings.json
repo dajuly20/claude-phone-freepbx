@@ -1,5 +1,11 @@
 {
   "permissions": {
+    "allow": [
+      "mcp__wissen__suchen",
+      "mcp__wissen__seite_lesen",
+      "mcp__wissen__liste_seiten",
+      "mcp__wissen__offene_punkte"
+    ],
     "deny": [
       "Bash",
       "Edit",
@@ -13,7 +19,10 @@
       "Grep",
       "Read(/proc/**)",
       "Read(/home/**)",
-      "Read(/opt/**)"
+      "Read(/opt/**)",
+      "mcp__wissen__vorschlag_einreichen",
+      "mcp__wissen__vorschlaege",
+      "mcp__wissen__vorschlag_abschliessen"
     ]
   }
 }

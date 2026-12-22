@@ -7,15 +7,17 @@
 #   ./deploy-voice-app.sh --max-wait 600  # höchstens 10 min warten, sonst abbrechen
 #   ./deploy-voice-app.sh --force         # ohne Prüfung (nur wenn die voice-app eh nicht antwortet)
 #   ./deploy-voice-app.sh --no-build      # nur neu starten (z. B. nach Änderung an docker-compose.yml)
+#   ./deploy-voice-app.sh agent-vermittlung   # zusätzlich Agent-Container neu bauen (gleiche Anruf-Prüfung)
 set -euo pipefail
 cd "$(dirname "$0")"
 
-MAX_WAIT=1800; FORCE=0; BUILD=--build
+MAX_WAIT=1800; FORCE=0; BUILD=--build; EXTRA=()
 while [ $# -gt 0 ]; do
   case "$1" in
     --max-wait) MAX_WAIT="$2"; shift 2 ;;
     --force) FORCE=1; shift ;;
     --no-build) BUILD=--force-recreate; shift ;;
+    agent-*) EXTRA+=("$1"); shift ;;
     *) echo "unbekannt: $1" >&2; exit 2 ;;
   esac
 done
@@ -41,5 +43,5 @@ if [ "$FORCE" = 0 ]; then
 fi
 
 git pull -q
-docker compose up -d $BUILD voice-app
-echo "✓ voice-app neu gestartet ($(git log --oneline -1))"
+docker compose up -d $BUILD voice-app "${EXTRA[@]}"
+echo "✓ voice-app ${EXTRA[*]} neu gestartet ($(git log --oneline -1))"
