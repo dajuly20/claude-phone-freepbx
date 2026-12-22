@@ -177,6 +177,12 @@ services:
       --secret ${DRACHTIO_SECRET:-cymru}
       --port 9022
       --loglevel info
+    # Log-Rotation (22.12.: json-Log war ohne Grenze auf 4,4 GB, Platte von docker.mrz.ip voll)
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "3"
 
   freeswitch:
     image: drachtio/drachtio-freeswitch-mrf:latest
