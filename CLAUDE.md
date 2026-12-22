@@ -16,7 +16,7 @@ nutzt `korb.sh`; als Rolle `WG_AGENT=claude-phone`). Gesamtbild: `ARCHITEKTUR.md
 Die Mappe liegt im Worktree `~/shared-wg-telefonie` (BashScripts-Branch `shared-wg-telefonie`), nicht in `~/BashScripts`.
 
 **Wissensdatenbank (alle Agents):** `~/BashScripts/knowledge/wg-telefonie/` – Einstieg `wg-telefonie.md`, für diesen
-Agent `claude-phone.md` (Betrieb, Deploy, Marken, Stolpersteine). Hosts/Dienste: `knowledge/homelab/`, Agents/Körbe:
+Agent `anlage/claude-phone.md` (Betrieb, Verschaltungs-Grafiken, Deploy, Marken, Stolpersteine). Hosts/Dienste: `knowledge/homelab/`, Agents/Körbe:
 `knowledge/agenten/`. Vor Arbeit lesen; Neues (Schnittstellen, Verhalten, Stolpersteine) am Ende der Sitzung dort
 nachtragen (Branch `master` von `~/BashScripts`, Präfix `knowledge:`), Testanrufe & Co. für Julian nach
 `knowledge/chores/offen.md`.
