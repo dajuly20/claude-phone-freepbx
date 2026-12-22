@@ -16,6 +16,7 @@ const TRANSFER_RE = /🔀\s*TRANSFER:\s*\*?\*?\s*([0-9*#+]+)/i;
 const HANGUP_RE = /📴\s*AUFLEGEN/i;
 const VORTRAG_RE = /📜\s*VORTRAG:\s*([a-z0-9_-]+)/i;
 const RECHNER_RE = /💻\s*RECHNER/i;
+const MENU_RE = /📋\s*MEN(Ü|UE)/i;   // Anrufer will ins Tastenmenü (Julian 22.12.)
 const RECHNER_TARGETS = ['701', '13', '013'];   // nie per REFER (Anlage lässt 701 nur für Julian zu)   // Fräulein gibt an Claude auf Julians Rechner weiter (0 und 1 zusammengelegt)
 
 // Raute/Stern in Gesprächen mit 700–703: # = Bug/Wunsch aufsprechen (Anlage), ✱ = zurück ins Hauptmenü
@@ -255,6 +256,44 @@ function withDurchwahl(response, line) {
   return (/[.!?]$/.test(satz) ? satz : satz + '.') + ' Die Durchwahl ist ' + spokenDigits(nummer) + '.';
 }
 
+// „Menü“ im Gespräch → kurz ansagen (macht der Agent), dann per REFER ins Tastenmenü (Julian 22.12.).
+// Ziele legt freepbx fest (schnittstellen.md); bis dahin .env MENU_TARGET_MAIN / MENU_TARGET_HA bzw. die alten Werte.
+const MENU_HINT = '[MENÜ] Fragt der Anrufer nach dem Menü der Telefonanlage („Menü“, „zurück zum Menü“, ' +
+  '„was kann ich wählen“), sag nur kurz „Ich geb dir das Menü.“ und schreib eine eigene Zeile 📋 MENÜ. ' +
+  'Lies das Menü nicht selbst vor. Andere Bedeutungen (Speisekarte, Menü in einem Programm) sind nicht gemeint.';
+
+/** Wohin „Menü“ führt – null: gar nicht (Gast-Empfang 704 nie ins interne Menü) */
+function menuTarget(device) {
+  if (!device || device.type === 'guest' || device.menu_target === false) return null;
+  if (device.menu_target) return String(device.menu_target);
+  const ext = String(device.extension || '');
+  if (ext === '703') return process.env.MENU_TARGET_HA || '7';
+  if (/^94\d$/.test(ext)) return '40';
+  return process.env.MENU_TARGET_MAIN || MAIN_MENU();
+}
+
+/** devicePrompt plus Menü-Hinweis (nur wo es ein Menü-Ziel gibt) */
+function withMenuHint(device, prompt) {
+  return menuTarget(device) ? [prompt, MENU_HINT].filter(Boolean).join('\n') : prompt;
+}
+
+/** true, wenn die Antwort „📋 MENÜ“ enthielt und der Anruf ins Menü ging (oder es versucht wurde) */
+async function menuTransfer(call, device, response) {
+  const target = MENU_RE.test(String(response || '')) && menuTarget(device);
+  if (!target) return false;
+  log('MENÜ ' + device.extension + ' -> ' + target);
+  call.handedOff = true;
+  try {
+    await call.transfer(target);
+    return true;
+  } catch (err) {
+    log('MENÜ transfer failed: ' + err.message);
+    call.handedOff = false;
+    await call.say('Das Menü klappt gerade nicht – wähl bitte selbst die ' + spokenDigits(target) + '.');
+    return false;
+  }
+}
+
 /** Hotline-Vortrag: true, wenn ein hinterlegter Text vorgetragen wurde (Gedicht vollständig, nicht vom Modell) */
 async function recite(call, device, response) {
   const m = String(response || '').match(VORTRAG_RE);
@@ -281,10 +320,11 @@ async function handleClaude(call, device) {
     greeting: sprachtext ? null : sprechpause ? (device.ready_greeting || READY_GREETING)
       : device.greeting || 'Hallo! Hier ist ' + device.name + '. Wie kann ich dir helfen?',
     firstTranscript: sprachtext,
-    devicePrompt: [device.prompt || '', callerLine].join('\n'),
+    devicePrompt: withMenuHint(device, [device.prompt || '', callerLine].join('\n')),
     timeout: device.timeout || 60,
     thinkingPhrases: device.thinking_phrases,
     onResponse: async function(response) {
+      if (await menuTransfer(call, device, response)) return 'stop';
       // Nur Ziele aus transfer_targets (Hotlines: zurück ins Menü 40)
       const m = response.match(TRANSFER_RE);
       if (m && (device.transfer_targets || []).map(String).includes(m[1])) {
@@ -520,7 +560,7 @@ async function handleOperator(call, device, ctx) {
       : device.greeting || operatorGreeting(caller, { short: recentCaller }),
     // Ungültige Wahl ohne gesprochenen Satz: gleich mit einer Vermutung antworten statt zu begrüßen
     firstTranscript: sprachtext || (ungueltig ? 'Ich hatte die ' + ungueltig + ' gewählt.' : ''),
-    devicePrompt: devicePrompt,
+    devicePrompt: withMenuHint(device, devicePrompt),
     timeout: device.timeout || 30,
     // Aus der Konferenz: keine Menü-Ansage und kein Ausbruch bei Stille (der Anrufer ist nur kurz draußen)
     firstSilenceMs: fromConference ? 0 : device.silence_hint_ms === undefined ? OPERATOR_SILENCE_MS : device.silence_hint_ms,
@@ -561,6 +601,9 @@ async function handleOperator(call, device, ctx) {
 
   async function handleResponse(response) {
     {
+      if (MENU_RE.test(response) && menuTarget(device)) {
+        return (await transferTo(menuTarget(device), 'Menü', false)) ? 'stop' : 'continue';
+      }
       // "💻 RECHNER": an Claude auf Julians Rechner weitergeben (nur Julian, nur wenn online)
       if (RECHNER_RE.test(response)) {
         rechner = caller.owner ? await findRechner(ctx) : null;
@@ -628,8 +671,9 @@ async function handOverToRechner(call, rechner, caller) {
   const prompt = [dev.prompt || '', RECHNER_HANDOVER_HINT, caller && caller.line].filter(Boolean).join('\n');
   await call.converse(rechner.apiUrl, {
     greeting: dev.handover_greeting || dev.greeting || RECHNER_HANDOVER_GREETING,
-    devicePrompt: prompt,
-    timeout: dev.timeout || 120
+    devicePrompt: withMenuHint(dev, prompt),
+    timeout: dev.timeout || 120,
+    onResponse: async (response) => ((await menuTransfer(call, dev, response)) ? 'stop' : 'continue')
   });
 }
 
@@ -730,8 +774,9 @@ async function handleHost(call, device) {
   enableKeyTransfers(call, starHashMap(device, call), 'HOST ' + device.extension);
   await call.converse(apiUrl, {
     greeting: device.greeting || 'Hier ist Claude auf ' + hostName + '. Was kann ich tun?',
-    devicePrompt: [device.prompt || '', identifyCaller(call.callerId, call.pbxCaller).line].join('\n'),
-    timeout: device.timeout || 120
+    devicePrompt: withMenuHint(device, [device.prompt || '', identifyCaller(call.callerId, call.pbxCaller).line].join('\n')),
+    timeout: device.timeout || 120,
+    onResponse: async (response) => ((await menuTransfer(call, device, response)) ? 'stop' : 'continue')
   });
 }
 
@@ -752,4 +797,4 @@ async function runExtension(call, device, ctx) {
 module.exports = {
   handOverToRechner, RECHNER_HANDOVER_HINT,
   konferenzNamen, runExtension, TRANSFER_RE, withDurchwahl, identifyCaller, addressBookPrompt, operatorGreeting, spokenDigits,
-  matchKeyword, operatorSilenceText, OPERATOR_KEYWORDS, starHashMap, calledRecently, recite };
+  matchKeyword, operatorSilenceText, menuTarget, menuTransfer, withMenuHint, MENU_RE, OPERATOR_KEYWORDS, starHashMap, calledRecently, recite };
