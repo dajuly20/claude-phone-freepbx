@@ -62,7 +62,11 @@ function createHttpServer(audioDir, port = 3000) {
   app.get('/api/active-calls', (req, res) => {
     const { ACTIVE_CALLS } = require('./call-session');
     let outbound = 0;
-    try { outbound = require('./outbound-session').getAllSessions().length; } catch (e) { /* kein Modul */ }
+    // Beendete/fehlgeschlagene Sitzungen nicht mitzählen (22.12.: ein FAILED-Testanruf blockierte den Deploy)
+    try {
+      outbound = require('./outbound-session').getAllSessions()
+        .filter(s => !['COMPLETED', 'FAILED'].includes(s.state)).length;
+    } catch (e) { /* kein Modul */ }
     const inbound = [...ACTIVE_CALLS].filter(c => c.active).map(c => ({
       uuid: c.callUuid, from: c.callerId, ext: c.device && c.device.extension }));
     res.json({ count: inbound.length + outbound, inbound, outbound });
