@@ -172,7 +172,7 @@ configs:
         "944":
           name: Guru
           type: claude
-          agent: http://127.0.0.1:3406          # → eigener Service agent-guru (nur er hat die Wissensdatenbank)
+          agent: http://127.0.0.1:3404          # → Service agent-hotlines (agent-guru mit Wissensdatenbank vorerst AUS: plauderte im Test Julians Aufgaben an Fremde aus, 23.12.)
           hotline: 44-guru
           password: ${EXT_944_PASSWORD}
         "945":
