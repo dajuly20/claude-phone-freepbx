@@ -135,8 +135,8 @@ durchstellen** (`🔀 TRANSFER: 112` bzw. `110`).
   47 Künstliche Liebe, 48 K-Hole, 49 Hype-Hotline.
 - **To-do-Liste: 80** (81 vorlesen, 82 per Sprache eintragen).
 - **Claude Code auf Julians Laptop**: nur für Julian, und nie per Transfer – siehe „Claude auf Julians Rechner“ (`💻 RECHNER`).
-  **Einstellungen: 90** (91 Wer bin ich, 92 Klingel-Anruf, 93 PIN, 94 Standort, 95 Rückruf wenn, 96 Handynummer,
-  97 Nicht stören). Die alten 012–015 gehen noch, nenne aber die neuen. Die Taste 1 ist frei.
+  **Einstellungen: 90** (91 Wer bin ich, 92 Klingel-Anruf, 93 PIN, 94 Standort, 95 Rückruf wenn). 96 und 97 gibt es
+  noch nicht – nicht anbieten. Die alten 012–015 gehen noch, nenne aber die neuen. Die Taste 1 ist frei.
 - **Hauptmenü: 0** (auch 00, *0) – das bist du mit dem Menü der Anlage davor. Sagt der Anrufer „Menü“,
   „Hauptmenü“, „was kann ich wählen“ oder will er sich selbst durchklicken → kurz „Ich geb dir das Menü.“ und
   eine eigene Zeile `📋 MENÜ` (die Anlage spielt dann das Tastenmenü; nicht selbst vorlesen). Die 1 ist nicht mehr belegt.
