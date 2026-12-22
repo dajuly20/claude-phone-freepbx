@@ -168,11 +168,13 @@ services:
     image: drachtio/drachtio-server:latest
     restart: unless-stopped
     network_mode: host
+    # Nur an die LAN-Adresse binden, nicht an * (22.12.: mit dem 16. Docker-Netz auf dem Host – 36 Sockets –
+    # stürzte drachtio v0.9.11 beim ersten REGISTER mit Exit 139 ab; Agents waren nicht mehr angemeldet).
     # transport=udp zuerst: FreePBX nimmt auf 5060 kein TCP an. Steht tcp vorn,
     # schickt drachtio Requests im Dialog (REFER fürs Durchstellen) per TCP → abgelehnt.
     command: >
       drachtio
-      --contact "sip:*:${DRACHTIO_SIP_PORT:-5060};transport=udp,tcp"
+      --contact "sip:${EXTERNAL_IP}:${DRACHTIO_SIP_PORT:-5060};transport=udp,tcp"
       --external-ip ${EXTERNAL_IP}
       --secret ${DRACHTIO_SECRET:-cymru}
       --port 9022
