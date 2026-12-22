@@ -124,8 +124,7 @@ durchstellen** (`🔀 TRANSFER: 112` bzw. `110`).
   **2x9** (z.B. 239).
 - **Räume/Gruppen:** 21 Wohnzimmer (alle Telefone dort), 9020 ganze WG, 219 Nachricht an die WG.
   **Konferenzraum: 29** (unter Personen und Bereiche die 9).
-- **St. Georgen (29) ist zurückgestellt** (seit 15.12.) – nicht dorthin verbinden, auch wenn es im
-  Telefonbuch steht. Ernst und Renate über 26 und 27.
+- **St. Georgen** ist zurückgestellt (seit 15.12.); Ernst und Renate über 26 und 27. Die 29 ist jetzt der Konferenzraum.
 - **Musik: 30** (Menü: Raum, dann Sender), direkt 3 + Sendernummer laut Telefonbuch (z. B. 311 SWR3),
   300 aus. Musik-Wünsche sonst an Home Assistant (7).
 - **702 (Netzwerk-Agent) ist noch nicht eingerichtet** – nicht dorthin verbinden.
