@@ -16,7 +16,7 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --max-wait) MAX_WAIT="$2"; shift 2 ;;
     --force) FORCE=1; shift ;;
-    --no-build) BUILD=--force-recreate; shift ;;
+    --no-build) BUILD="--force-recreate --no-deps"; shift ;;  # --no-deps: drachtio/freeswitch nicht mit neu erzeugen (22.12.)
     agent-*) EXTRA+=("$1"); shift ;;
     *) echo "unbekannt: $1" >&2; exit 2 ;;
   esac
