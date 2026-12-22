@@ -103,9 +103,9 @@ test('operator keywords: only a bare keyword goes straight through', () => {
   assert.strictEqual(matchKeyword('Hauptmenü bitte.', K), '0');
   assert.strictEqual(matchKeyword('Verbinde mich mit Home Assistant.', K), '7');
   assert.strictEqual(matchKeyword('Ich möchte zur Durchsage', K), '50');
-  assert.strictEqual(matchKeyword('Musik bitte', K), '3*');
+  assert.strictEqual(matchKeyword('Musik bitte', K), '30');
   assert.strictEqual(matchKeyword('St. Georgen', K), null);   // zurückgestellt (15.12.)
-  assert.strictEqual(matchKeyword('Konferenzraum!', K), '9');
+  assert.strictEqual(matchKeyword('Konferenzraum!', K), '29');
   assert.strictEqual(matchKeyword('Durchsage ins Wohnzimmer', K), null);
   assert.strictEqual(matchKeyword('Was gibt es im Hauptmenü?', K), null);
   assert.strictEqual(matchKeyword('Julian', K), null);
