@@ -65,6 +65,24 @@ const AFTER_HANGUP_QUESTION = '[AUFGELEGT] Der Anrufer hat aufgelegt, bevor er d
   '"gespraech":true,"kontext":"<was er wollte, was fehlt>"}. Sonst schreib nur VOICE_RESPONSE: ok.';
 const HAS_CALLBACK_RE = /⏰\s*RÜCKRUF:/;
 
+// Aufgelegt, während die Antwort noch aussteht (Denkphase/Wartemusik): die voice-app ruft selbst mit der Antwort
+// zurück (Julian 22.12.) – nur 700, 701, 703, nur an interne Nebenstellen, nie Gäste (704) / Anrufe von außen.
+const AUTO_CALLBACK_EXTS = ['700', '701', '703'];
+const AFTER_HANGUP_ANSWER = '[AUFGELEGT] Der Anrufer hat aufgelegt, während du nachgedacht hast. Führe seinen Auftrag ' +
+  'vollständig aus und antworte wie sonst – die Anlage ruft ihn gleich zurück und liest ihm deine Antwort vor. ' +
+  'Kein TRANSFER, keine KONFERENZ, kein eigener RÜCKRUF für diese Antwort.';
+const HANGUP_HINT_TEXT = 'Du kannst auch auflegen, dann ruf ich dich zurück.';
+
+/** Darf die voice-app nach dem Auflegen selbst zurückrufen? */
+function autoCallbackAllowed(device, pbxCaller, callerId) {
+  if (!device || device.type === 'guest' || device.auto_callback === false || device.after_hangup === false) return false;
+  if (!AUTO_CALLBACK_EXTS.includes(String(device.extension)) && device.auto_callback !== true) return false;
+  const p = pbxCaller || {};
+  if (p.extern) return false;                                  // von außen (auch mit PIN): nicht automatisch
+  const ext = String(p.ext || callerId || '');
+  return /^\d{3,4}$/.test(ext);                               // nur interne Nebenstellen (keine stg…, keine Amtsnummern)
+}
+
 // Barge-in: spricht der Anrufer in eine Ansage hinein, verstummt der Agent und hört zu
 const BARGE_IN = !/^(0|false|no|aus)$/i.test(process.env.BARGE_IN || '');
 const BARGE_IN_SPEECH_MS = Number(process.env.BARGE_IN_SPEECH_MS) || 700;   // so viel Sprache, bevor abgebrochen wird
@@ -480,6 +498,11 @@ class CallSession {
       }
     }
     let music = false;
+    // Claudia (701): beim ersten Warten im Gespräch einmal sagen, dass man auflegen kann (Julian 22.12.)
+    if (!answered && this.active && this.autoCallback && String((this.device || {}).extension) === '701' && !this._hangupHintSaid) {
+      this._hangupHintSaid = true;
+      await this.say((this.device && this.device.hangup_hint) || HANGUP_HINT_TEXT, { bargeIn: false });
+    }
     if (!answered && this.active) { this.startHoldMusic(); music = true; }
     // Bleibt die Antwort aus: alle WAIT_NOTICE_MS kurz etwas sagen statt nur Musik
     let notices = 0;
@@ -489,7 +512,11 @@ class CallSession {
       const texts = (this.device && this.device.wait_texts) || WAIT_NOTICE_TEXTS;
       await this.stopHoldMusic();
       log('WAIT: Antwort fehlt seit ' + Math.round((++notices) * WAIT_NOTICE_MS / 1000) + ' s – Zwischenansage');
-      await this.say(texts[(notices - 1) % texts.length], { bargeIn: false });
+      // Mit Rückruf: erste Zwischenansage sagt, dass man auflegen kann (statt „Bleib bitte dran“)
+      const notice = notices === 1 && this.autoCallback
+        ? 'Dauert noch einen Moment. ' + ((this.device && this.device.hangup_hint) || HANGUP_HINT_TEXT)
+        : texts[(notices - 1) % texts.length];
+      await this.say(notice, { bargeIn: false });
       if (!answered && this.active) this.startHoldMusic(); else music = false;
     }
     try {
@@ -521,6 +548,7 @@ class CallSession {
     const finishOnHangup = afterHangup !== undefined ? afterHangup
       : callbacks && !(this.device && this.device.after_hangup === false);
     this.endReason = '';
+    this.autoCallback = finishOnHangup && autoCallbackAllowed(this.device, this.pbxCaller, this.callerId);
     if (greeting) await this.say(greeting, { minSpeechMs: this.greetingBargeInMs() });
     const hints = firstTranscript ? [] : [
       ...(firstSilenceMs > 0 && onFirstSilence ? [{ ms: firstSilenceMs, run: onFirstSilence }] : []),
@@ -608,7 +636,14 @@ class CallSession {
 
       const extra = extraPrompt ? await extraPrompt(transcript) : '';
       const prompt = [devicePrompt || '', extra, callbacks ? CALLBACK_HINT : ''].filter(Boolean).join('\n');
-      const response = await this.askClaude(apiUrl, transcript, { devicePrompt: prompt, timeout, thinkingPhrases });
+      let response;
+      try {
+        response = await this.askClaude(apiUrl, transcript, { devicePrompt: prompt, timeout, thinkingPhrases });
+      } catch (err) {
+        // Aufgelegt und die Anfrage scheitert (Timeout/Fehler): trotzdem kurz zurückrufen und das sagen
+        if (!this.active && this.autoCallback) await this.callBackWithAnswer(null, apiUrl, transcript, { error: err });
+        throw err;
+      }
       if (this.handedOff) break;
       if (!this.active) {
         // Aufgelegt, während der Agent noch nachdachte: Werkzeuge sind gelaufen, Rückruf(e) trotzdem anlegen
@@ -634,6 +669,45 @@ class CallSession {
   }
 
   /**
+   * Aufgelegt, während die Antwort ausstand: Anfrage zu Ende laufen lassen, dann EIN Rückruf mit der Antwort
+   * (hat das Modell selbst ⏰ RÜCKRUF gesetzt, nur dieser). Fehler/Zeitüberschreitung → kurzer Rückruf mit Hinweis.
+   */
+  async callBackWithAnswer(ask, apiUrl, transcript, { devicePrompt, extraPrompt, response, error } = {}) {
+    const ext = String((this.device && this.device.extension) || '');
+    const to = String((this.pbxCaller && this.pbxCaller.ext) || this.callerId);
+    let r = response;
+    let line;
+    try {
+      if (error) throw error;
+      if (r == null) {
+        log('AFTER-HANGUP führe aus (Rückruf mit Antwort): "' + transcript + '"');
+        this.usedApis.add(apiUrl);
+        const extra = extraPrompt ? await extraPrompt(transcript) : '';
+        r = await ask(transcript, [devicePrompt || '', extra, CALLBACK_HINT, AFTER_HANGUP_ANSWER].filter(Boolean).join('\n'));
+      }
+      if (HAS_CALLBACK_RE.test(r)) {
+        const cb = scheduleCallbacks(r, { callerId: to, device: ext });
+        log('AFTER-HANGUP Modell hat selbst Rückruf gesetzt (' + cb.ok + ') – kein zweiter');
+        return r;
+      }
+      line = extractVoiceLine(r) || 'Ich habe es erledigt.';
+    } catch (err) {
+      log('AFTER-HANGUP Anfrage fehlgeschlagen: ' + err.message);
+      line = /timeout|zeit/i.test(err.message) ? 'Deine Anfrage hat leider zu lange gedauert und wurde abgebrochen.'
+        : 'Deine Anfrage hat leider nicht geklappt.';
+    }
+    const message = ('Du hattest aufgelegt. ' + line).slice(0, 480);
+    try {
+      const w = require('./callback-watch').add({ to, message, device: ext, minutes: 0, conversation: true, retries: 1,
+        context: ('Rückruf nach Auflegen. Er hatte gesagt: "' + transcript + '". Deine Antwort war: "' + line + '"').slice(0, 1000) });
+      log('AFTER-HANGUP Rückruf mit Antwort ' + w.id + ' an ' + to);
+    } catch (err) {
+      log('AFTER-HANGUP Rückruf abgelehnt: ' + err.message);
+    }
+    return r;
+  }
+
+  /**
    * The caller hung up right after speaking: still carry out his request (no audio),
    * and if a question is left, call him back (⏰ RÜCKRUF with gespraech:true).
    * @param {string} [opts.response] - Claude already answered (caller hung up while it was thinking)
@@ -644,6 +718,7 @@ class CallSession {
       devicePrompt: prompt, apiUrl, timeout });
     try {
       let r = response;
+      if (this.autoCallback) return await this.callBackWithAnswer(ask, apiUrl, transcript, { devicePrompt, extraPrompt, response });
       if (r == null) {
         log('AFTER-HANGUP führe aus: "' + transcript + '"');
         this.usedApis.add(apiUrl);
@@ -711,4 +786,4 @@ class CallSession {
   }
 }
 
-module.exports = { CallSession, ACTIVE_CALLS, isBareNull, resumeOffset, waitForReferOutcome, scheduleCallbacks, CALLBACK_HINT, AFTER_HANGUP_HINT, extractVoiceLine, isGoodbye, parseYesNo, sleep };
+module.exports = { CallSession, ACTIVE_CALLS, isBareNull, autoCallbackAllowed, HANGUP_HINT_TEXT, resumeOffset, waitForReferOutcome, scheduleCallbacks, CALLBACK_HINT, AFTER_HANGUP_HINT, extractVoiceLine, isGoodbye, parseYesNo, sleep };

@@ -36,9 +36,9 @@ test('aufgelegt nach dem Satz: Auftrag wird trotzdem an Claude gegeben (mit [AUF
   assert.strictEqual(added[0].context, 'Heizung stellen');
 });
 
-test('aufgelegt während Claude nachdenkt: Rückfrage ohne Rückruf → Nachfrage legt Rückruf an', async () => {
+test('aufgelegt während Claude nachdenkt (ohne Auto-Rückruf): Rückfrage ohne Rückruf → Nachfrage legt Rückruf an', async () => {
   added.length = 0;
-  const { call, queries } = mkCall({ query: async () =>
+  const { call, queries } = mkCall({ device: { extension: '703', auto_callback: false }, query: async () =>
     '⏰ RÜCKRUF: {"an":"","in_minuten":1,"ansage":"Auf wie viel Grad?","gespraech":true}' });
   call.listen = async () => 'Stell die Heizung';
   call.askClaude = async () => { call.active = false; return '🗣️ VOICE_RESPONSE: Auf wie viel Grad?'; };
@@ -48,14 +48,23 @@ test('aufgelegt während Claude nachdenkt: Rückfrage ohne Rückruf → Nachfrag
   assert.strictEqual(added.length, 1);
 });
 
-test('aufgelegt, Auftrag ohne Rückfrage erledigt → kein Rückruf; Hotlines (after_hangup:false) gar nichts', async () => {
+test('aufgelegt während der Wartemusik (703, seit 22.12.): Rückruf mit der Antwort, ohne neue Anfrage; Hotlines gar nichts', async () => {
   added.length = 0;
   let { call, queries } = mkCall({ query: async () => 'x' });
   call.listen = async () => 'Mach das Licht aus';
   call.askClaude = async () => { call.active = false; return '🗣️ VOICE_RESPONSE: Licht ist aus.'; };
   await call.converse('http://agent', { maxTurns: 3 });
   assert.strictEqual(queries.length, 0);
-  assert.strictEqual(added.length, 0);
+  assert.strictEqual(added.length, 1);
+  assert.match(added[0].message, /Du hattest aufgelegt\. Licht ist aus\./);
+  assert.strictEqual(added[0].retries, 1);
+
+  added.length = 0;
+  ({ call, queries } = mkCall({ device: { extension: '703', auto_callback: false }, query: async () => 'x' }));
+  call.listen = async () => 'Mach das Licht aus';
+  call.askClaude = async () => { call.active = false; return '🗣️ VOICE_RESPONSE: Licht ist aus.'; };
+  await call.converse('http://agent', { maxTurns: 3 });
+  assert.strictEqual(added.length, 0);                    // ohne Auto-Rückruf wie früher: kein Rückruf
 
   ({ call, queries } = mkCall({ device: { extension: '946', after_hangup: false }, query: async () => 'x' }));
   call.listen = async () => { call.active = false; return 'Noch ein Gedicht'; };

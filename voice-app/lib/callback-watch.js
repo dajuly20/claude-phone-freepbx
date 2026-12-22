@@ -26,7 +26,9 @@ const POLL_MS = Number(process.env.CALLBACK_POLL_MS) || 15000;
 const MAX_WATCHES = 20;
 const watches = new Map();
 let timer = null;
-let deps = { haGet: null, placeCall: null };
+let deps = { haGet: null, placeCall: null, callStatus: null };
+const RETRY_MINUTES = Number(process.env.CALLBACK_RETRY_MINUTES) || 2;
+const RETRY_WATCH_MS = Number(process.env.CALLBACK_RETRY_WATCH_MS) || 150000;
 
 function log(msg) {
   console.log('[' + new Date().toISOString() + '] CALLBACK ' + msg);
@@ -46,9 +48,36 @@ async function defaultHaGet(entity, attribute) {
 /** Announce call through our own outbound API */
 async function defaultPlaceCall(w) {
   const port = Number(process.env.HTTP_PORT) || 3000;
-  await axios.post('http://127.0.0.1:' + port + '/api/outbound-call',
+  const res = await axios.post('http://127.0.0.1:' + port + '/api/outbound-call',
     { to: w.to, message: w.message, mode: w.conversation ? 'conversation' : 'announce', device: w.device || undefined,
       context: w.context || undefined }, { timeout: 10000 });
+  return res.data && res.data.callId;
+}
+
+/** Status of an outbound call (state, answeredAt) – null when unknown/expired */
+async function defaultCallStatus(callId) {
+  const port = Number(process.env.HTTP_PORT) || 3000;
+  try {
+    const res = await axios.get('http://127.0.0.1:' + port + '/api/call/' + callId, { timeout: 5000 });
+    return res.data && res.data.data;
+  } catch (e) { return null; }
+}
+
+/** Nicht abgenommen / besetzt? Dann nach RETRY_MINUTES noch einmal (w.retries > 0), sonst Schluss */
+async function retryIfUnanswered(w, callId, pollMs = 3000) {
+  const end = Date.now() + RETRY_WATCH_MS;
+  while (Date.now() < end) {
+    await new Promise(r => setTimeout(r, pollMs));
+    const s = await deps.callStatus(callId);
+    if (!s) return;                                         // abgelaufen: nichts Sicheres bekannt
+    if (s.answeredAt || ['PLAYING', 'CONVERSING'].includes(s.state)) return;   // angenommen
+    if (s.state === 'FAILED' || s.state === 'COMPLETED') {
+      log(w.id + ' nicht angenommen (' + s.state + ') – noch ein Versuch in ' + RETRY_MINUTES + ' min');
+      add({ to: w.to, message: w.message, device: w.device, minutes: RETRY_MINUTES, conversation: w.conversation,
+        context: w.context, retries: w.retries - 1 });
+      return;
+    }
+  }
 }
 
 /** "19:30" (Europe/Berlin, today or tomorrow) or an ISO timestamp → ms */
@@ -79,9 +108,12 @@ async function fire(w, why) {
   watches.delete(w.id);
   log(w.id + ' ' + why + ' → Anruf an ' + w.to);
   try {
-    await deps.placeCall(w);
+    const callId = await deps.placeCall(w);
+    if (w.retries > 0 && callId) retryIfUnanswered(w, callId).catch(() => {});
   } catch (err) {
     log(w.id + ' Anruf fehlgeschlagen: ' + err.message);
+    if (w.retries > 0) add({ to: w.to, message: w.message, device: w.device, minutes: RETRY_MINUTES,
+      conversation: w.conversation, context: w.context, retries: w.retries - 1 });
   }
 }
 
@@ -123,13 +155,14 @@ async function pollAll() {
 
 const MAX_TIMER_MS = 7 * 86400000;
 
-function add({ entity, values, to, message, attribute, device, hours, minutes, at, conversation, context }) {
+function add({ entity, values, to, message, attribute, device, hours, minutes, at, conversation, context, retries }) {
   to = String(to || '').replace(/[\s/-]/g, '');
   if (!/^(\+[1-9]\d{1,14}|\d{1,15})$/.test(to)) throw new Error('to fehlt/ungültig');
   if (!message || String(message).length > 500) throw new Error('message fehlt/zu lang');
   if (watches.size >= MAX_WATCHES) throw new Error('zu viele Rückrufe aktiv');
   const base = { id: crypto.randomBytes(4).toString('hex'), to, message: String(message), device: device || '',
     conversation: !!conversation, context: context ? String(context).slice(0, 1000) : '',
+    retries: Math.max(0, Math.min(Number(retries) || 0, 3)),
     created: new Date().toISOString() };
   let w;
   if (minutes !== undefined && minutes !== null && minutes !== '' || at) {
@@ -175,7 +208,8 @@ router.delete('/callback-watch/:id', (req, res) => {
 });
 
 function setup(opts = {}) {
-  deps = { haGet: opts.haGet || defaultHaGet, placeCall: opts.placeCall || defaultPlaceCall };
+  deps = { haGet: opts.haGet || defaultHaGet, placeCall: opts.placeCall || defaultPlaceCall,
+    callStatus: opts.callStatus || defaultCallStatus };
 }
 setup();
 
@@ -185,4 +219,4 @@ function _reset() {
   timer = null;
 }
 
-module.exports = { router, setup, add, pollAll, checkOne, parseAt, _reset, watches };
+module.exports = { router, setup, add, pollAll, checkOne, parseAt, _reset, watches, retryIfUnanswered };
