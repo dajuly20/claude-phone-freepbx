@@ -62,3 +62,10 @@ test('Hauptmenü neu: Tasten beim Fräulein (PLAN-hauptmenue-neu.md)', () => {
   assert.match(operatorSilenceText({}), /Einstellungen die 9/);
   assert.doesNotMatch(operatorSilenceText({}), /Konferenzraum die 9/);
 });
+
+test('701 nur für Julian, solange RECHNER_NUR_JULIAN nicht aus ist (23.12.)', () => {
+  const { rechnerErlaubt } = require('../lib/extension-handlers');
+  assert.strictEqual(rechnerErlaubt({ callerId: '502', pbxCaller: { ext: '502', person: 'julian' } }), true);
+  assert.strictEqual(rechnerErlaubt({ callerId: '500', pbxCaller: { ext: '500', person: 'wohnzimmer' } }), false);
+  assert.strictEqual(rechnerErlaubt({ callerId: '613', pbxCaller: { ext: '613', person: 'lars' } }), false);
+});

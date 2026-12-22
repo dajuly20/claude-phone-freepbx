@@ -738,9 +738,24 @@ async function waitForHost(call, host) {
 }
 
 /** type: host – check, optionally wake, then talk to the host's Claude */
+// Claude auf Julians Rechner hat volle Rechte auf dem Laptop. Solange Julian nicht anders entscheidet, nur für ihn –
+// unabhängig davon, was die Anlage durchlässt (23.12.: Anlage öffnet 701 für alle WG-Telefone).
+const RECHNER_NUR_JULIAN = !/^(0|false|no|nein|aus)$/i.test(process.env.RECHNER_NUR_JULIAN || '');
+
+/** Darf dieser Anrufer an Claude auf dem Rechner (701)? */
+function rechnerErlaubt(call) {
+  if (!RECHNER_NUR_JULIAN) return true;
+  return !!identifyCaller(call.callerId, call.pbxCaller).owner;
+}
+
 async function handleHost(call, device) {
   const host = device.hostConfig;
   const hostName = host.name || host.id;
+  if (!rechnerErlaubt(call)) {
+    log('HOST ' + host.id + ' abgelehnt: Anrufer ist nicht Julian (' + call.callerId + ')');
+    await call.say('Das ist Julians Rechner. Nur für Julian.');
+    return;
+  }
 
   let { state, apiUrl } = await hostControl.checkHost(host);
   log('HOST ' + host.id + ' initial state: ' + state + (apiUrl ? ' (' + apiUrl + ')' : ''));
@@ -815,4 +830,4 @@ async function runExtension(call, device, ctx) {
 module.exports = {
   handOverToRechner, RECHNER_HANDOVER_HINT,
   konferenzNamen, runExtension, TRANSFER_RE, withDurchwahl, identifyCaller, addressBookPrompt, operatorGreeting, spokenDigits,
-  matchKeyword, operatorSilenceText, menuTarget, menuTransfer, withMenuHint, inCallKeys, MENU_RE, OPERATOR_KEYWORDS, starHashMap, calledRecently, recite };
+  rechnerErlaubt, matchKeyword, operatorSilenceText, menuTarget, menuTransfer, withMenuHint, inCallKeys, MENU_RE, OPERATOR_KEYWORDS, starHashMap, calledRecently, recite };
