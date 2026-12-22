@@ -29,6 +29,14 @@ const NOISE_WINDOW = 250;
 const NOISE_MIN_SAMPLES = 25;
 const NOISE_PERCENTILE = 0.15;
 const SPEECH_RESET_CHUNKS = 3;   // ca. 60 ms Sprache am Stück
+// Ab wann ein 20-ms-Stück als Sprache zählt (Julian 23.12.: Hintergrundmusik wurde als Sprache erkannt).
+// Bis 23.12.: RMS ≥ max(650, 2,5 × Grundrauschen) ODER Spitze ≥ max(2200, 2 × Grundrauschen) – eine Musikspitze reichte.
+// Jetzt: RMS UND Spitze müssen über der Schwelle liegen, und eine Äußerung beginnt erst nach VAD_START_CHUNKS Stücken am Stück.
+const VAD_RMS_MIN = Number(process.env.VAD_RMS_MIN) || 1000;
+const VAD_PEAK_MIN = Number(process.env.VAD_PEAK_MIN) || 3000;
+const VAD_RMS_FACTOR = Number(process.env.VAD_RMS_FACTOR) || 3;
+const VAD_PEAK_FACTOR = Number(process.env.VAD_PEAK_FACTOR) || 2.5;
+const VAD_START_CHUNKS = Number(process.env.VAD_START_CHUNKS) || 3;   // ca. 60 ms
 const DEBUG = /^(1|true|yes)$/i.test(process.env.AUDIO_DEBUG || '');
 
 class AudioForkSession extends EventEmitter {
@@ -169,6 +177,14 @@ class AudioForkSession extends EventEmitter {
 
     const audio = Buffer.concat(this._utteranceChunks);
     this._resetUtterance();
+    // Kurz die gemessenen Pegel festhalten – damit lassen sich VAD_* an echten Anrufen nachstellen
+    const u = this._uttStats || { rms: [], peak: 0 };
+    this._uttStats = null;
+    const med = u.rms.length ? u.rms.slice().sort((a, b) => a - b)[Math.floor(u.rms.length / 2)] : 0;
+    const fl = this._noiseFloor();
+    console.log('[' + new Date().toISOString() + '] VAD Äußerung ' + this.callUuid + ': Sprache ' + Math.round(speechMs) +
+      ' ms, RMS Median ' + Math.round(med) + ', Spitze ' + u.peak + ', Grundrauschen RMS ' + Math.round(fl.rms) +
+      ' / Spitze ' + fl.max + ' (Schwellen RMS ' + VAD_RMS_MIN + ', Spitze ' + VAD_PEAK_MIN + ')');
 
     console.log('[AUDIO-DEBUG] Finalizing utterance: ' + audio.length + ' bytes, ' + Math.round(durationMs) + 'ms duration, ' + Math.round(speechMs) + 'ms speech, ratio=' + speechRatio.toFixed(2) + ', reason=' + reason);
 
@@ -215,12 +231,12 @@ class AudioForkSession extends EventEmitter {
     if (!stats) stats = this._trackNoise(buf);
 
     const floor = this._noiseFloor();
-    const rmsThreshold = Math.max(650, floor.rms * 2.5);
-    const maxThreshold = Math.max(2200, floor.max * 2);
+    const rmsThreshold = Math.max(VAD_RMS_MIN, floor.rms * VAD_RMS_FACTOR);
+    const maxThreshold = Math.max(VAD_PEAK_MIN, floor.max * VAD_PEAK_FACTOR);
 
     const looksSilent = stats.nearZeroRatio > 0.94 && stats.rms < rmsThreshold;
     if (looksSilent) return false;
-    return stats.maxAbs >= maxThreshold || stats.rms >= rmsThreshold;
+    return stats.maxAbs >= maxThreshold && stats.rms >= rmsThreshold;
   }
 
   _onMessage(data) {
@@ -276,11 +292,22 @@ class AudioForkSession extends EventEmitter {
 
     if (!this._inSpeech) {
       this._rememberPreRoll(data);
-      if (!isSpeech) return;
+      // Erst nach VAD_START_CHUNKS Sprach-Stücken in Folge beginnen (einzelne Musik-/Knack-Spitzen zählen nicht);
+      // der Anfang steckt im Pre-Roll und geht nicht verloren
+      this._startRun = isSpeech ? (this._startRun || 0) + 1 : 0;
+      if (this._startRun < VAD_START_CHUNKS) return;
+      this._startRun = 0;
       this._startUtteranceWithPreRoll();
+      this._speechBytes += data.length * VAD_START_CHUNKS;   // die Start-Stücke (im Pre-Roll) waren Sprache
+      this._uttStats = { rms: [chunkStats.rms], peak: chunkStats.maxAbs };
+      return;
     }
 
     this._appendUtterance(data, isSpeech);
+    if (isSpeech && this._uttStats) {
+      this._uttStats.rms.push(chunkStats.rms);
+      if (chunkStats.maxAbs > this._uttStats.peak) this._uttStats.peak = chunkStats.maxAbs;
+    }
 
     // Einzelne Knackser/Spitzen (ein 20-ms-Stück) setzen die Pause nicht zurück – erst
     // SPEECH_RESET_CHUNKS Stücke Sprache in Folge. Sonst endet die Eingabe auf rauschigen
