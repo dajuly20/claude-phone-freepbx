@@ -259,7 +259,7 @@ function withDurchwahl(response, line) {
 // „Menü“ im Gespräch → kurz ansagen (macht der Agent), dann per REFER ins Tastenmenü (Julian 22.12.).
 // Ziele legt freepbx fest (schnittstellen.md); bis dahin .env MENU_TARGET_MAIN / MENU_TARGET_HA bzw. die alten Werte.
 const MENU_HINT = '[MENÜ] Fragt der Anrufer nach dem Menü der Telefonanlage („Menü“, „zurück zum Menü“, ' +
-  '„was kann ich wählen“), sag nur kurz „Ich geb dir das Menü.“ und schreib eine eigene Zeile 📋 MENÜ. ' +
+  '„was kann ich wählen“, oder nur „Null“), sag nur kurz „Ich geb dir das Menü.“ und schreib eine eigene Zeile 📋 MENÜ. ' +
   'Lies das Menü nicht selbst vor. Andere Bedeutungen (Speisekarte, Menü in einem Programm) sind nicht gemeint.';
 
 /** Wohin „Menü“ führt – null: gar nicht (Gast-Empfang 704 nie ins interne Menü) */
@@ -270,6 +270,15 @@ function menuTarget(device) {
   if (ext === '703') return process.env.MENU_TARGET_HA || '7';
   if (/^94\d$/.test(ext)) return '40';
   return process.env.MENU_TARGET_MAIN || MAIN_MENU();
+}
+
+/** Tasten im Gespräch: ✱/# wie bisher, dazu 0 → Menü (Plan 22.12.; nicht beim Rückweg aus der Konferenz, nie 704) */
+function inCallKeys(device, call) {
+  const keys = starHashMap(device, call);
+  const t = menuTarget(device);
+  const pbx = (call && call.pbxCaller) || {};
+  if (t && !/^[0-9*#]+$/.test(pbx.konferenz || '')) keys['0'] = t;
+  return keys;
 }
 
 /** devicePrompt plus Menü-Hinweis (nur wo es ein Menü-Ziel gibt) */
@@ -314,13 +323,14 @@ async function handleClaude(call, device) {
   const callerLine = identifyCaller(call.callerId, call.pbxCaller).line;
   const sprechpause = call.pbxCaller && call.pbxCaller.sprechpause;
   const sprachtext = call.pbxCaller && call.pbxCaller.sprachtext;
-  enableKeyTransfers(call, starHashMap(device, call), 'CLAUDE ' + device.extension);
+  enableKeyTransfers(call, inCallKeys(device, call), 'CLAUDE ' + device.extension);
   await call.converse(device.agent, {
     // Schon gesprochen (nach dem Piep der Anlage) → keine Begrüßung, direkt beantworten
     greeting: sprachtext ? null : sprechpause ? (device.ready_greeting || READY_GREETING)
       : device.greeting || 'Hallo! Hier ist ' + device.name + '. Wie kann ich dir helfen?',
     firstTranscript: sprachtext,
     devicePrompt: withMenuHint(device, [device.prompt || '', callerLine].join('\n')),
+    menuTarget: menuTarget(device),
     timeout: device.timeout || 60,
     thinkingPhrases: device.thinking_phrases,
     onResponse: async function(response) {
@@ -538,7 +548,7 @@ async function handleOperator(call, device, ctx) {
   }
 
   // Keys of the main menu work at any time during the call
-  const dtmfMap = { ...(device.dtmf_map || OPERATOR_DTMF_MAP), ...starHashMap(device, call) };
+  const dtmfMap = { ...(device.dtmf_map || OPERATOR_DTMF_MAP), ...inCallKeys(device, call) };
   call.enableDtmf(async function(digit) {
     const target = dtmfMap[digit];
     if (!target || transferring) return;
@@ -561,6 +571,7 @@ async function handleOperator(call, device, ctx) {
     // Ungültige Wahl ohne gesprochenen Satz: gleich mit einer Vermutung antworten statt zu begrüßen
     firstTranscript: sprachtext || (ungueltig ? 'Ich hatte die ' + ungueltig + ' gewählt.' : ''),
     devicePrompt: withMenuHint(device, devicePrompt),
+    menuTarget: fromConference ? null : menuTarget(device),
     timeout: device.timeout || 30,
     // Aus der Konferenz: keine Menü-Ansage und kein Ausbruch bei Stille (der Anrufer ist nur kurz draußen)
     firstSilenceMs: fromConference ? 0 : device.silence_hint_ms === undefined ? OPERATOR_SILENCE_MS : device.silence_hint_ms,
@@ -672,6 +683,7 @@ async function handOverToRechner(call, rechner, caller) {
   await call.converse(rechner.apiUrl, {
     greeting: dev.handover_greeting || dev.greeting || RECHNER_HANDOVER_GREETING,
     devicePrompt: withMenuHint(dev, prompt),
+    menuTarget: menuTarget(dev),
     timeout: dev.timeout || 120,
     onResponse: async (response) => ((await menuTransfer(call, dev, response)) ? 'stop' : 'continue')
   });
@@ -771,10 +783,11 @@ async function handleHost(call, device) {
     await call.say(hostName + ' ist jetzt bereit.');
   }
 
-  enableKeyTransfers(call, starHashMap(device, call), 'HOST ' + device.extension);
+  enableKeyTransfers(call, inCallKeys(device, call), 'HOST ' + device.extension);
   await call.converse(apiUrl, {
     greeting: device.greeting || 'Hier ist Claude auf ' + hostName + '. Was kann ich tun?',
     devicePrompt: withMenuHint(device, [device.prompt || '', identifyCaller(call.callerId, call.pbxCaller).line].join('\n')),
+    menuTarget: menuTarget(device),
     timeout: device.timeout || 120,
     onResponse: async (response) => ((await menuTransfer(call, device, response)) ? 'stop' : 'continue')
   });
@@ -797,4 +810,4 @@ async function runExtension(call, device, ctx) {
 module.exports = {
   handOverToRechner, RECHNER_HANDOVER_HINT,
   konferenzNamen, runExtension, TRANSFER_RE, withDurchwahl, identifyCaller, addressBookPrompt, operatorGreeting, spokenDigits,
-  matchKeyword, operatorSilenceText, menuTarget, menuTransfer, withMenuHint, MENU_RE, OPERATOR_KEYWORDS, starHashMap, calledRecently, recite };
+  matchKeyword, operatorSilenceText, menuTarget, menuTransfer, withMenuHint, inCallKeys, MENU_RE, OPERATOR_KEYWORDS, starHashMap, calledRecently, recite };

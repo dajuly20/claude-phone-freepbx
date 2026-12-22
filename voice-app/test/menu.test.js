@@ -33,3 +33,22 @@ test('menuTransfer: REFER bei 📋 MENÜ, nichts beim Gast', async () => {
   assert.strictEqual(await menuTransfer(call, { extension: '703' }, 'Die Speisekarte heute …'), false);
   assert.deepStrictEqual(refers, ['7']);
 });
+
+test('Taste 0 im Gespräch → Menü (Plan 22.12.)', () => {
+  const { inCallKeys } = require('../lib/extension-handlers');
+  process.env.MAIN_MENU_NUMBER = '0';
+  const call = (h) => ({ pbxCaller: h || {} });
+  assert.strictEqual(inCallKeys({ extension: '703' }, call())['0'], '7');
+  assert.strictEqual(inCallKeys({ extension: '701', type: 'host' }, call())['0'], '0');
+  assert.strictEqual(inCallKeys({ extension: '944' }, call())['0'], '40');
+  assert.strictEqual(inCallKeys({ extension: '704', type: 'guest' }, call())['0'], undefined);
+  assert.strictEqual(inCallKeys({ extension: '700' }, call({ konferenz: '9' }))['0'], undefined);  // Rückweg Konferenz
+  const k = inCallKeys({ extension: '703' }, call());
+  assert.strictEqual(k['*'], '7'); assert.ok(k['#']);                                          // ✱/# unverändert
+});
+
+test('„Null“ nur allein', () => {
+  const { isBareNull } = require('../lib/call-session');
+  for (const t of ['Null', 'Null.', 'Null bitte', 'die Null', '0']) assert.strictEqual(isBareNull(t), true, t);
+  for (const t of ['null Grad', 'null Bock', 'Licht auf null', 'in null Komma nix', 'Menü', '10']) assert.strictEqual(isBareNull(t), false, t);
+});

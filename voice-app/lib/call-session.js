@@ -216,6 +216,14 @@ function resumeOffset(intr) {
   return back > perMs * 500 ? back : 0;
 }
 
+const NULL_FILLERS = new Set('bitte die ich will möchte gerne gern ja also mal einfach äh ähm drücke wähle'.split(' '));
+/** true, wenn die Äußerung nur „Null“ ist (Füllwörter erlaubt) – „null Grad“, „null Bock“ usw. nicht */
+function isBareNull(transcript) {
+  const words = String(transcript || '').toLowerCase().replace(/[^a-zäöüß0-9 ]+/g, ' ').split(/\s+/)
+    .filter(w => w && !NULL_FILLERS.has(w));
+  return words.length === 1 && (words[0] === 'null' || words[0] === '0');
+}
+
 class CallSession {
   constructor({ endpoint, dialog, callUuid, callerId, pbxCaller, options, device }) {
     this.endpoint = endpoint;
@@ -321,6 +329,7 @@ class CallSession {
    */
   async say(text, { bargeIn = true, minSpeechMs, url: givenUrl, seekOffset = 0 } = {}) {
     if (!this.active) return;
+    this.lastSaid = text;
     if (this.bargedIn) { log('SAY skipped (Anrufer spricht): "' + text + '"'); return; }
     log((seekOffset ? 'SAY (weiter ab Abbruch): "' : 'SAY: "') + text + '"');
     const url = givenUrl || await this.speech(text);
@@ -507,7 +516,7 @@ class CallSession {
    */
   async converse(apiUrl, { greeting, devicePrompt, timeout, maxTurns = 20, onResponse,
     firstSilenceMs = 0, onFirstSilence, silenceHints = [], beforeAsk, extraPrompt, thinkingPhrases,
-    firstTranscript, maxSilentTurns = 3, callbacks = true, endText, beforeSay, afterHangup, voiceLine } = {}) {
+    firstTranscript, maxSilentTurns = 3, callbacks = true, endText, beforeSay, afterHangup, voiceLine, menuTarget } = {}) {
     // Aufgelegt nach dem Satz → Auftrag trotzdem ausführen (Standard: wo Rückrufe erlaubt sind)
     const finishOnHangup = afterHangup !== undefined ? afterHangup
       : callbacks && !(this.device && this.device.after_hangup === false);
@@ -582,6 +591,18 @@ class CallSession {
         return;
       }
 
+      // Alleinstehendes „Null“ → ins Menü der Anlage (Plan 22.12.); nicht direkt nach einer Rückfrage des Agenten
+      if (menuTarget && isBareNull(transcript) && !/\?\s*$/.test(this.lastSaid || '')) {
+        log('MENÜ „Null“ gesagt -> ' + menuTarget);
+        await this.say('Ich geb dir das Menü.');
+        this.handedOff = true;
+        try { await this.transfer(menuTarget); return; } catch (err) {
+          log('MENÜ transfer failed: ' + err.message);
+          this.handedOff = false;
+          await this.say('Das Menü klappt gerade nicht – wähl bitte selbst die ' + String(menuTarget).split('').join(' ') + '.');
+          continue;
+        }
+      }
       if (beforeAsk && (await beforeAsk(transcript)) === 'stop') return;
       if (this.handedOff) break;
 
@@ -690,4 +711,4 @@ class CallSession {
   }
 }
 
-module.exports = { CallSession, ACTIVE_CALLS, resumeOffset, waitForReferOutcome, scheduleCallbacks, CALLBACK_HINT, AFTER_HANGUP_HINT, extractVoiceLine, isGoodbye, parseYesNo, sleep };
+module.exports = { CallSession, ACTIVE_CALLS, isBareNull, resumeOffset, waitForReferOutcome, scheduleCallbacks, CALLBACK_HINT, AFTER_HANGUP_HINT, extractVoiceLine, isGoodbye, parseYesNo, sleep };
