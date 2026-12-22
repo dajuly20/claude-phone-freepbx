@@ -126,6 +126,9 @@ srf.on("connect", function(err, hostport) {
 
     // Register all devices from config
     registrar.registerAll(deviceRegistry.getRegistrationConfigs());
+  } else {
+    // drachtio war weg (Neustart/Absturz): die Anmeldungen an der Anlage neu aufbauen (22.12.)
+    registrar.reregisterAll(localAddress, 10);
   }
 
   checkReadyState();

@@ -8,6 +8,8 @@ class MultiRegistrar {
     this.srf = srf;
     this.baseConfig = baseConfig;
     this.registrations = new Map();
+    this.timers = new Map();      // je Nebenstelle höchstens ein Refresh-/Retry-Timer
+    this.devices = null;
   }
 
   /**
@@ -15,6 +17,7 @@ class MultiRegistrar {
    * @param {Object} devices - Object keyed by extension with device configs
    */
   registerAll(devices) {
+    this.devices = devices;
     const extensions = Object.keys(devices);
     console.log('[MULTI-REGISTRAR] Starting registration for ' + extensions.length + ' devices');
     
@@ -70,6 +73,11 @@ class MultiRegistrar {
         password: config.password
       }
     }, function(err, req) {
+      // Antwortet niemand (z. B. drachtio stürzt ab, 22.12.), nach 32 s neu versuchen statt still aufzugeben
+      self.setTimer(config.extension, 32, function() {
+        console.error('[MULTI-REGISTRAR] ' + device.name + ' keine Antwort – neuer Versuch');
+        self.sendRegister(device, config);
+      });
       if (err) {
         console.error('[MULTI-REGISTRAR] ' + device.name + ' request error: ' + err.message);
         self.scheduleRetry(device, config, 60);
@@ -108,23 +116,48 @@ class MultiRegistrar {
     });
   }
 
+  setTimer(extension, seconds, fn) {
+    clearTimeout(this.timers.get(extension));
+    const t = setTimeout(fn, seconds * 1000);
+    if (t.unref) t.unref();
+    this.timers.set(extension, t);
+  }
+
   scheduleRefresh(device, config, seconds) {
     const self = this;
-    setTimeout(function() {
+    this.setTimer(config.extension, seconds, function() {
       console.log('[MULTI-REGISTRAR] Refreshing ' + device.name);
       self.sendRegister(device, config);
-    }, seconds * 1000);
+    });
+  }
+
+  /**
+   * Nach einem Neuverbinden mit drachtio (z. B. nach dessen Neustart) alle Nebenstellen neu anmelden.
+   * Verzögert, damit ein drachtio, der gleich wieder abstürzt, nicht im Sekundentakt Anmeldungen bekommt.
+   */
+  reregisterAll(localAddress, delaySeconds) {
+    if (!this.devices) return;
+    const self = this;
+    if (localAddress) this.baseConfig.local_address = localAddress;
+    for (const t of this.timers.values()) clearTimeout(t);
+    this.timers.clear();
+    console.log('[MULTI-REGISTRAR] drachtio neu verbunden – melde alle in ' + delaySeconds + ' s neu an');
+    const t = setTimeout(function() { self.registerAll(self.devices); }, delaySeconds * 1000);
+    if (t.unref) t.unref();
+    this.timers.set('*', t);
   }
 
   scheduleRetry(device, config, seconds) {
     const self = this;
     console.log('[MULTI-REGISTRAR] ' + device.name + ' retry in ' + seconds + 's');
-    setTimeout(function() {
+    this.setTimer(config.extension, seconds, function() {
       self.sendRegister(device, config);
-    }, seconds * 1000);
+    });
   }
 
   stop() {
+    for (const t of this.timers.values()) clearTimeout(t);
+    this.timers.clear();
     this.registrations.clear();
     console.log('[MULTI-REGISTRAR] Stopped all registrations');
   }
