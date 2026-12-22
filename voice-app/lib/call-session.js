@@ -17,21 +17,9 @@ const DEFAULT_VOICE_ID = 'JAgnJveGGUh4qy4kh6dF';
 
 // Claude Code-style thinking phrases
 const THINKING_PHRASES = [
-  "Grübeln...",
-  "Nachdenken...",
-  "Überlegen...",
-  "Sinnieren...",
-  "Am Abwägen...",
-  "Orakel befragen...",
-  "Wissen beschwören...",
-  "Neuronale Pfade aktivieren...",
-  "Zugriff auf den Mainframe...",
-  "Die Leere befragen...",
-  "Lass mich kurz überlegen...",
-  "Verarbeite...",
-  "Hmm, interessante Frage...",
-  "Einen Moment...",
-  "Ich durchsuche mein Gehirn...",
+  // Nur Notnagel für Nebenstellen ohne eigene Liste – jede Figur hat eigene Sprüche (stimmen/text-varianten.md, 23.12.)
+  "Einen Moment bitte.",
+  "Ich schaue kurz nach.",
 ];
 
 const TRANSFER_NOTIFY_MS = 8000;
@@ -155,9 +143,14 @@ function log(msg) {
   console.log('[' + new Date().toISOString() + '] ' + msg);
 }
 
-function getRandomThinkingPhrase(phrases) {
-  const list = phrases && phrases.length ? phrases : THINKING_PHRASES;
-  return list[Math.floor(Math.random() * list.length)];
+/** Zufällig aus der Liste, aber nie derselbe wie zuletzt (Julian 23.12.) */
+function pickNoRepeat(list, last) {
+  const pool = list.length > 1 ? list.filter(x => x !== last) : list;
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+function getRandomThinkingPhrase(phrases, last) {
+  return pickNoRepeat(phrases && phrases.length ? phrases : THINKING_PHRASES, last);
 }
 
 function isGoodbye(transcript) {
@@ -492,7 +485,8 @@ class CallSession {
 
     if (this.active) {
       try {
-        const thinkingUrl = await this.speech(getRandomThinkingPhrase(thinkingPhrases));
+        this._lastThinking = getRandomThinkingPhrase(thinkingPhrases, this._lastThinking);
+        const thinkingUrl = await this.speech(this._lastThinking);
         if (answered) throw new Error('Antwort schon da – Denk-Satz entfällt');
         const timedOut = await Promise.race([this.play(thinkingUrl).then(() => false), sleep(THINKING_MAX_MS).then(() => true)]);
         if (timedOut) await this.breakPlayback();   // überlanger Clip: abbrechen, sonst stünde die Musik dahinter an
@@ -517,9 +511,11 @@ class CallSession {
       ++notices;
       log('WAIT: Antwort fehlt noch – Zwischenansage ' + notices);
       // Mit Rückruf: erste Zwischenansage sagt, dass man auflegen kann (statt „Bleib bitte dran“)
+      // Je Figur eigene Zwischenansagen (wait_texts), zufällig, nie dieselbe zweimal hintereinander
+      this._lastWait = pickNoRepeat(texts, this._lastWait);
       const notice = notices === 1 && this.autoCallback
-        ? 'Dauert noch einen Moment. ' + ((this.device && this.device.hangup_hint) || HANGUP_HINT_TEXT)
-        : texts[(notices - 1) % texts.length];
+        ? this._lastWait + ' ' + ((this.device && this.device.hangup_hint) || HANGUP_HINT_TEXT)
+        : this._lastWait;
       await this.say(notice, { bargeIn: false });
       if (!answered && this.active) this.startHoldMusic(); else music = false;
     }
@@ -790,4 +786,4 @@ class CallSession {
   }
 }
 
-module.exports = { CallSession, ACTIVE_CALLS, isBareNull, waitNoticeDelay, autoCallbackAllowed, HANGUP_HINT_TEXT, resumeOffset, waitForReferOutcome, scheduleCallbacks, CALLBACK_HINT, AFTER_HANGUP_HINT, extractVoiceLine, isGoodbye, parseYesNo, sleep };
+module.exports = { CallSession, ACTIVE_CALLS, isBareNull, pickNoRepeat, getRandomThinkingPhrase, THINKING_PHRASES, waitNoticeDelay, autoCallbackAllowed, HANGUP_HINT_TEXT, resumeOffset, waitForReferOutcome, scheduleCallbacks, CALLBACK_HINT, AFTER_HANGUP_HINT, extractVoiceLine, isGoodbye, parseYesNo, sleep };

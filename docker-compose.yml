@@ -53,6 +53,19 @@ configs:
       #        placeholder → spricht "message" und legt auf
       extensions:
         "700":
+          # Denk-Sprüche und Zwischenansagen der Figur (stimmen/text-varianten.md, 23.12.)
+          thinking_phrases:
+            - "Einen Moment, ich stöpsle."
+            - "Moment … der Klappenschrank klemmt mal wieder."
+            - "Einen Augenblick bitte."
+            - "Ich suche den richtigen Stecker."
+            - "Herrje, welches Kabel war das noch."
+            - "Moment, ich hab den falschen Stöpsel in der Hand."
+            - "Ich mach ja schon."
+            - "Neunzehnhundertachtundsechzig ging das schneller."
+          wait_texts:
+            - "Ja, ich bin noch da. Wo soll ich denn auch hin?"
+            - "Es dauert. Beschwerden bitte schriftlich ans Postamt."
           name: Vermittlung
           type: operator
           agent: http://127.0.0.1:3401          # → Service agent-vermittlung
@@ -61,6 +74,17 @@ configs:
           voice: DUAKkudcC2PI6KEqJ60K           # „Lord der Unterwelt“ (ElevenLabs Haunting-Hector)
 
         "701":
+          # Denk-Sprüche und Zwischenansagen der Figur (stimmen/text-varianten.md, 23.12.)
+          thinking_phrases:
+            - "Wart ma, ick kiek ma."
+            - "Na, ditt ham wa gleich."
+            - "Immer mit de Ruhe, ick bin keene Maschine. Na ja."
+            - "Ick wühl ma in deinem Rechner."
+            - "Wer hat ditt denn hier programmiert? Ach so, icke."
+            - "Hetz ma nich."
+          wait_texts:
+            - "Ick bin noch dran, wa. Ditt zieht sich."
+            - "Is wat Größeret. Hol dir 'n Kaffee."
           name: Julians Rechner
           type: host
           host: julian-pc
@@ -97,8 +121,26 @@ configs:
             - Information zu Ihrer Anfrage – einen Augenblick.
             - Verzögerung im Betriebsablauf. Einen Moment bitte.
             - Die Weiche wird gestellt.
+            - "Verbindung zum Mainframe wird hergestellt. Bitte zurücktreten."
+            - "Ihr Anschluss wartet."
+            - "Signal steht auf Rot. Gleich geht es weiter."
+            - "Wir warten noch auf einen verspäteten Sensor."
+            - "Ich frage im Stellwerk nach."
+            - "Bitte beachten Sie die geänderte Wagenreihung im Heizungskeller."
+          wait_texts:
+            - "Ihre Antwort verspätet sich um wenige Minuten. Grund dafür ist eine Antwort aus vorheriger Fahrt."
+            - "Wir stehen noch kurz auf freier Strecke. Bitte nicht aussteigen."
 
         "704":
+          # Denk-Sprüche und Zwischenansagen der Figur (stimmen/text-varianten.md, 23.12.)
+          thinking_phrases:
+            - "Einen Moment bitte."
+            - "Ich schaue nach."
+            - "Einen kleinen Augenblick, ich verbinde gleich."
+            - "Ich sehe kurz nach, wer da ist."
+          wait_texts:
+            - "Einen Moment noch, ich bin gleich wieder bei dir."
+            - "Danke für deine Geduld, es dauert noch kurz."
           name: Gast-Empfang
           type: guest                           # Anrufer von außen ohne PIN – eigener Agent, keine Werkzeuge
           agent: http://127.0.0.1:3405          # → Service agent-gast

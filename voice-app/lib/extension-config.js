@@ -65,7 +65,8 @@ function loadHotline(dir) {
     after_hangup: false,                  // aufgelegt = Gespräch vorbei (kein Rückruf)
     vortraege: keys.length ? vortraege : undefined,
     vortrag_schluss: a.vortrag_schluss,
-    thinking_phrases: Array.isArray(a.denksprueche) && a.denksprueche.length ? a.denksprueche : undefined   // eigene Denk-Sprüche (Messias 22.12.)
+    thinking_phrases: Array.isArray(a.denksprueche) && a.denksprueche.length ? a.denksprueche : undefined,  // eigene Denk-Sprüche (Messias 22.12.)
+    wait_texts: Array.isArray(a.zwischenansagen) && a.zwischenansagen.length ? a.zwischenansagen : undefined   // eigene Zwischenansagen (23.12.)
   };
 }
 

@@ -24,3 +24,28 @@ test('conversation-loop nimmt je Agent eigene Sprüche, sonst die Standardliste'
   assert.strictEqual(getRandomThinkingPhrase(['Ich kehre in mich.']), 'Ich kehre in mich.');
   assert.ok(getRandomThinkingPhrase().length > 0);
 });
+
+test('Jede Figur hat eigene Denk-Sprüche und Zwischenansagen (23.12.)', () => {
+  const yaml = require('js-yaml');
+  const compose = yaml.load(fs.readFileSync(path.join(__dirname, '../../docker-compose.yml'), 'utf8'));
+  const book = yaml.load(compose.configs.telefonbuch.content).extensions;
+  for (const ext of ['700', '701', '703', '704']) {
+    assert.ok((book[ext].thinking_phrases || []).length >= 2, ext + ' Denk-Sprüche');
+    assert.ok((book[ext].wait_texts || []).length >= 2, ext + ' Zwischenansagen');
+  }
+  process.env.HOTLINES_DIR = path.join(__dirname, '../../agents/hotlines');
+  const { loadHotline } = require('../lib/extension-config');
+  for (const d of fs.readdirSync(process.env.HOTLINES_DIR).filter(d => /^\d\d-/.test(d))) {
+    const h = loadHotline(d);
+    assert.ok((h.thinking_phrases || []).length >= 2, d + ' Denk-Sprüche');
+    assert.ok((h.wait_texts || []).length >= 2, d + ' Zwischenansagen');
+  }
+});
+
+test('Allgemeine Liste ohne Mainframe & Co., nie zweimal derselbe Spruch', () => {
+  const { THINKING_PHRASES, getRandomThinkingPhrase, pickNoRepeat } = require('../lib/call-session');
+  assert.ok(!THINKING_PHRASES.some(p => /Mainframe|Neuronale|Orakel/.test(p)));
+  let last = null;
+  for (let i = 0; i < 200; i++) { const p = getRandomThinkingPhrase(['a', 'b', 'c'], last); assert.notStrictEqual(p, last); last = p; }
+  assert.strictEqual(pickNoRepeat(['nur'], 'nur'), 'nur');
+});

@@ -23,26 +23,17 @@ const HOLD_MUSIC_URL = process.env.HOLD_MUSIC_URL || 'http://127.0.0.1:3000/stat
 
 // Claude Code-style thinking phrases
 const THINKING_PHRASES = [
-  "Grübeln...",
-  "Nachdenken...",
-  "Überlegen...",
-  "Sinnieren...",
-  "Am Abwägen...",
-  "Orakel befragen...",
-  "Wissen beschwören...",
-  "Neuronale Pfade aktivieren...",
-  "Zugriff auf den Mainframe...",
-  "Die Leere befragen...",
-  "Let me think about that...",
-  "Processing...",
-  "Hmm, interesting question...",
-  "One moment...",
-  "Searching my brain...",
+  // Nur Notnagel für Nebenstellen ohne eigene Liste – jede Figur hat eigene Sprüche (stimmen/text-varianten.md, 23.12.)
+  "Einen Moment bitte.",
+  "Ich schaue kurz nach.",
 ];
 
+let lastThinking = null;
 function getRandomThinkingPhrase(phrases) {
   const list = phrases && phrases.length ? phrases : THINKING_PHRASES;   // je Agent eigene (thinking_phrases)
-  return list[Math.floor(Math.random() * list.length)];
+  const pool = list.length > 1 ? list.filter(x => x !== lastThinking) : list;   // nie zweimal derselbe
+  lastThinking = pool[Math.floor(Math.random() * pool.length)];
+  return lastThinking;
 }
 
 function isGoodbye(transcript) {

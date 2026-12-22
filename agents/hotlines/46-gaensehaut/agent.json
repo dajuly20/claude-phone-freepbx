@@ -14,5 +14,15 @@
       "datei": "vortrag-dunkel-wars.txt"
     }
   },
-  "vortrag_schluss": "Hihi. Psst. Soll ich dir noch eins flüstern?"
+  "vortrag_schluss": "Hihi. Psst. Soll ich dir noch eins flüstern?",
+  "denksprueche": [
+    "Schhh … ich suche das richtige Wort.",
+    "Hör mal … ganz still.",
+    "Gleich … ich blättere leise um.",
+    "Atme noch einmal … ich bin gleich da."
+  ],
+  "zwischenansagen": [
+    "Ich bin noch da … ganz nah.",
+    "Gleich … die nächste Zeile kommt."
+  ]
 }
