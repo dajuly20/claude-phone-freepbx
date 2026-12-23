@@ -3,7 +3,7 @@
  * Generates speech audio files and returns URLs for FreeSWITCH playback.
  *
  * ElevenLabs first; if that fails (quota used up, key invalid, outage) the
- * same text goes to Home Assistant TTS (default tts.home_assistant_cloud).
+ * same text goes to Home Assistant TTS (default tts.google_translate_en_com, Deutsch – HA-Cloud seit 23.12. weg).
  * After a quota/auth error ElevenLabs is skipped for TTS_ELEVENLABS_PAUSE_MIN
  * minutes (default 30) so calls don't wait for a request that will fail.
  *   TTS_FALLBACK=homeassistant|none   HA_TTS_ENGINE, HA_TTS_LANGUAGE, HA_TTS_VOICE
@@ -129,8 +129,8 @@ function cacheGet(name) {
 }
 
 function haVoiceKey() {
-  return (process.env.HA_TTS_ENGINE || 'tts.home_assistant_cloud') + '/' +
-    (process.env.HA_TTS_LANGUAGE || 'de-DE') + '/' + (process.env.HA_TTS_VOICE || '');
+  return (process.env.HA_TTS_ENGINE || 'tts.google_translate_en_com') + '/' +
+    (process.env.HA_TTS_LANGUAGE || 'de') + '/' + (process.env.HA_TTS_VOICE || '');
 }
 
 /** Home Assistant TTS: POST /api/tts_get_url, then fetch the MP3 */
@@ -143,9 +143,9 @@ async function generateSpeechHA(text, cacheFile = cacheName('ha', haVoiceKey(), 
   const headers = { Authorization: 'Bearer ' + HA_TOKEN };
   const startTime = Date.now();
   const body = {
-    engine_id: process.env.HA_TTS_ENGINE || 'tts.home_assistant_cloud',
+    engine_id: process.env.HA_TTS_ENGINE || 'tts.google_translate_en_com',
     message: text,
-    language: process.env.HA_TTS_LANGUAGE || 'de-DE'
+    language: process.env.HA_TTS_LANGUAGE || 'de'
   };
   if (process.env.HA_TTS_VOICE) body.options = { voice: process.env.HA_TTS_VOICE };
   const res = await axios.post(base + '/api/tts_get_url', body, { headers, timeout: 15000 });

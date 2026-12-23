@@ -5,7 +5,7 @@
  * STT_PROVIDER=openai (default)  OpenAI Whisper, needs OPENAI_API_KEY
  * STT_PROVIDER=homeassistant     Home Assistant's STT API (e.g. Home Assistant
  *                                Cloud), needs HA_URL + HA_TOKEN; provider entity
- *                                via HA_STT_PROVIDER (default stt.home_assistant_cloud)
+ *                                via HA_STT_PROVIDERS / HA_STT_PROVIDER (default stt.elevenlabs_sprache_zu_text)
  */
 
 const axios = require("axios");
@@ -65,6 +65,10 @@ async function transcribe(audioBuffer, options = {}) {
   if (process.env.STT_PROVIDER === "homeassistant") {
     return transcribeHomeAssistant(audioBuffer, options);
   }
+  return transcribeOpenAI(audioBuffer, options);
+}
+
+async function transcribeOpenAI(audioBuffer, options = {}) {
 
   const {
     format = "pcm",
@@ -114,10 +118,45 @@ async function transcribe(audioBuffer, options = {}) {
 /**
  * Transcribe via Home Assistant's STT API (POST /api/stt/<provider>)
  */
+// Ausweichkette (23.12.: HA-Cloud-Abo ausgelaufen, stt.home_assistant_cloud lieferte nur noch result=error).
+// HA_STT_PROVIDERS="a,b" (sonst HA_STT_PROVIDER); „openai“ als Eintrag = OpenAI Whisper. Ein ausgefallener
+// Anbieter wird STT_SKIP_MIN Minuten übersprungen; sind alle aus, werden trotzdem alle versucht.
+const STT_SKIP_MS = (Number(process.env.STT_SKIP_MIN) || 10) * 60000;
+const sttDownUntil = new Map();
+
+function sttProviders() {
+  return String(process.env.HA_STT_PROVIDERS || process.env.HA_STT_PROVIDER || "stt.elevenlabs_sprache_zu_text")
+    .split(",").map(s => s.trim()).filter(Boolean);
+}
+
 async function transcribeHomeAssistant(audioBuffer, options = {}) {
+  const all = sttProviders();
+  const now = Date.now();
+  const up = all.filter(p => !(sttDownUntil.get(p) > now));
+  let lastErr;
+  for (const provider of (up.length ? up : all)) {
+    try {
+      const text = provider === "openai"
+        ? await transcribeOpenAI(audioBuffer, options)
+        : await transcribeHaProvider(provider, audioBuffer, options);
+      if (sttDownUntil.has(provider)) {
+        sttDownUntil.delete(provider);
+        console.log("[" + new Date().toISOString() + "] STT " + provider + " geht wieder");
+      }
+      return text;                        // leerer Text ist kein Fehler (Stille)
+    } catch (err) {
+      lastErr = err;
+      sttDownUntil.set(provider, Date.now() + STT_SKIP_MS);
+      console.error("[" + new Date().toISOString() + "] STT AUSFALL " + provider + ": " + err.message +
+        " – " + STT_SKIP_MS / 60000 + " min übersprungen" + (all.length > 1 ? ", nächster Anbieter" : ""));
+    }
+  }
+  throw lastErr;
+}
+
+async function transcribeHaProvider(provider, audioBuffer, options = {}) {
   const { format = "pcm", sampleRate = 8000, language = "de" } = options;
   const { HA_URL, HA_TOKEN } = process.env;
-  const provider = process.env.HA_STT_PROVIDER || "stt.home_assistant_cloud";
   if (!HA_URL || !HA_TOKEN) {
     throw new Error("HA_URL/HA_TOKEN not configured");
   }
@@ -165,6 +204,9 @@ function isAvailable() {
 
 module.exports = {
   transcribe,
+  transcribeHomeAssistant,
+  sttProviders,
+  _sttDownUntil: sttDownUntil,
   pcmToWav,
   isAvailable
 };

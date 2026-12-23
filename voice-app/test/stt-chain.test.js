@@ -1,0 +1,32 @@
+'use strict';
+// 23.12.: Spracherkennung mit Ausweichkette – ausgefallener Anbieter 10 min übersprungen, leerer Text ist kein Fehler.
+const test = require('node:test');
+const assert = require('node:assert');
+const axios = require('axios');
+
+test('erster Anbieter fällt aus → zweiter, danach wird der erste übersprungen', async () => {
+  process.env.STT_PROVIDER = 'homeassistant';
+  process.env.HA_URL = 'http://ha'; process.env.HA_TOKEN = 't';
+  process.env.HA_STT_PROVIDERS = 'stt.a,stt.b';
+  const calls = [];
+  const orig = axios.post;
+  axios.post = async (url) => {
+    calls.push(url.split('/').pop());
+    if (url.endsWith('stt.a')) return { data: { text: null, result: 'error' } };
+    return { data: { text: '', result: 'success' } };          // Stille
+  };
+  try {
+    const stt = require('../lib/whisper-client');
+    assert.strictEqual(await stt.transcribe(Buffer.alloc(640), { sampleRate: 16000 }), '');
+    assert.deepStrictEqual(calls, ['stt.a', 'stt.b']);
+    calls.length = 0;
+    await stt.transcribe(Buffer.alloc(640), { sampleRate: 16000 });
+    assert.deepStrictEqual(calls, ['stt.b'], 'ausgefallener Anbieter wird übersprungen');
+    stt._sttDownUntil.clear();
+  } finally { axios.post = orig; delete process.env.HA_STT_PROVIDERS; }
+});
+
+test('Standard ist ElevenLabs, nicht mehr die HA-Cloud', () => {
+  delete process.env.HA_STT_PROVIDERS; delete process.env.HA_STT_PROVIDER;
+  assert.deepStrictEqual(require('../lib/whisper-client').sttProviders(), ['stt.elevenlabs_sprache_zu_text']);
+});
