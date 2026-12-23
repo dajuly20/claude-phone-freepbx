@@ -30,13 +30,13 @@ function setVoiceGain(voiceId, db) {
 }
 function voiceKey(voiceId) {
   const g = VOICE_GAIN.get(voiceId);
-  return g ? voiceId + '@' + g + 'dB' : voiceId;
+  return g ? voiceId + '@' + g + 'dB-L2' : voiceId;   // L2: Begrenzer bei −2 dBFS
 }
 /** mp3 lauter/leiser machen, mit Begrenzer gegen Übersteuern; ohne ffmpeg unverändert */
 function applyGain(data, db) {
   if (!db) return data;
   const r = spawnSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-i', 'pipe:0',
-    '-af', 'volume=' + db + 'dB,alimiter=limit=0.89:level=false', '-f', 'mp3', '-b:a', '96k', 'pipe:1'],
+    '-af', 'volume=' + db + 'dB,alimiter=limit=0.79:level=false', '-f', 'mp3', '-b:a', '96k', 'pipe:1'],
   { input: Buffer.from(data), maxBuffer: 64 * 1024 * 1024 });
   if (r.status === 0 && r.stdout && r.stdout.length > 1000) return r.stdout;
   logger.warn('TTS gain failed, using original', { db, error: (r.error && r.error.message) || String(r.stderr || '').slice(0, 200) });
