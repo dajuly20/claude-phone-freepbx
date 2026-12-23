@@ -254,6 +254,7 @@ router.post('/outbound-call', async function(req, res) {
               ttsService: ttsService,
               wsPort: wsPort,
               deviceConfig: deviceConfig,
+              callee: to,                 // wer angerufen wird (Fräulein: Wissens-Dienst nach Person, 23.12.)
               initialContext: message,
               context: context,           // NEW: pass structured context
               skipGreeting: true,

@@ -3,8 +3,7 @@
     "allow": [
       "mcp__wissen__suchen",
       "mcp__wissen__seite_lesen",
-      "mcp__wissen__liste_seiten",
-      "mcp__wissen__offene_punkte"
+      "mcp__wissen__liste_seiten"
     ],
     "deny": [
       "Bash",
@@ -22,7 +21,8 @@
       "Read(/opt/**)",
       "mcp__wissen__vorschlag_einreichen",
       "mcp__wissen__vorschlaege",
-      "mcp__wissen__vorschlag_abschliessen"
+      "mcp__wissen__vorschlag_abschliessen",
+      "mcp__wissen__offene_punkte"
     ]
   }
 }

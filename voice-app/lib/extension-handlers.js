@@ -495,11 +495,23 @@ const REVEALED_PROMPT = '[ENTHÜLLT] Du bist eben vor dem Anrufer geplatzt und h
   'offen darüber grummeln (kurz).';
 
 /** type: operator – Claude decides whom to connect, we REFER */
+/**
+ * Welcher Fräulein-Dienst? Nur Julian (seine Telefone bzw. PIN, laut identifyCaller) bekommt den mit voller
+ * Wissensdatenbank; alle anderen den mit „wissen-telefon“ (nur WG-/Haus-Seiten). Umschaltung im Code, nicht per
+ * Prompt (23.12.: der Guru las „Lars“ trotz Prompt-Regel Julians Aufgaben vor).
+ */
+function operatorAgentUrl(device, caller) {
+  if (caller && caller.owner) return device.agent;
+  return device.agent_wg || device.agent;
+}
+
 async function handleOperator(call, device, ctx) {
+  const caller = identifyCaller(call.callerId, call.pbxCaller);
+  device = { ...device, agent: operatorAgentUrl(device, caller) };
+  log('OPERATOR Dienst ' + device.agent + (caller.owner ? ' (Julian, volle Wissensdatenbank)' : ' (wissen-telefon)'));
   if (!(await agentReady(call, device))) return;
 
   const pbx = await pbxDirectory.fetchDirectory();
-  const caller = identifyCaller(call.callerId, call.pbxCaller);
   const directory = pbxDirectory.buildText(
     pbx, ctx.deviceRegistry.getAll(), ctx.deviceRegistry.getDirectory(), device.extension);
 
@@ -830,4 +842,4 @@ async function runExtension(call, device, ctx) {
 module.exports = {
   handOverToRechner, RECHNER_HANDOVER_HINT,
   konferenzNamen, runExtension, TRANSFER_RE, withDurchwahl, identifyCaller, addressBookPrompt, operatorGreeting, spokenDigits,
-  rechnerErlaubt, matchKeyword, operatorSilenceText, menuTarget, menuTransfer, withMenuHint, inCallKeys, MENU_RE, OPERATOR_KEYWORDS, starHashMap, calledRecently, recite };
+  operatorAgentUrl, rechnerErlaubt, matchKeyword, operatorSilenceText, menuTarget, menuTransfer, withMenuHint, inCallKeys, MENU_RE, OPERATOR_KEYWORDS, starHashMap, calledRecently, recite };

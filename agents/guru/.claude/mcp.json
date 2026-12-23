@@ -2,7 +2,7 @@
   "mcpServers": {
     "wissen": {
       "type": "http",
-      "url": "http://10.73.0.190:8770/mcp"
+      "url": "http://10.73.0.190:8771/mcp"
     }
   }
 }
