@@ -1,0 +1,28 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__wissen__suchen",
+      "mcp__wissen__seite_lesen",
+      "mcp__wissen__liste_seiten"
+    ],
+    "deny": [
+      "Bash",
+      "Edit",
+      "Write",
+      "NotebookEdit",
+      "WebFetch",
+      "WebSearch",
+      "Task",
+      "Read",
+      "Glob",
+      "Grep",
+      "Read(/proc/**)",
+      "Read(/home/**)",
+      "Read(/opt/**)",
+      "mcp__wissen__vorschlag_einreichen",
+      "mcp__wissen__vorschlaege",
+      "mcp__wissen__vorschlag_abschliessen",
+      "mcp__wissen__offene_punkte"
+    ]
+  }
+}

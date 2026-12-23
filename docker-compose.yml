@@ -53,6 +53,7 @@ configs:
       #        placeholder → spricht "message" und legt auf
       extensions:
         "700":
+          agent_wg: http://127.0.0.1:3407       # Fräulein für alle außer Julian (wissen-telefon), Umschaltung im Code
           # Denk-Sprüche und Zwischenansagen der Figur (stimmen/text-varianten.md, 23.12.)
           thinking_phrases:
             - "Einen Moment, ich stöpsle."
@@ -172,7 +173,7 @@ configs:
         "944":
           name: Guru
           type: claude
-          agent: http://127.0.0.1:3404          # → Service agent-hotlines (agent-guru mit Wissensdatenbank vorerst AUS: plauderte im Test Julians Aufgaben an Fremde aus, 23.12.)
+          agent: http://127.0.0.1:3406          # → agent-guru, nur Zugang wissen-telefon (:8771, ohne Privates)
           hotline: 44-guru
           password: ${EXT_944_PASSWORD}
         "945":
@@ -308,6 +309,33 @@ services:
       - ./agents/vermittlung:/agent:ro
     ports:
       - "127.0.0.1:3401:3333"
+    healthcheck:                         # "unhealthy", wenn der Claude-Zugang nicht klappt
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3333/health"]
+      interval: 60s
+      timeout: 15s
+      start_period: 20s
+      retries: 2
+
+  agent-vermittlung-wg:                  # Fräulein (700) für alle außer Julian – Wissensdatenbank nur über wissen-telefon
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "3"
+    build:
+      context: .
+      dockerfile: claude-agent/Dockerfile
+    restart: unless-stopped
+    environment:
+      CLAUDE_CODE_OAUTH_TOKEN: ${CLAUDE_CODE_OAUTH_TOKEN:-}   # Abo  (claude setup-token)
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}               # oder API-Key (console.anthropic.com)
+      CLAUDE_MODEL: claude-haiku-5-5     # schnell genug fürs Durchstellen
+    # .claude/mcp.json: Wissensdatenbank „wissen“ auf docker.htz.ip (nur lesende Tools, siehe settings.json)
+    volumes:
+      - ./agents/vermittlung:/agent:ro
+      - ./agents/vermittlung-wg/.claude:/agent/.claude:ro   # eigener MCP-Zugang (wissen-telefon) und Rechte
+    ports:
+      - "127.0.0.1:3407:3333"
     healthcheck:                         # "unhealthy", wenn der Claude-Zugang nicht klappt
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3333/health"]
       interval: 60s

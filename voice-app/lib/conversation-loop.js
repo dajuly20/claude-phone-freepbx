@@ -150,6 +150,8 @@ async function runConversationLoop(endpoint, dialog, callUuid, options) {
   // claude-api-server for this extension (phone book: agent, or whichever
   // address of the host currently answers); undefined → CLAUDE_API_URL
   let apiUrl = deviceConfig?.agent || undefined;
+  // Fräulein: nur Julian bekommt den Dienst mit voller Wissensdatenbank, alle anderen Angerufenen agent_wg (23.12.)
+  if (deviceConfig?.agent_wg && !require('./contacts').isOwner(options.callee)) apiUrl = deviceConfig.agent_wg;
   if (!apiUrl && deviceConfig?.hostConfig) {
     apiUrl = (await hostControl.findClaudeApi(deviceConfig.hostConfig)) || undefined;
   }
