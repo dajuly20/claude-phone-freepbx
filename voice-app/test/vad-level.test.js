@@ -50,10 +50,10 @@ test('Musik im Raum (leise und mit Beat-Spitzen) startet keine Äußerung', asyn
   assert.strictEqual(got.length, 0);
 });
 
-test('Leise Sprache (RMS ~1300) wird erkannt', async () => {
+test('Normale Sprache am Hörer (RMS ~2200) wird erkannt', async () => {
   const chunks = [];
   for (let i = 0; i < 100; i++) chunks.push(zero());                 // 2 s Ruhe
-  for (let i = 0; i < 60; i++) chunks.push(speechChunk(1300));       // 1,2 s leise Sprache
+  for (let i = 0; i < 60; i++) chunks.push(speechChunk(2200));       // 1,2 s normale Sprache
   for (let i = 0; i < 60; i++) chunks.push(zero());                  // 1,2 s Stille
   const { starts, got } = await run(chunks);
   assert.strictEqual(starts, 1);
@@ -98,4 +98,19 @@ test('Gänsehaut: eigene Lautstärke, längere Gedichte, eigene Schwelle (agent.
   assert.ok(a.max_worte >= 120);
   assert.ok(a.vad_rms_min < 1000);
   assert.match(a.begruessung, /Stichwort/);
+});
+
+test('Beim Sprechen des Agenten (bargeMode) gilt eine höhere Schwelle', async () => {
+  const mk = (rms) => { const c = []; for (let i = 0; i < 100; i++) c.push(zero()); for (let i = 0; i < 60; i++) c.push(speechChunk(rms)); for (let i = 0; i < 60; i++) c.push(zero()); return c; };
+  const go = async (rms, barge) => {
+    const ws = new EventEmitter();
+    const s = new AudioForkSession({ ws, callUuid: 'b', endSilenceMs: 800 });
+    s._pcmEndian = 'LE'; s.bargeMode = barge;
+    let starts = 0; s.on('speechStart', () => starts++);
+    for (const c of mk(rms)) { ws.emit('message', c); await new Promise((r) => setTimeout(r, 0)); }
+    return starts;
+  };
+  assert.strictEqual(await go(2000, false), 1, 'beim Zuhören erkannt');
+  assert.strictEqual(await go(2000, true), 0, 'Echo/leises Reden unterbricht nicht');
+  assert.strictEqual(await go(3500, true), 1, 'lautes Dazwischensprechen unterbricht');
 });

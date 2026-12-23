@@ -28,5 +28,6 @@
   "max_worte": 150,
   "vad_rms_min": 650,
   "vad_peak_min": 1800,
-  "tts_gain_db": 8
+  "tts_gain_db": 8,
+  "barge_in": false
 }

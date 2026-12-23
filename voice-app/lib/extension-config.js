@@ -61,7 +61,8 @@ function loadHotline(dir) {
     voice: a.voice_id_vorschlag,
     prompt: [a.prompt_allgemein, a.prompt, vortragHint, hotlineMarkers(Number(a.max_worte) || 60)].filter(Boolean).join('\n\n'),
     max_voice_words: Number(a.max_worte) || undefined,   // längere Antworten (Gänsehaut-Gedichte, 23.12.)
-    vad_rms_min: a.vad_rms_min, vad_peak_min: a.vad_peak_min,   // eigene Sprach-Schwelle (geflüsterte Stichwörter)
+    vad_rms_min: a.vad_rms_min, vad_peak_min: a.vad_peak_min,
+    barge_in: a.barge_in === false ? false : undefined,   // false: nur per Taste unterbrechbar (Gänsehaut 23.12.)   // eigene Sprach-Schwelle (geflüsterte Stichwörter)
     transfer_targets: ['40'],
     star_hash: true, star_target: '40',   // ✱ zurück ins Hotline-Menü, # Bug/Wunsch
     after_hangup: false,                  // aufgelegt = Gespräch vorbei (kein Rückruf)

@@ -311,9 +311,9 @@ async function recite(call, device, response) {
   log('CLAUDE Vortrag ' + m[1] + ' (' + device.extension + ', ' + v.strophen.length + ' Strophen)');
   for (const strophe of v.strophen) {
     if (!call.active || call.handedOff) return true;
-    await call.say(strophe.split('\n').map(l => l.trim()).join(' … '));
+    await call.say(strophe.split('\n').map(l => l.trim()).join(' … '), { bargeIn: false });   // Vortrag: nur per Taste unterbrechbar
   }
-  if (call.active && !call.handedOff && device.vortrag_schluss) await call.say(device.vortrag_schluss);
+  if (call.active && !call.handedOff && device.vortrag_schluss) await call.say(device.vortrag_schluss, { bargeIn: false });
   return true;
 }
 

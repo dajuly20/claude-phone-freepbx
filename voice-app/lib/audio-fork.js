@@ -32,8 +32,13 @@ const SPEECH_RESET_CHUNKS = 3;   // ca. 60 ms Sprache am Stück
 // Ab wann ein 20-ms-Stück als Sprache zählt (Julian 23.12.: Hintergrundmusik wurde als Sprache erkannt).
 // Bis 23.12.: RMS ≥ max(650, 2,5 × Grundrauschen) ODER Spitze ≥ max(2200, 2 × Grundrauschen) – eine Musikspitze reichte.
 // Jetzt: RMS UND Spitze müssen über der Schwelle liegen, und eine Äußerung beginnt erst nach VAD_START_CHUNKS Stücken am Stück.
-const VAD_RMS_MIN = Number(process.env.VAD_RMS_MIN) || 1000;
-const VAD_PEAK_MIN = Number(process.env.VAD_PEAK_MIN) || 3000;
+// 23.12. abends angehoben (Julian: „er unterbricht ständig“): Zuhören 1500/4500 statt 1000/3000
+const VAD_RMS_MIN = Number(process.env.VAD_RMS_MIN) || 1500;
+const VAD_PEAK_MIN = Number(process.env.VAD_PEAK_MIN) || 4500;
+// Während der Agent spricht (Dazwischensprechen/Barge-in) gilt eine eigene, deutlich höhere Schwelle –
+// auch gegen das Echo der eigenen Ansage am Lautsprecher
+const BARGE_RMS_MIN = Number(process.env.BARGE_RMS_MIN) || 2500;
+const BARGE_PEAK_MIN = Number(process.env.BARGE_PEAK_MIN) || 7000;
 const VAD_RMS_FACTOR = Number(process.env.VAD_RMS_FACTOR) || 3;
 const VAD_PEAK_FACTOR = Number(process.env.VAD_PEAK_FACTOR) || 2.5;
 const VAD_START_CHUNKS = Number(process.env.VAD_START_CHUNKS) || 3;   // ca. 60 ms
@@ -184,7 +189,7 @@ class AudioForkSession extends EventEmitter {
     const fl = this._noiseFloor();
     console.log('[' + new Date().toISOString() + '] VAD Äußerung ' + this.callUuid + ': Sprache ' + Math.round(speechMs) +
       ' ms, RMS Median ' + Math.round(med) + ', Spitze ' + u.peak + ', Grundrauschen RMS ' + Math.round(fl.rms) +
-      ' / Spitze ' + fl.max + ' (Schwellen RMS ' + VAD_RMS_MIN + ', Spitze ' + VAD_PEAK_MIN + ')');
+      ' / Spitze ' + fl.max + ' (Schwellen RMS ' + VAD_RMS_MIN + ', Spitze ' + VAD_PEAK_MIN + ', beim Sprechen ' + BARGE_RMS_MIN + '/' + BARGE_PEAK_MIN + ')');
 
     console.log('[AUDIO-DEBUG] Finalizing utterance: ' + audio.length + ' bytes, ' + Math.round(durationMs) + 'ms duration, ' + Math.round(speechMs) + 'ms speech, ratio=' + speechRatio.toFixed(2) + ', reason=' + reason);
 
@@ -231,8 +236,10 @@ class AudioForkSession extends EventEmitter {
     if (!stats) stats = this._trackNoise(buf);
 
     const floor = this._noiseFloor();
-    const rmsThreshold = Math.max(this.vadRmsMin || VAD_RMS_MIN, floor.rms * VAD_RMS_FACTOR);
-    const maxThreshold = Math.max(this.vadPeakMin || VAD_PEAK_MIN, floor.max * VAD_PEAK_FACTOR);
+    const rmsMin = this.bargeMode ? BARGE_RMS_MIN : (this.vadRmsMin || VAD_RMS_MIN);
+    const peakMin = this.bargeMode ? BARGE_PEAK_MIN : (this.vadPeakMin || VAD_PEAK_MIN);
+    const rmsThreshold = Math.max(rmsMin, floor.rms * VAD_RMS_FACTOR);
+    const maxThreshold = Math.max(peakMin, floor.max * VAD_PEAK_FACTOR);
 
     const looksSilent = stats.nearZeroRatio > 0.94 && stats.rms < rmsThreshold;
     if (looksSilent) return false;

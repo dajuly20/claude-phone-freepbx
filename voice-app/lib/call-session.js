@@ -76,7 +76,12 @@ function autoCallbackAllowed(device, pbxCaller, callerId) {
 
 // Barge-in: spricht der Anrufer in eine Ansage hinein, verstummt der Agent und hört zu
 const BARGE_IN = !/^(0|false|no|aus)$/i.test(process.env.BARGE_IN || '');
-const BARGE_IN_SPEECH_MS = Number(process.env.BARGE_IN_SPEECH_MS) || 700;   // so viel Sprache, bevor abgebrochen wird
+const BARGE_IN_SPEECH_MS = Number(process.env.BARGE_IN_SPEECH_MS) || 1000;   // 23.12.: 700 → 1000
+// Je Unterbrechung eine Zeile (ohne Gesprächsinhalt) auf dem Volume – zum Einstellen nach Messwerten
+const BARGE_LOG = process.env.BARGE_LOG_FILE || '/app/data/barge-in.jsonl';
+function logBarge(rec) {
+  try { require('fs').appendFileSync(BARGE_LOG, JSON.stringify(rec) + '\n'); } catch (e) { /* Volume fehlt: nur Konsole */ }
+}   // so viel Sprache, bevor abgebrochen wird
 // Begrüßung: erst nach längerem Sprechen abbrechen (Knacken, Echo der eigenen Ansage)
 const BARGE_IN_REPEAT_MS = Number(process.env.BARGE_IN_REPEAT_MS) || 1500;   // Wiederholung nach Fehl-Abbruch
 const BARGE_IN_GREETING_MS = Number(process.env.BARGE_IN_GREETING_MS) || 1200;
@@ -360,6 +365,7 @@ class CallSession {
     }
     const audio = this.audio;
     audio.setCaptureEnabled(true);
+    audio.bargeMode = true;   // höhere Schwelle, solange der Agent spricht
     const need = minSpeechMs || (this.device && this.device.barge_in_ms) || BARGE_IN_SPEECH_MS;
     const graceUntil = Date.now() + BARGE_IN_GRACE_MS;
     let poll = null;
@@ -373,7 +379,11 @@ class CallSession {
           clearInterval(poll);
           this.bargedIn = true;
           this._interrupted = { text, url };   // falls doch nichts Verständliches kam: ab hier weitersprechen
-          log('BARGE-IN: Anrufer spricht – Ansage abgebrochen');
+          const u = audio._uttStats || { rms: [], peak: 0 };
+          const med = u.rms.length ? Math.round(u.rms.slice().sort((a, b) => a - b)[Math.floor(u.rms.length / 2)]) : 0;
+          this._bargeRec = { ts: new Date().toISOString(), ext: (this.device && this.device.extension) || '',
+            rms: med, spitze: u.peak, ms: Math.round(audio._chunkDurationMs(audio._speechBytes)) };
+          log('BARGE-IN: Anrufer spricht – Ansage abgebrochen (RMS ' + med + ', Spitze ' + u.peak + ')');
           this.breakPlayback();
         }
       }, 50);
@@ -389,6 +399,7 @@ class CallSession {
       }
     } finally {
       if (poll) clearInterval(poll);
+      audio.bargeMode = false;
       audio.off('speechStart', onStart);
       if (this.bargedIn) {
         this._bargeHandler = onUtterance;   // listen() übernimmt die laufende Äußerung
@@ -445,7 +456,10 @@ class CallSession {
       }
     }
     this.audio.setCaptureEnabled(false);
-    if (!utterance) return null;
+    if (!utterance) {
+      if (this._bargeRec) { logBarge({ ...this._bargeRec, text: false }); this._bargeRec = null; }
+      return null;
+    }
     // Aufgelegt direkt nach dem Satz: trotzdem erkennen – converse() führt den Auftrag noch aus
     const hungUp = !this.active;
     if (hungUp) log('LISTEN Anrufer hat nach dem Satz aufgelegt – werte ihn trotzdem aus');
@@ -467,7 +481,9 @@ class CallSession {
       throw new Error('Speech recognition unavailable: ' + err.message);
     }
     log('WHISPER: "' + transcript + '"');
-    return transcript && transcript.trim().length >= 2 ? transcript : null;
+    const ok = transcript && transcript.trim().length >= 2;
+    if (this._bargeRec) { logBarge({ ...this._bargeRec, text: !!ok }); this._bargeRec = null; }
+    return ok ? transcript : null;
   }
 
   /** Ask a claude-api-server, with thinking phrase + hold music */
