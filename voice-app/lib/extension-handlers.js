@@ -534,9 +534,9 @@ async function handleOperator(call, device, ctx) {
     fromConference ? '[KONFERENZ] Der Anrufer kommt per Taste aus dem Konferenzraum ' + fromConference +
       '. Wen er nennt, holst du mit "👥 KONFERENZ: <nummern>" dazu. Will er niemanden (mehr), schreibe ' +
       '"📴 AUFLEGEN" – die Anlage holt ihn von selbst zurück in den Raum. Kein TRANSFER.' : '',
-    caller.owner ? '[RECHNER] Will Julian etwas am Rechner machen oder „Claude fragen“ (Claude Code auf seinem ' +
-      'Laptop), schreibe statt eines Transfers eine eigene Zeile "💻 RECHNER" – das Gespräch geht dann mit dir ' +
-      'weiter, nur eben mit Claude auf dem Rechner. Andere Anrufer dürfen das nicht.' : '',
+    rechnerErlaubtFuer(caller) ? '[RECHNER] Will der Anrufer etwas an Julians Rechner machen oder „Claude fragen“ (Claude ' +
+      'Code auf Julians Laptop, Claudia), schreibe statt eines Transfers eine eigene Zeile "💻 RECHNER" – das Gespräch geht ' +
+      'dann mit Claudia weiter.' + (caller.owner ? '' : ' (Freigegeben für alle WG-Telefone, Julian 23.12.)') : '',
     'Zum Durchstellen schreibe eine eigene Zeile "🔀 TRANSFER: <nummer>" zusätzlich zur VOICE_RESPONSE.'
   ].filter(Boolean).join('\n');
 
@@ -632,10 +632,10 @@ async function handleOperator(call, device, ctx) {
       }
       // "💻 RECHNER": an Claude auf Julians Rechner weitergeben (nur Julian, nur wenn online)
       if (RECHNER_RE.test(response)) {
-        rechner = caller.owner ? await findRechner(ctx) : null;
+        rechner = rechnerErlaubtFuer(caller) ? await findRechner(ctx) : null;
         if (rechner) return 'stop';
-        await call.say(caller.owner ? 'Dein Rechner ist gerade nicht erreichbar. Ich kann dich solange anders verbinden.'
-          : 'Das geht nur für Julian.');
+        await call.say(rechnerErlaubtFuer(caller) ? 'Julians Rechner ist gerade nicht erreichbar. Ich kann dich solange anders verbinden.'
+          : RECHNER_NEIN());
         return 'continue';
       }
       // "👥 KONFERENZ: 24, 23" → die Ziele anrufen und in den Konferenzraum holen,
@@ -669,9 +669,9 @@ async function handleOperator(call, device, ctx) {
       if (fromConference && match[1] === fromConference) return 'stop'; // Anlage holt ihn zurück
       // 701 (Claude auf Julians Laptop) nie per REFER – nur Julian, und dann im selben Gespräch
       if (RECHNER_TARGETS.includes(match[1])) {
-        rechner = caller.owner ? await findRechner(ctx) : null;
+        rechner = rechnerErlaubtFuer(caller) ? await findRechner(ctx) : null;
         if (rechner) return 'stop';
-        await call.say(caller.owner ? 'Dein Rechner ist gerade nicht erreichbar.' : 'Das geht nur für Julian.');
+        await call.say(rechnerErlaubtFuer(caller) ? 'Julians Rechner ist gerade nicht erreichbar.' : RECHNER_NEIN());
         return 'continue';
       }
       return (await transferTo(match[1], 'Claude', true)) ? 'stop' : 'continue';
@@ -694,7 +694,10 @@ async function handOverToRechner(call, rechner, caller) {
   const dev = rechner.device;
   call.device = dev;
   if (dev.voiceId) call.voiceId = dev.voiceId;
-  const prompt = [dev.prompt || '', RECHNER_HANDOVER_HINT, caller && caller.line].filter(Boolean).join('\n');
+  const wer = caller && !caller.owner
+    ? '[ANRUFER-HINWEIS] Durchgestellt wurde NICHT Julian, sondern ' + (caller.name || caller.room || 'jemand aus der WG') +
+      ' (siehe [ANRUFER]). Sprich ihn nicht als Julian an.' : '';
+  const prompt = [dev.prompt || '', RECHNER_HANDOVER_HINT, wer, caller && caller.line].filter(Boolean).join('\n');
   await call.converse(rechner.apiUrl, {
     greeting: dev.handover_greeting || dev.greeting || RECHNER_HANDOVER_GREETING,
     devicePrompt: withMenuHint(dev, prompt),
@@ -752,20 +755,30 @@ async function waitForHost(call, host) {
 /** type: host – check, optionally wake, then talk to the host's Claude */
 // Claude auf Julians Rechner hat volle Rechte auf dem Laptop. Solange Julian nicht anders entscheidet, nur für ihn –
 // unabhängig davon, was die Anlage durchlässt (23.12.: Anlage öffnet 701 für alle WG-Telefone).
-const RECHNER_NUR_JULIAN = !/^(0|false|no|nein|aus)$/i.test(process.env.RECHNER_NUR_JULIAN || '');
+// Julian 23.12. (direkt bestätigt): „Ja, volle Rechte“ für alle WG-Telefone → RECHNER_NUR_JULIAN=false in der .env.
+// Wieder einschalten: RECHNER_NUR_JULIAN=true. Nie: von außen ohne Julians PIN, St. Georgen, Gast-Empfang (704).
+const rechnerNurJulian = () => !/^(0|false|no|nein|aus)$/i.test(process.env.RECHNER_NUR_JULIAN || '');
 
-/** Darf dieser Anrufer an Claude auf dem Rechner (701)? */
-function rechnerErlaubt(call) {
-  if (!RECHNER_NUR_JULIAN) return true;
-  return !!identifyCaller(call.callerId, call.pbxCaller).owner;
+/** Darf dieser (geprüfte) Anrufer an Claude auf dem Rechner? */
+function rechnerErlaubtFuer(caller) {
+  if (!caller) return false;
+  if (caller.owner) return true;
+  if (rechnerNurJulian()) return false;
+  return !!caller.extension && !caller.stg && !caller.extern;   // nur interne WG-Nebenstellen
 }
+
+/** Darf dieser Anrufer an Claude auf dem Rechner (701/013 direkt)? */
+function rechnerErlaubt(call) {
+  return rechnerErlaubtFuer(identifyCaller(call.callerId, call.pbxCaller));
+}
+const RECHNER_NEIN = () => (rechnerNurJulian() ? 'Das geht nur für Julian.' : 'Das geht nur von den WG-Telefonen.');
 
 async function handleHost(call, device) {
   const host = device.hostConfig;
   const hostName = host.name || host.id;
   if (!rechnerErlaubt(call)) {
     log('HOST ' + host.id + ' abgelehnt: Anrufer ist nicht Julian (' + call.callerId + ')');
-    await call.say('Das ist Julians Rechner. Nur für Julian.');
+    await call.say(rechnerNurJulian() ? 'Das ist Julians Rechner. Nur für Julian.' : 'Das ist Julians Rechner. Nur von den WG-Telefonen.');
     return;
   }
 
@@ -842,4 +855,4 @@ async function runExtension(call, device, ctx) {
 module.exports = {
   handOverToRechner, RECHNER_HANDOVER_HINT,
   konferenzNamen, runExtension, TRANSFER_RE, withDurchwahl, identifyCaller, addressBookPrompt, operatorGreeting, spokenDigits,
-  operatorAgentUrl, rechnerErlaubt, matchKeyword, operatorSilenceText, menuTarget, menuTransfer, withMenuHint, inCallKeys, MENU_RE, OPERATOR_KEYWORDS, starHashMap, calledRecently, recite };
+  operatorAgentUrl, rechnerErlaubt, rechnerErlaubtFuer, matchKeyword, operatorSilenceText, menuTarget, menuTransfer, withMenuHint, inCallKeys, MENU_RE, OPERATOR_KEYWORDS, starHashMap, calledRecently, recite };

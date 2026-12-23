@@ -69,3 +69,24 @@ test('701 nur für Julian, solange RECHNER_NUR_JULIAN nicht aus ist (23.12.)', (
   assert.strictEqual(rechnerErlaubt({ callerId: '500', pbxCaller: { ext: '500', person: 'wohnzimmer' } }), false);
   assert.strictEqual(rechnerErlaubt({ callerId: '613', pbxCaller: { ext: '613', person: 'lars' } }), false);
 });
+
+test('Claudia: Schalter RECHNER_NUR_JULIAN – an: nur Julian; aus: alle WG-Telefone, nie außen ohne seine PIN / St. Georgen', () => {
+  const { rechnerErlaubtFuer, identifyCaller } = require('../lib/extension-handlers');
+  const julian = identifyCaller('502', { ext: '502', person: 'julian' });
+  const lars = identifyCaller('613', { ext: '613', person: 'lars' });
+  const wohnz = identifyCaller('500', { ext: '500', person: 'wohnzimmer' });
+  const aussenWg = identifyCaller('01701234567', { extern: 'wg' });
+  const aussenLars = identifyCaller('01701234567', { extern: 'lars' });
+  const aussenJulian = identifyCaller('01701234567', { extern: 'julian' });
+  const stg = identifyCaller('stg1', { ext: 'stg1', ort: 'St. Georgen', person: 'ernst' });
+  const fremd = identifyCaller('01701234567', null);
+
+  process.env.RECHNER_NUR_JULIAN = 'true';
+  assert.deepStrictEqual([julian, lars, wohnz, aussenJulian].map(rechnerErlaubtFuer), [true, false, false, true]);
+
+  process.env.RECHNER_NUR_JULIAN = 'false';
+  assert.deepStrictEqual([julian, lars, wohnz, aussenJulian].map(rechnerErlaubtFuer), [true, true, true, true]);
+  assert.deepStrictEqual([aussenWg, aussenLars, stg, fremd].map(rechnerErlaubtFuer), [false, false, false, false]);
+  delete process.env.RECHNER_NUR_JULIAN;
+  assert.strictEqual(rechnerErlaubtFuer(lars), false, 'ohne Eintrag gilt: nur Julian');
+});
