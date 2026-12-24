@@ -87,7 +87,9 @@ function extractPbxCaller(req) {
     ungueltig: get('X-PBX-Ungueltig'),
     // Gast-Empfang (704): von der Anlage erkannt? (0|1) und freigegebene Anwesenheit "julian=home;lars=not_home"
     bekannt: get('X-PBX-Bekannt'),
-    anwesenheit: get('X-PBX-Anwesenheit') };
+    anwesenheit: get('X-PBX-Anwesenheit'),
+    // Die Anlage hat in diesem Anruf schon etwas abgespielt (Ansage oder Pause) → nur kurze Pause vor dem ersten Ton
+    ton: get('X-PBX-Ton') === '1' };
   if (!Object.values(info).some(Boolean)) return null;
   // Kam über die Sprechpause von Hauptmenü/Menü 7: der Anrufer redet schon
   info.sprechpause = !!info.sprachtext ||

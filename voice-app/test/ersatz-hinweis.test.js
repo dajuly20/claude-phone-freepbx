@@ -3,6 +3,7 @@
  * „Hallo, ich bin das Fräulein vom Amt und ich bin hier Ersatz für die richtige Stimme von ElevenLabs.“
  * Run with: node --test test/ersatz-hinweis.test.js
  */
+process.env.TON_PAUSE_MS = '0';   // Pause vor dem ersten Ton: ton-pause.test.js
 const test = require('node:test');
 const assert = require('assert');
 const { CallSession } = require('../lib/call-session');

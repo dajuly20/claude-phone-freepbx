@@ -86,6 +86,15 @@ function logBarge(rec) {
 const BARGE_IN_REPEAT_MS = Number(process.env.BARGE_IN_REPEAT_MS) || 1500;   // Wiederholung nach Fehl-Abbruch
 const BARGE_IN_GREETING_MS = Number(process.env.BARGE_IN_GREETING_MS) || 1200;
 // Sprache in den ersten ms einer Ansage zählt nicht (Leitungsknacken, Echo beim Anlaufen)
+// Stille vor dem allerersten Ton (Julian 24.12.: „Man hört den Anfang eigentlich nie“). Abgespielt statt nur gewartet, damit
+// der Tonweg schon steht. Kurz, wenn der Anrufer in diesem Anruf schon etwas von der Anlage gehört hat.
+const pauseMs = (name, standard) => { const n = parseInt(process.env[name], 10); return n >= 0 ? Math.min(n, 5000) : standard; };
+async function tonPause(endpoint, kurz = false) {
+  const ms = kurz ? pauseMs('TON_PAUSE_KURZ_MS', 300) : pauseMs('TON_PAUSE_MS', 1000);
+  if (!ms) return;
+  try { await endpoint.play('silence_stream://' + ms); } catch (e) { log('TON-PAUSE failed, continuing: ' + e.message); }
+}
+
 const BARGE_IN_GRACE_MS = process.env.BARGE_IN_GRACE_MS !== undefined ? Number(process.env.BARGE_IN_GRACE_MS) : 800;
 
 /**
@@ -302,6 +311,7 @@ class CallSession {
 
   /** Stop whatever is being played right now */
   async breakPlayback() {
+    this._abgebrochen = true;
     try { await this.endpoint.api('uuid_break', this.endpoint.uuid + ' all'); } catch (e) {}
   }
 
@@ -309,6 +319,14 @@ class CallSession {
   async play(url, seekOffset = 0) {
     if (!this.active || this.handedOff) return;
     try {
+      if (!this._tonSteht) {
+        this._tonSteht = true;
+        const p = this.pbxCaller || {};
+        this._abgebrochen = false;
+        await tonPause(this.endpoint, p.sprechpause || p.ton);
+        // In der Pause Taste gedrückt, losgesprochen oder aufgelegt: diesen Ton nicht mehr anfangen
+        if (this._abgebrochen || this.bargedIn || !this.active || this.handedOff) return;
+      }
       return await this.endpoint.play(seekOffset > 0 ? { file: url, seekOffset } : url);
     } catch (e) {
       log('PLAY failed, continuing: ' + e.message);
@@ -420,6 +438,7 @@ class CallSession {
   }
 
   async stopHoldMusic() {
+    this._abgebrochen = true;
     try {
       await this.endpoint.api('uuid_break', this.endpoint.uuid + ' all');   // auch Wartendes verwerfen
     } catch (e) {}
@@ -809,4 +828,4 @@ class CallSession {
   }
 }
 
-module.exports = { CallSession, ACTIVE_CALLS, isBareNull, pickNoRepeat, getRandomThinkingPhrase, THINKING_PHRASES, waitNoticeDelay, autoCallbackAllowed, HANGUP_HINT_TEXT, resumeOffset, waitForReferOutcome, scheduleCallbacks, CALLBACK_HINT, AFTER_HANGUP_HINT, extractVoiceLine, isGoodbye, parseYesNo, sleep };
+module.exports = { CallSession, tonPause, ACTIVE_CALLS, isBareNull, pickNoRepeat, getRandomThinkingPhrase, THINKING_PHRASES, waitNoticeDelay, autoCallbackAllowed, HANGUP_HINT_TEXT, resumeOffset, waitForReferOutcome, scheduleCallbacks, CALLBACK_HINT, AFTER_HANGUP_HINT, extractVoiceLine, isGoodbye, parseYesNo, sleep };

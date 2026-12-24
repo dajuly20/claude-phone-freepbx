@@ -237,6 +237,8 @@ async function playMessage(endpoint, message, options) {
 
     logger.info('Playing TTS to caller', { audioUrl: audioUrl });
 
+    // Abgehoben: erst Stille, der Hörer ist noch nicht am Ohr (24.12.)
+    await require('./call-session').tonPause(endpoint);
     // Play the audio file via FreeSWITCH
     await endpoint.play(audioUrl);
 

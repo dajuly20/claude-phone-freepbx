@@ -4,6 +4,7 @@
  * Run with: node --test test/wait-silence.test.js
  */
 process.env.WAIT_NOTICE_MS = '60';
+process.env.TON_PAUSE_MS = '0';   // Pause vor dem ersten Ton: ton-pause.test.js
 const test = require('node:test');
 const assert = require('assert');
 const { EventEmitter } = require('events');

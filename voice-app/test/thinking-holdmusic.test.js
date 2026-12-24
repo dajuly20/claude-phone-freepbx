@@ -4,6 +4,7 @@
  * Abbruch mit „all“.
  * Run with: node --test test/thinking-holdmusic.test.js
  */
+process.env.TON_PAUSE_MS = '0';   // Pause vor dem ersten Ton: ton-pause.test.js
 const test = require('node:test');
 const assert = require('assert');
 const { CallSession } = require('../lib/call-session');
