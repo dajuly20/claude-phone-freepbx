@@ -26,7 +26,10 @@ test('bin/ha: 503 schaltet die WG nur mit --wg, assist bekommt den Ort', async (
     await ha('503', 'assist', 'Licht im Wohnzimmer aus', '--wg');
     await ha('500', 'assist', 'Licht im Wohnzimmer aus');
     const texte = seen.slice(2).map(s => s.body.text);
-    assert.match(texte[0], /St\. Georgen.*nie die der WG.*Auftrag: Licht im Wohnzimmer aus$/);
-    assert.deepStrictEqual(texte.slice(1), ['Licht im Wohnzimmer aus', 'Licht im Wohnzimmer aus']);
+    const kennung = '[Anrufer: Ernst oder Renate, nicht Julian, Ort: St. Georgen] ';
+    assert.ok(texte[0].startsWith(kennung) && texte[1].startsWith(kennung));
+    assert.match(texte[0], /nie die der WG.*Auftrag: Licht im Wohnzimmer aus$/);
+    assert.match(texte[1], /Gemeint ist die WG\. Auftrag: Licht im Wohnzimmer aus$/);
+    assert.strictEqual(texte[2], 'Licht im Wohnzimmer aus');
   } finally { srv.close(); }
 });

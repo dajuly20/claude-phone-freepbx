@@ -218,8 +218,9 @@ async function cmdAssist(args) {
   const text = words.join(' ').trim();
   if (!text) fail('ha assist "<Auftrag>" [--conv <id>]');
   // Ort im Text statt nur im Prompt: „Licht im Wohnzimmer aus“ von der 503 darf nie das WG-Wohnzimmer treffen
-  const ort = STG_CALLER && !wg ? 'Der Anrufer ist in St. Georgen. Gemeint sind nur Geräte im Bereich „Eltern“ (St. Georgen), ' +
-    'nie die der WG. Gibt es dort nichts Passendes, sag das und schalte nichts. Auftrag: ' : '';
+  // Die Kennung in [ ] ist mit homeassistant abgestimmt (24.12.): hält Julians persönliche Listen zu, auch bei --wg
+  const ort = !STG_CALLER ? '' : '[Anrufer: Ernst oder Renate, nicht Julian, Ort: St. Georgen] ' + (wg ? 'Gemeint ist die WG. Auftrag: '
+    : 'Gemeint sind nur Geräte im Bereich „Eltern“ (St. Georgen), nie die der WG. Gibt es dort nichts Passendes, sag das und schalte nichts. Auftrag: ');
   const body = { text: ort + text, language: 'de' };
   if (process.env.HA_ASSIST_AGENT) body.agent_id = process.env.HA_ASSIST_AGENT;
   if (conv) body.conversation_id = conv;
