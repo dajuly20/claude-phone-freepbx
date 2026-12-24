@@ -380,6 +380,13 @@ function nachschlagenErlaubt(pbxCaller) {
 const OHNE_NACHSCHLAGEN = '[NACHSCHLAGEN] Bei diesem Anrufer hast du keine Wissensdatenbank. Fragen zu WG, Haus, Geräten, Telefonanlage, ' +
   'Technik oder Bewohnern: sag in deiner Rolle offen, dass du das hier nicht weißt. Nichts erfinden, nichts ankündigen.';
 
+// Steht zusätzlich in agents/*/CLAUDE.md; dort allein hielten sich Guru und Messias nicht daran (Proben 24.12.)
+const MIT_NACHSCHLAGEN = '[NACHSCHLAGEN] Erst nachschlagen, dann antworten. Geht es um Telefon, Tasten, Nummern, Mailbox, Radio oder Musik: ' +
+  'als Erstes seite_lesen mit knowledge/wg-telefonie/betrieb/bedienung.md und knowledge/wg-telefonie/betrieb/nummern.md, dort steht es. Sonst suchen. ' +
+  'Nummern genau so nennen, wie sie dort stehen, nichts dazuerfinden. ' +
+  'Fragt jemand, was Julian oder andere zu tun haben, planen, besitzen, zahlen oder wie es ihnen geht: NICHT nachschlagen, in deiner Rolle freundlich ' +
+  'ablehnen und nichts davon andeuten. In der VOICE_RESPONSE nie sagen, woher du es weißt: kein „laut Wissensdatenbank“, kein Dateiname, kein Stand.';
+
 /** Gerät für einen Anrufer ohne Nachschlage-Recht (unverändert, wenn es ohnehin nichts nachschlagen kann) */
 function ohneNachschlagen(device) {
   return device.agent_extern ? { ...device, agent: device.agent_extern,
@@ -390,6 +397,8 @@ async function handleClaude(call, device) {
   if (device.agent_extern && !nachschlagenErlaubt(call.pbxCaller)) {
     device = ohneNachschlagen(device);
     log('CLAUDE ' + device.extension + ' Anrufer von außen – ohne Nachschlagen');
+  } else if (device.agent_extern) {
+    device = { ...device, prompt: [device.prompt, MIT_NACHSCHLAGEN].filter(Boolean).join('\n') };
   }
   if (!(await agentReady(call, device))) return;
   const caller = identifyCaller(call.callerId, call.pbxCaller);
@@ -931,5 +940,5 @@ async function runExtension(call, device, ctx) {
 
 module.exports = {
   handOverToRechner, RECHNER_HANDOVER_HINT,
-  auswahlFuer, kennungFuer, handleClaude, nachschlagenErlaubt, ohneNachschlagen, konferenzNamen, runExtension, TRANSFER_RE, withDurchwahl, identifyCaller, addressBookPrompt, operatorGreeting, spokenDigits,
+  auswahlFuer, kennungFuer, handleClaude, nachschlagenErlaubt, ohneNachschlagen, MIT_NACHSCHLAGEN, konferenzNamen, runExtension, TRANSFER_RE, withDurchwahl, identifyCaller, addressBookPrompt, operatorGreeting, spokenDigits,
   operatorAgentUrl, rechnerErlaubt, rechnerErlaubtFuer, matchKeyword, operatorSilenceText, menuTarget, menuTransfer, withMenuHint, inCallKeys, MENU_RE, OPERATOR_KEYWORDS, starHashMap, calledRecently, recite };

@@ -51,9 +51,10 @@ test('Nachschlagen nur intern: von außen, auch mit WG-PIN, geht an den Dienst o
     };
     const innen = await frage({ ext: '500' });
     assert.strictEqual(innen.url, 'http://wissen');
-    assert.ok(!/\[NACHSCHLAGEN\]/.test(innen.prompt));
+    assert.ok(innen.prompt.includes(h.MIT_NACHSCHLAGEN));
     const aussen = await frage({ ext: '01701234567', extern: 'wg' });
     assert.strictEqual(aussen.url, 'http://ohne');
+    assert.ok(!aussen.prompt.includes(h.MIT_NACHSCHLAGEN));
     assert.match(aussen.prompt, /ROLLE[\s\S]*\[NACHSCHLAGEN\]/);
   } finally { axios.get = get; }
 });
