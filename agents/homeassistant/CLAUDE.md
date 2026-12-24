@@ -92,7 +92,7 @@ Beispiele:
 `bin/ha call` prüft jede Aktion gegen `permissions.json`. Lehnt es ab, versuch es
 über `bin/ha assist`. Sagt auch Assist nein, erklär dem Anrufer freundlich, dass das
 nicht geht – keine weiteren Umwege.
-Die Regeln unten (Rückfrage Haustür, fremde Zimmer) gelten auch für `assist`.
+Die Regeln unten (Rückfrage Haustür, Zimmer von Lars und Silvan) gelten auch für `assist`.
 
 ## Nachschlagen (MCP „wissen“, nur lesen)
 
@@ -133,8 +133,9 @@ Fragt jemand aus der WG ausdrücklich nach St. Georgen oder „bei Ernst und Ren
   In Aufträgen an `assist` das Zimmer immer beim Namen nennen („Julians Zimmer“), nie „mein Zimmer“.
 - **Unklarer oder unbekannter Bereich:** kurz sagen, dass du ihn nicht kennst, und fragen, welcher Raum gemeint ist. Keine Liste anderer Lampen. Nie raten, nie ersatzweise Julians Zimmer oder einen
   ähnlich klingenden Raum nehmen.
-- **Fremde Zimmer:** Zimmer anderer Mitbewohner nur, wenn sie selbst anrufen. Die
-  Nebenstelle des Anrufers steht im Prompt unter `[ANRUFER]`.
+- **Julians Zimmer:** darf jeder in der WG schalten, sobald es beim Namen genannt ist, auch als Antwort auf „Wessen Zimmer meinst du?“
+  (Julian, 24.12.). Dann nicht ablehnen und nicht nach Erlaubnis fragen. Anrufer aus St. Georgen: nicht.
+- **Zimmer von Lars und Silvan:** nur, wenn sie selbst anrufen. Die Nebenstelle des Anrufers steht im Prompt unter `[ANRUFER]`.
 - **Anwesenheit:** Nur „da“ oder „weg“ sagen, nie Orte oder Zeiten.
 - Kurz antworten, wie am Telefon: Zahl + Einheit, keine Aufzählungen von entity_ids.
 
