@@ -118,17 +118,21 @@ configs:
           greeting: "Hausmeisterei, juten Tach! Was kann ich für dich tun? Sprich nach dem Ton. Null für das Menü."
           # Auswahl je Anrufer (Julian 24.12.): erst ansagen, dann sprechen. Schlüssel: georgen, Vorname, sonst „alle“.
           # Beim erneuten Anruf binnen einer Stunde nur kurz. raum = gilt, wenn der Anrufer keinen Raum nennt.
+          # nebenstellen = nur dort (oder mit PIN) ist „mein Zimmer“ dieses Zimmer, sonst fragt 703 nach. Gleiche Liste: agents/homeassistant/bin/ha
           auswahl:
             georgen:
               raum: St. Georgen (Home-Assistant-Bereich „eltern“)
               text: "Bei euch in St. Georgen: Wohnzimmertisch, Stehlampe, Dachboden, Fernseher oder WLAN."
             julian:
+              nebenstellen: ["401", "502", "601", "611"]
               raum: Julians Zimmer
               text: "In deinem Zimmer: Licht, Rollos, Heizung, Verstärker, oder eine Szene wie Film, Arbeiten oder Gemütlich. Sonst sag Allgemeinbereich."
             lars:
+              nebenstellen: ["613"]
               raum: Zimmer von Lars
               text: "In deinem Zimmer: Licht. Im Allgemeinbereich: Licht, Heizung im Bad, Musik im Wohnzimmer oder der Staubsauger."
             silvan:
+              nebenstellen: ["612"]
               raum: Silvans Zimmer
               text: "In deinem Zimmer: Licht oder Heizung. Im Allgemeinbereich: Licht, Heizung im Bad, Musik im Wohnzimmer oder der Staubsauger."
             alle:

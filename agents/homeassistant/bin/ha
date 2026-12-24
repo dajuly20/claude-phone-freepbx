@@ -43,6 +43,9 @@ const STG_CALLER = /^(503|stg.*)$/.test(CLAUDE_PHONE_CALLER || '');
 const KENNUNG = CLAUDE_PHONE_KENNUNG || (STG_CALLER ? 'Ernst oder Renate, nicht Julian, Ort: St. Georgen'
   : 'unbekannte Person, nicht Julian' + (CLAUDE_PHONE_CALLER ? ', Ort: Nebenstelle ' + CLAUDE_PHONE_CALLER : ''));
 
+// „Mein Zimmer“ ist nur hier (oder mit Julians PIN) Julians Zimmer; gleiche Liste: docker-compose.yml, auswahl.julian.nebenstellen
+const JULIANS_ZIMMER = /^(401|502|601|611)$/.test(CLAUDE_PHONE_CALLER || '') || /^Julian, .*mit PIN$/.test(KENNUNG);
+
 function fail(msg) {
   console.error('ha: ' + msg);
   process.exit(1);
@@ -220,6 +223,10 @@ async function cmdAssist(args) {
   }
   const text = words.join(' ').trim();
   if (!text) fail('ha assist "<Auftrag>" [--conv <id>]');
+  // Home Assistant hält „mein Zimmer“ sonst für Julians (Julian 24.12.: nur bei seinen Nebenstellen)
+  if (!JULIANS_ZIMMER && !STG_CALLER && /\bmein(em|es|en)?\s+zimmer|\bbei mir\b/i.test(text)) {
+    fail('„Mein Zimmer“ ist hier nicht eindeutig. Schreib das Zimmer mit Namen in den Auftrag; weißt du es nicht sicher, frag erst den Anrufer.');
+  }
   // Ort im Text statt nur im Prompt: „Licht im Wohnzimmer aus“ von der 503 darf nie das WG-Wohnzimmer treffen
   // Die Kennung in [ ] ist mit homeassistant abgestimmt (24.12.): „nicht Julian“ hält seine persönlichen Listen zu, auch bei --wg
   const ort = '[Anrufer: ' + KENNUNG + '] ' + (!STG_CALLER ? '' : wg ? 'Gemeint ist die WG. Auftrag: '

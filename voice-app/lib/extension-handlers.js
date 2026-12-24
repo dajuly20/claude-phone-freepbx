@@ -330,13 +330,16 @@ async function recite(call, device, response) {
 /**
  * 703 (Julian 24.12.): erst die passende Auswahl ansagen, dann zuhören. St. Georgen → Geräte dort, Julian/Lars/Silvan →
  * eigenes Zimmer zuerst, alle anderen → Allgemeinbereich. Texte im Telefonbuch (auswahl).
+ * „Mein Zimmer“ gilt nur an den eigenen Nebenstellen oder mit PIN, nicht wenn sich jemand z. B. in der Küche angemeldet hat.
  * @returns {{greeting: string, prompt: string}|null}
  */
 function auswahlFuer(device, caller, short) {
   const liste = device.auswahl;
   if (!liste) return null;
   const vorname = String(caller.name || '').trim().split(/\s+/)[0].toLowerCase();
-  const key = caller.stg ? 'georgen' : caller.owner ? 'julian' : vorname !== 'julian' && liste[vorname] ? vorname : 'alle';
+  const person = caller.owner ? 'julian' : vorname === 'julian' ? '' : vorname;
+  const eigenes = liste[person] && (caller.extern || (liste[person].nebenstellen || []).includes(String(caller.extension)));
+  const key = caller.stg ? 'georgen' : eigenes ? person : 'alle';
   const a = liste[key] || liste.alle;
   const hallo = caller.stg ? 'Hallo ' + (caller.name || 'St. Georgen') + '! Hier ist die Hausmeisterei. '
     : 'Hausmeisterei, juten Tach' + (caller.name ? ', ' + caller.name : '') + '! ';
@@ -346,7 +349,9 @@ function auswahlFuer(device, caller, short) {
       : hallo + a.text + ' Was soll es sein? Sprich nach dem Ton. Null für das Menü.',
     prompt: '[AUSWAHL] Diesem Anrufer angeboten: „' + a.text + '“ Will er die Auswahl hören, lies genau das vor. ' +
       'Nennt er nur ein Stichwort daraus, frag kurz, was damit passieren soll. ' +
-      (raum ? 'Nennt er keinen Raum, gilt: ' + raum + '.' : 'Nennt er keinen Raum, frag kurz nach.')
+      (raum ? 'Nennt er keinen Raum, gilt: ' + raum + '. ' : 'Nennt er keinen Raum, frag kurz nach. ') +
+      (eigenes ? '„Mein Zimmer“ und „bei mir“ heißt hier: ' + a.raum + '.'
+        : '„Mein Zimmer“ oder „bei mir“ ist an diesem Telefon unklar: erst fragen, welches Zimmer gemeint ist, vorher nichts nachsehen oder schalten.')
   };
 }
 

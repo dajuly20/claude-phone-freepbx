@@ -28,6 +28,12 @@ test('bin/ha: 503 schaltet die WG nur mit --wg, assist bekommt den Ort', async (
     await ha('500', 'assist', 'Licht im Wohnzimmer aus');
     extra = { CLAUDE_PHONE_KENNUNG: 'Julian, Ort: Julians Zimmer' };
     await ha('502', 'assist', 'Was steht an');
+    const vorher = seen.length;
+    assert.strictEqual(await ha('502', 'assist', 'Licht in meinem Zimmer aus'), 0);
+    extra = {};
+    assert.strictEqual(await ha('613', 'assist', 'Licht in meinem Zimmer aus'), 1);
+    assert.strictEqual(await ha('501', 'assist', 'Mach bei mir das Licht aus'), 1);
+    assert.strictEqual(seen.length, vorher + 1);
     const texte = seen.slice(2).map(s => s.body.text);
     const kennung = '[Anrufer: Ernst oder Renate, nicht Julian, Ort: St. Georgen] ';
     assert.ok(texte[0].startsWith(kennung) && texte[1].startsWith(kennung));

@@ -23,7 +23,7 @@ function mk(device, answerMs) {
 test('Antwort bleibt aus: Zwischenansage, dann wieder Musik', async () => {
   const { call, ev } = mk({ extension: '701', type: 'host' }, 170);
   await call.askClaude('http://a', 'x', { thinkingPhrases: ['Moment.'] });
-  const notices = ev.filter(e => /Ich bin noch dran|Immer noch dabei/.test(e));
+  const notices = ev.filter(e => /^play:tts:(?!Moment\.)/.test(e))   /* Text ist zufällig */;
   assert.ok(notices.length >= 1, ev.join('\n'));
   assert.ok(ev.filter(e => /hold/.test(e)).length >= 2);
 });
