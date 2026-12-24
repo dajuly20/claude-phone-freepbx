@@ -46,7 +46,7 @@ ohne Claude `korb.sh` in der Mappe. Dieser Agent heißt dort **claude-phone**, s
 | Nr. | Name | Typ | Was passiert |
 |-----|------|-----|--------------|
 | **700** | Vermittlung | `operator` | Claude (Haiku, Container `agent-vermittlung`) fragt, wohin der Anruf soll, und stellt durch |
-| **701** | Julians Rechner | `host` | Prüft den Laptop. Läuft er, landest du bei Claude Code auf dem Laptop. Ist er aus, bietet 701 Wake-on-LAN an |
+| **701** | Julians Rechner | `host` | **Seit 24.12.2026 auf Hermes** (CT 111 auf pve3, `host: hermes`). Vorher und als Rückweg (`host: julian-pc`): Prüft den Laptop. Läuft er, landest du bei Claude Code auf dem Laptop. Ist er aus, bietet 701 Wake-on-LAN an |
 | **702** | Netzwerk-Agent | `placeholder` | Sagt im Moment nur „noch nicht eingerichtet“ |
 | **703** | Home Assistant | `claude` | Haussteuerung (Container `agent-homeassistant`). Darf nur, was `agents/homeassistant/permissions.json` erlaubt |
 
