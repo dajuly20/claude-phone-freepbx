@@ -14,7 +14,7 @@ QUELLE = os.environ.get('PERSONA_DIR', os.path.expanduser(
 ZIELE = {  # agent → persona
     'vermittlung': 'fraeulein',
     'gast': 'fraeulein',
-    'homeassistant': 'bahnsprecher',
+    'homeassistant': 'hausmeisterin',
 }
 
 def block(pid, text):

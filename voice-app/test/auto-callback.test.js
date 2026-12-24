@@ -41,6 +41,18 @@ test('Rückruf mit der Antwort, genau einer, mit zweitem Versuch', async () => {
   watch._reset();
 });
 
+test('eigene Rückruf-Ansage je Figur (callback_intro)', async () => {
+  watch._reset();
+  const placed = [];
+  watch.setup({ placeCall: async (w) => { placed.push(w); return null; }, haGet: async () => '' });
+  const { s } = session('🗣️ VOICE_RESPONSE: Das Licht ist an.');
+  s.device.callback_intro = 'Hier ist die Hausmeisterei, du hattest aufgelegt.';
+  await s.finishAfterHangup('http://x', 'Mach das Licht an', {});
+  await new Promise(r => setTimeout(r, 20));
+  assert.strictEqual(placed[0].message, 'Hier ist die Hausmeisterei, du hattest aufgelegt. Das Licht ist an.');
+  watch._reset();
+});
+
 test('Modell setzt selbst ⏰ RÜCKRUF → kein zweiter Anruf', async () => {
   watch._reset();
   const { s } = session('🗣️ VOICE_RESPONSE: ok\n⏰ RÜCKRUF: {"an":"","in_minuten":5,"ansage":"Wäsche fertig"}');

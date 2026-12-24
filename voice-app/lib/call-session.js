@@ -716,7 +716,7 @@ class CallSession {
       line = /timeout|zeit/i.test(err.message) ? 'Deine Anfrage hat leider zu lange gedauert und wurde abgebrochen.'
         : 'Deine Anfrage hat leider nicht geklappt.';
     }
-    const message = ('Du hattest aufgelegt. ' + line).slice(0, 480);
+    const message = (((this.device && this.device.callback_intro) || 'Du hattest aufgelegt.') + ' ' + line).slice(0, 480);
     try {
       const w = require('./callback-watch').add({ to, message, device: ext, minutes: 0, conversation: true, retries: 1,
         context: ('Rückruf nach Auflegen. Er hatte gesagt: "' + transcript + '". Deine Antwort war: "' + line + '"').slice(0, 1000) });
