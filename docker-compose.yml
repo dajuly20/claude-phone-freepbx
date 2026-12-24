@@ -369,7 +369,7 @@ services:
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       CLAUDE_MODEL: claude-haiku-5-5
       # Harte Grenze: nur Werkzeuge aus agents/homeassistant/.claude/settings.json
-      # (also nur bin/ha), das wiederum nur, was permissions.json erlaubt
+      # (also bin/ha, das wiederum nur, was permissions.json erlaubt, und wissen-telefon lesend)
       CLAUDE_SKIP_PERMISSIONS: "false"
       HA_URL: ${HA_URL:-http://ha.mrz.ip}
       HA_TOKEN: ${HA_TOKEN:-}

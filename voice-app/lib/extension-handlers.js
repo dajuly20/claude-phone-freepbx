@@ -350,6 +350,18 @@ function auswahlFuer(device, caller, short) {
   };
 }
 
+/**
+ * Kennung für Home Assistant (Julian 24.12.: „Der kann ruhig erfahren, wer dran ist“), aus dem geprüften Anrufer, nie aus dem
+ * Gespräch. „nicht Julian“ hält dort seine persönlichen Listen zu. bin/ha setzt sie in „[Anrufer: …]“ vor den Auftrag.
+ */
+function kennungFuer(caller) {
+  const wer = caller.owner ? 'Julian'
+    : (/^julian\b/i.test(caller.name || '') ? '' : caller.name) || (caller.stg ? 'Ernst oder Renate' : 'unbekannte Person');
+  const ort = caller.stg ? 'St. Georgen' : caller.extern ? 'von außen, mit PIN' : caller.room ||
+    (caller.ort !== caller.name && caller.ort) || (caller.extension ? 'Nebenstelle ' + caller.extension : 'von außen');
+  return [wer, !caller.owner && 'nicht Julian', 'Ort: ' + ort].filter(Boolean).join(', ').replace(/[[\]\r\n]/g, ' ');
+}
+
 /** type: claude – plain conversation with one agent */
 async function handleClaude(call, device) {
   if (!(await agentReady(call, device))) return;
@@ -357,6 +369,7 @@ async function handleClaude(call, device) {
   // eigener Schlüssel: ein Anruf beim Fräulein (700) soll die Auswahl hier nicht verkürzen
   const recent = !!device.auswahl && calledRecently({ extension: device.extension + ':' + (caller.extension || call.callerId) });
   const auswahl = auswahlFuer(device, caller, recent);
+  call.kennung = kennungFuer(caller);
   const sprechpause = call.pbxCaller && call.pbxCaller.sprechpause;
   const sprachtext = call.pbxCaller && call.pbxCaller.sprachtext;
   enableKeyTransfers(call, inCallKeys(device, call), 'CLAUDE ' + device.extension);
@@ -890,5 +903,5 @@ async function runExtension(call, device, ctx) {
 
 module.exports = {
   handOverToRechner, RECHNER_HANDOVER_HINT,
-  auswahlFuer, konferenzNamen, runExtension, TRANSFER_RE, withDurchwahl, identifyCaller, addressBookPrompt, operatorGreeting, spokenDigits,
+  auswahlFuer, kennungFuer, konferenzNamen, runExtension, TRANSFER_RE, withDurchwahl, identifyCaller, addressBookPrompt, operatorGreeting, spokenDigits,
   operatorAgentUrl, rechnerErlaubt, rechnerErlaubtFuer, matchKeyword, operatorSilenceText, menuTarget, menuTransfer, withMenuHint, inCallKeys, MENU_RE, OPERATOR_KEYWORDS, starHashMap, calledRecently, recite };

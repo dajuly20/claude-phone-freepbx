@@ -233,7 +233,7 @@ const AGENT_MCP = path.join(process.env.CLAUDE_WORKDIR || process.cwd(), '.claud
 const MCP_ARGS = fs.existsSync(AGENT_MCP) ? ['--mcp-config', AGENT_MCP, '--strict-mcp-config'] : [];
 console.log('[STARTUP] MCP:', MCP_ARGS.length ? AGENT_MCP : 'none');
 
-function runClaudeOnce({ fullPrompt, callId, caller, timestamp }) {
+function runClaudeOnce({ fullPrompt, callId, caller, kennung, timestamp }) {
   const startTime = Date.now();
 
   const args = [
@@ -263,7 +263,7 @@ function runClaudeOnce({ fullPrompt, callId, caller, timestamp }) {
       // Agent folder (CLAUDE.md, .claude/settings.json) when run as container
       cwd: process.env.CLAUDE_WORKDIR || process.cwd(),
       // Caller's extension for agent tools (e.g. ha helper rules per caller)
-      env: caller ? { ...claudeEnv, CLAUDE_PHONE_CALLER: String(caller) } : claudeEnv
+      env: { ...claudeEnv, ...(caller && { CLAUDE_PHONE_CALLER: String(caller) }), ...(kennung && { CLAUDE_PHONE_KENNUNG: String(kennung) }) }
     });
 
     let stdout = '';
@@ -349,7 +349,7 @@ app.use((req, res, next) => {
  *   - This allows each device (NAS, Proxmox, etc.) to have its own identity and skills
  */
 app.post('/ask', async (req, res) => {
-  const { prompt, callId, devicePrompt, caller } = req.body;
+  const { prompt, callId, devicePrompt, caller, kennung } = req.body;
   const startTime = Date.now();
   const timestamp = new Date().toISOString();
 
@@ -384,7 +384,7 @@ app.post('/ask', async (req, res) => {
     fullPrompt += VOICE_CONTEXT;
     fullPrompt += prompt;
 
-    const { code, stdout, stderr, duration_ms } = await runClaudeOnce({ fullPrompt, callId, caller, timestamp });
+    const { code, stdout, stderr, duration_ms } = await runClaudeOnce({ fullPrompt, callId, caller, kennung, timestamp });
 
     if (code !== 0) {
       console.error(`[${new Date().toISOString()}] ERROR: Claude CLI exited with code ${code}`);

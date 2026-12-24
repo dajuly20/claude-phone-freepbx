@@ -3,7 +3,10 @@
     "allow": [
       "Bash(bin/ha:*)",
       "Bash(./bin/ha:*)",
-      "Bash(/agent/bin/ha:*)"
+      "Bash(/agent/bin/ha:*)",
+      "mcp__wissen__suchen",
+      "mcp__wissen__seite_lesen",
+      "mcp__wissen__liste_seiten"
     ],
     "deny": [
       "Read(/proc/**)",
@@ -14,7 +17,11 @@
       "NotebookEdit",
       "WebFetch",
       "WebSearch",
-      "Task"
+      "Task",
+      "mcp__wissen__vorschlag_einreichen",
+      "mcp__wissen__vorschlaege",
+      "mcp__wissen__vorschlag_abschliessen",
+      "mcp__wissen__offene_punkte"
     ]
   }
 }

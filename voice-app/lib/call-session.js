@@ -496,6 +496,7 @@ class CallSession {
     const query = this.options.claudeBridge.query(transcript, {
       callId: this.callUuid,
       caller: this.callerId,
+      kennung: this.kennung,
       devicePrompt: devicePrompt,
       apiUrl: apiUrl,
       timeout: timeout
@@ -734,7 +735,7 @@ class CallSession {
    */
   async finishAfterHangup(apiUrl, transcript, { devicePrompt, extraPrompt, timeout, response } = {}) {
     const bridge = this.options.claudeBridge;
-    const ask = (text, prompt) => bridge.query(text, { callId: this.callUuid, caller: this.callerId,
+    const ask = (text, prompt) => bridge.query(text, { callId: this.callUuid, caller: this.callerId, kennung: this.kennung,
       devicePrompt: prompt, apiUrl, timeout });
     try {
       let r = response;

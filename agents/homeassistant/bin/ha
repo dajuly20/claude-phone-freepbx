@@ -36,9 +36,12 @@ const fs = require('fs');
 const path = require('path');
 
 const PERMISSIONS_FILE = path.join(__dirname, '..', 'permissions.json');
-const { HA_URL, HA_TOKEN, CLAUDE_PHONE_CALLER } = process.env;
+const { HA_URL, HA_TOKEN, CLAUDE_PHONE_CALLER, CLAUDE_PHONE_KENNUNG } = process.env;
 
 const STG_CALLER = /^(503|stg.*)$/.test(CLAUDE_PHONE_CALLER || '');
+// Wer ruft an? Kommt geprüft aus der Voice-App (kennungFuer); fehlt sie, gilt der Anrufer nie als Julian
+const KENNUNG = CLAUDE_PHONE_KENNUNG || (STG_CALLER ? 'Ernst oder Renate, nicht Julian, Ort: St. Georgen'
+  : 'unbekannte Person, nicht Julian' + (CLAUDE_PHONE_CALLER ? ', Ort: Nebenstelle ' + CLAUDE_PHONE_CALLER : ''));
 
 function fail(msg) {
   console.error('ha: ' + msg);
@@ -218,8 +221,8 @@ async function cmdAssist(args) {
   const text = words.join(' ').trim();
   if (!text) fail('ha assist "<Auftrag>" [--conv <id>]');
   // Ort im Text statt nur im Prompt: „Licht im Wohnzimmer aus“ von der 503 darf nie das WG-Wohnzimmer treffen
-  // Die Kennung in [ ] ist mit homeassistant abgestimmt (24.12.): hält Julians persönliche Listen zu, auch bei --wg
-  const ort = !STG_CALLER ? '' : '[Anrufer: Ernst oder Renate, nicht Julian, Ort: St. Georgen] ' + (wg ? 'Gemeint ist die WG. Auftrag: '
+  // Die Kennung in [ ] ist mit homeassistant abgestimmt (24.12.): „nicht Julian“ hält seine persönlichen Listen zu, auch bei --wg
+  const ort = '[Anrufer: ' + KENNUNG + '] ' + (!STG_CALLER ? '' : wg ? 'Gemeint ist die WG. Auftrag: '
     : 'Gemeint sind nur Geräte im Bereich „Eltern“ (St. Georgen), nie die der WG. Gibt es dort nichts Passendes, sag das und schalte nichts. Auftrag: ');
   const body = { text: ort + text, language: 'de' };
   if (process.env.HA_ASSIST_AGENT) body.agent_id = process.env.HA_ASSIST_AGENT;

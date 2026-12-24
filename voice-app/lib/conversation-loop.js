@@ -389,7 +389,9 @@ async function runConversationLoop(endpoint, dialog, callUuid, options) {
       logger.info('Querying Claude', { callUuid });
       const claudeResponse = await claudeBridge.query(
         transcript,
-        { callId: callUuid, devicePrompt: devicePrompt, apiUrl: apiUrl }
+        // Rückruf: die angerufene Nebenstelle ist jetzt der Anrufer (Rechte und Kennung in bin/ha)
+        { callId: callUuid, devicePrompt: devicePrompt, apiUrl: apiUrl, caller: options.callee,
+          kennung: require('./contacts').isOwner(options.callee) ? 'Julian, Ort: Nebenstelle ' + options.callee : undefined }
       );
 
       // 4. Stop hold music

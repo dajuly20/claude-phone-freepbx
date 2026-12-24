@@ -12,13 +12,14 @@ const CLAUDE_API_URL = process.env.CLAUDE_API_URL || 'http://localhost:3333';
  * @param {string} prompt - The prompt/question to send to Claude
  * @param {Object} options - Options including callId for session management
  * @param {string} options.callId - Call UUID for maintaining conversation context
+ * @param {string} options.kennung - Verified caller for Home Assistant (kennungFuer), only used by bin/ha
  * @param {string} options.devicePrompt - Device-specific personality prompt
  * @param {number} options.timeout - Timeout in seconds (default: 30, AC27)
  * @param {string} options.apiUrl - claude-api-server to use (per extension)
  * @returns {Promise<string>} Claude's response
  */
 async function query(prompt, options = {}) {
-  const { callId, caller, devicePrompt, timeout = 30, apiUrl = CLAUDE_API_URL } = options; // AC27: Default 30s timeout
+  const { callId, caller, kennung, devicePrompt, timeout = 30, apiUrl = CLAUDE_API_URL } = options; // AC27: Default 30s timeout
   const timestamp = new Date().toISOString();
 
   try {
@@ -32,7 +33,7 @@ async function query(prompt, options = {}) {
 
     const response = await axios.post(
       `${apiUrl}/ask`,
-      { prompt, callId, caller, devicePrompt },
+      { prompt, callId, caller, kennung, devicePrompt },
       {
         timeout: timeout * 1000,
         headers: { 'Content-Type': 'application/json' }
