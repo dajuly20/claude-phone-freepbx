@@ -13,7 +13,7 @@ const dev = yaml.load(compose.configs.telefonbuch.content).extensions['703'];
 test('Auswahl je Anrufer: St. Georgen, Julian, Lars, Silvan, alle anderen', () => {
   const fuer = (ext, person, name, ort) => auswahlFuer(dev, identifyCaller(ext, { ext, person, name, ort }), false);
   const stg = fuer('503', '', 'Ernst oder Renate', 'St. Georgen, bei Ernst und Renate');
-  assert.match(stg.greeting, /Ernst oder Renate! Bei euch in St\. Georgen: Wohnzimmertisch/);
+  assert.match(stg.greeting, /^Hallo Ernst oder Renate! Hier ist die Hausmeisterei\. Bei euch in St\. Georgen: Wohnzimmertisch/);
   assert.doesNotMatch(stg.greeting, /Allgemeinbereich|Rollos/);
   const jul = fuer('502', 'julian', 'Julian');
   assert.match(jul.greeting, /Julian! In deinem Zimmer: Licht, Rollos/);

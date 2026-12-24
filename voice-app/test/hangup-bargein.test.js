@@ -105,7 +105,7 @@ test('Barge-in: Sprechen wÃ¤hrend der Ansage bricht sie ab, listen() nimmt die Ã
   await new Promise(r => setTimeout(r, 0));
   assert.strictEqual(audio.captureEnabled, true);
   audio._inSpeech = true; audio.emit('speechStart');
-  audio._speechBytes = 32 * 800;                       // 800 ms Sprache (Schwelle 700)
+  audio._speechBytes = 32 * 1100;                      // 1100 ms Sprache (Schwelle 1000 seit 23.12.)
   await saying;
   assert.strictEqual(call.bargedIn, true);
   assert.ok(broken >= 1);

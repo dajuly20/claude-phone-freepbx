@@ -338,7 +338,8 @@ function auswahlFuer(device, caller, short) {
   const vorname = String(caller.name || '').trim().split(/\s+/)[0].toLowerCase();
   const key = caller.stg ? 'georgen' : caller.owner ? 'julian' : vorname !== 'julian' && liste[vorname] ? vorname : 'alle';
   const a = liste[key] || liste.alle;
-  const hallo = 'Hausmeisterei, juten Tach' + (caller.name ? ', ' + caller.name : '') + '! ';
+  const hallo = caller.stg ? 'Hallo ' + (caller.name || 'St. Georgen') + '! Hier ist die Hausmeisterei. '
+    : 'Hausmeisterei, juten Tach' + (caller.name ? ', ' + caller.name : '') + '! ';
   const raum = a.raum || (caller.room ? 'der Raum des Telefons (' + caller.room + ')' : '');
   return {
     greeting: short ? hallo + 'Was soll es sein? Sag Auswahl, dann lese ich sie vor.'
