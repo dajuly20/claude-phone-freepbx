@@ -183,18 +183,21 @@ configs:
           name: Orakel
           type: claude
           agent: http://127.0.0.1:3408          # → agent-orakel (stärkeres Modell, wissen-telefon ohne Privates) – Julian 24.12.
+          agent_extern: http://127.0.0.1:3404   # Anrufer von außen: ohne Nachschlagen (nachschlagenErlaubt)
           hotline: 43-orakel
           password: ${EXT_943_PASSWORD}
         "944":
           name: Guru
           type: claude
           agent: http://127.0.0.1:3406          # → agent-guru, nur Zugang wissen-telefon (:8771, ohne Privates)
+          agent_extern: http://127.0.0.1:3404
           hotline: 44-guru
           password: ${EXT_944_PASSWORD}
         "945":
           name: Messias
           type: claude
-          agent: http://127.0.0.1:3404          # → Service agent-hotlines
+          agent: http://127.0.0.1:3406          # → agent-guru, teilt sich den Dienst mit dem Guru (Julian 24.12.)
+          agent_extern: http://127.0.0.1:3404
           hotline: 45-messias
           password: ${EXT_945_PASSWORD}
         "946":
@@ -421,7 +424,7 @@ services:
       start_period: 20s
       retries: 2
 
-  agent-guru:                            # Guru (944) – wie agent-hotlines, aber mit Wissensdatenbank (wissen-telefon, nur lesen)
+  agent-guru:                            # Guru (944) und Messias (945) – wie agent-hotlines, aber mit Wissensdatenbank (wissen-telefon, nur lesen)
     logging:
       driver: json-file
       options:

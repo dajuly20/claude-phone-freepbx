@@ -127,9 +127,12 @@ async function runConversationLoop(endpoint, dialog, callUuid, options) {
     wsPort,
     initialContext = null,
     skipGreeting = false,
-    deviceConfig = null,
+    deviceConfig: rawDeviceConfig = null,
     maxTurns = 20
   } = options;
+  // Hotlines mit Wissensdatenbank: angerufene Nummern außerhalb der Anlage bekommen den Dienst ohne Werkzeuge (24.12.)
+  const deviceConfig = rawDeviceConfig?.agent_extern && !/^\d{2,4}$/.test(String(options.callee || ''))
+    ? require('./extension-handlers').ohneNachschlagen(rawDeviceConfig) : rawDeviceConfig;
   // Ersatzstimme: einmal pro Anruf vorher die Fräulein-Ansage (wie CallSession.speech)
   let ersatzAngesagt = false;
   const ttsService = {

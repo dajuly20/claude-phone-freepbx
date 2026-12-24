@@ -24,7 +24,8 @@ test('Konfiguration: getrennte Dienste, Guru und Fräulein-WG nur mit wissen-tel
   assert.match(book['700'].agent_wg, /:3407$/);
   assert.match(book['944'].agent, /:3406$/);
   assert.match(book['943'].agent, /:3408$/);
-  for (const ext of ['942', '945', '946', '947', '948']) assert.match(book[ext].agent, /:3404$/, ext);
+  assert.match(book['945'].agent, /:3406$/);
+  for (const ext of ['942', '946', '947', '948']) assert.match(book[ext].agent, /:3404$/, ext);
   assert.ok(compose.services['agent-vermittlung-wg'].volumes.some(v => v.startsWith('./agents/vermittlung-wg/.claude:/agent/.claude')));
   for (const d of ['agents/vermittlung-wg/.claude', 'agents/guru/.claude', 'agents/orakel/.claude', 'agents/homeassistant/.claude']) {
     const mcp = JSON.parse(fs.readFileSync(path.join(root, d, 'mcp.json'), 'utf8'));

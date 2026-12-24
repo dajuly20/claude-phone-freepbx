@@ -368,7 +368,29 @@ function kennungFuer(caller) {
 }
 
 /** type: claude – plain conversation with one agent */
+/**
+ * Darf der Anrufer über die Hotlines nachschlagen (wissen-telefon)? Nur interne Telefone, St. Georgen und Julian mit
+ * seiner PIN. Von außen, auch mit WG-PIN, nicht: dann läuft das Gespräch über agent_extern, ein Dienst ganz ohne Werkzeuge.
+ */
+function nachschlagenErlaubt(pbxCaller) {
+  const p = pbxCaller || {};
+  if (p.extern) return p.extern.toLowerCase() === (process.env.OWNER_PERSON || 'julian').toLowerCase();
+  return /^\d{3,4}$/.test(p.ext || '') || /georgen/i.test(p.ort || '');
+}
+const OHNE_NACHSCHLAGEN = '[NACHSCHLAGEN] Bei diesem Anrufer hast du keine Wissensdatenbank. Fragen zu WG, Haus, Geräten, Telefonanlage, ' +
+  'Technik oder Bewohnern: sag in deiner Rolle offen, dass du das hier nicht weißt. Nichts erfinden, nichts ankündigen.';
+
+/** Gerät für einen Anrufer ohne Nachschlage-Recht (unverändert, wenn es ohnehin nichts nachschlagen kann) */
+function ohneNachschlagen(device) {
+  return device.agent_extern ? { ...device, agent: device.agent_extern,
+    prompt: [device.prompt, OHNE_NACHSCHLAGEN].filter(Boolean).join('\n') } : device;
+}
+
 async function handleClaude(call, device) {
+  if (device.agent_extern && !nachschlagenErlaubt(call.pbxCaller)) {
+    device = ohneNachschlagen(device);
+    log('CLAUDE ' + device.extension + ' Anrufer von außen – ohne Nachschlagen');
+  }
   if (!(await agentReady(call, device))) return;
   const caller = identifyCaller(call.callerId, call.pbxCaller);
   // eigener Schlüssel: ein Anruf beim Fräulein (700) soll die Auswahl hier nicht verkürzen
@@ -909,5 +931,5 @@ async function runExtension(call, device, ctx) {
 
 module.exports = {
   handOverToRechner, RECHNER_HANDOVER_HINT,
-  auswahlFuer, kennungFuer, konferenzNamen, runExtension, TRANSFER_RE, withDurchwahl, identifyCaller, addressBookPrompt, operatorGreeting, spokenDigits,
+  auswahlFuer, kennungFuer, handleClaude, nachschlagenErlaubt, ohneNachschlagen, konferenzNamen, runExtension, TRANSFER_RE, withDurchwahl, identifyCaller, addressBookPrompt, operatorGreeting, spokenDigits,
   operatorAgentUrl, rechnerErlaubt, rechnerErlaubtFuer, matchKeyword, operatorSilenceText, menuTarget, menuTransfer, withMenuHint, inCallKeys, MENU_RE, OPERATOR_KEYWORDS, starHashMap, calledRecently, recite };
