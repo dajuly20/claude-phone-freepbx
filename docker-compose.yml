@@ -116,6 +116,7 @@ configs:
           # Hausmeisterin statt Bahnsprecher (Julian 24.12.: am Telefon zu schlecht zu verstehen) – stimmen/hausmeisterin-umstellung.md
           voice: p2Wol3C7j3rHbfOrbL18           # „die Oma aus Berlin“, wie Claudia (701)
           greeting: "Hausmeisterei, juten Tach! Was kann ich für dich tun? Sprich nach dem Ton. Null für das Menü."
+          greeting_stg: "Hallo Ernst oder Renate! Hier ist die Hausmeisterei. Was kann ich für dich tun? Sprich nach dem Ton. Null für das Menü."   # Snom 503
           callback_intro: "Hier ist die Hausmeisterei, du hattest aufgelegt."
           thinking_phrases:
             - "Moment, ick kiek ma nach."
@@ -161,7 +162,7 @@ configs:
         "943":
           name: Orakel
           type: claude
-          agent: http://127.0.0.1:3404          # → Service agent-hotlines
+          agent: http://127.0.0.1:3406          # → agent-guru (wissen-telefon, ohne Privates) – Julian 24.12.
           hotline: 43-orakel
           password: ${EXT_943_PASSWORD}
         "944":
@@ -400,7 +401,7 @@ services:
       start_period: 20s
       retries: 2
 
-  agent-guru:                            # Guru (944) – wie agent-hotlines, aber mit Julians Wissensdatenbank (MCP wissen, nur lesen)
+  agent-guru:                            # Guru (944) und Orakel (943) – wie agent-hotlines, aber mit Wissensdatenbank (wissen-telefon, nur lesen)
     logging:
       driver: json-file
       options:

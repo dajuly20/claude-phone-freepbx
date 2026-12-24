@@ -181,3 +181,18 @@ test('St. Georgen (fritz-stg): „Ach, Ernst …“, wie intern, ohne Nebenstell
   assert.match(g, /Ach, St\. Georgen!/);
   assert.doesNotMatch(g, /Nebenstelle|0 1 2/);
 });
+
+test('Snom 503 (St. Georgen): „Hallo Ernst oder Renate!“, zurückrufbar, Bereich eltern, kein 701', () => {
+  const { rechnerErlaubtFuer } = require('../lib/extension-handlers');
+  const c = identifyCaller('503', { ext: '503', person: '', name: 'Ernst oder Renate', geraet: 'Snom 821',
+    ort: 'St. Georgen, bei Ernst und Renate' });
+  assert.strictEqual(c.stg, true);
+  assert.strictEqual(c.owner, false);
+  assert.strictEqual(operatorGreeting(c), 'Fernamt, Vermittlung. Hallo Ernst oder Renate! Wen soll ich stöpseln?');
+  assert.strictEqual(operatorGreeting(c, { short: true }), 'Hallo Ernst oder Renate! Wen soll ich stöpseln?');
+  assert.match(c.line, /„eltern“\), nicht die WG/);
+  assert.doesNotMatch(c.line, /nicht zurückrufbar/);
+  process.env.RECHNER_NUR_JULIAN = 'false';
+  assert.strictEqual(rechnerErlaubtFuer(c), false);
+  delete process.env.RECHNER_NUR_JULIAN;
+});

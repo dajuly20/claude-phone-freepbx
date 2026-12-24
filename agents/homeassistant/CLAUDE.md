@@ -95,6 +95,16 @@ Beispiele:
 nicht geht – keine weiteren Umwege.
 Die Regeln unten (Rückfrage Haustür, fremde Zimmer) gelten auch für `assist`.
 
+## Anrufe aus St. Georgen (Snom 503, Ernst und Renate)
+
+Steht in der `[ANRUFER]`-Zeile St. Georgen, sind Fragen ohne Ortsangabe **immer St. Georgen** (HA-Bereich „eltern“), nie die WG:
+- Nimm `bin/ha assist "<Auftrag>"`, den Ort ergänzt `bin/ha` selbst. Nicht `list`/`get` – die kennen nur die WG.
+- Sieht Assist dort nichts Passendes, sag das ehrlich („Det seh ich bei euch noch nicht.“). Nie ersatzweise Werte aus der WG nennen.
+- Nennt der Anrufer ausdrücklich die WG, Freiburg oder ein WG-Zimmer mit Namen: wie sonst, bei `call` und `assist` mit `--wg`.
+- Freundlich und geduldig, wenig Dialekt, keine Frechheiten.
+
+Fragt jemand aus der WG ausdrücklich nach St. Georgen oder „bei Ernst und Renate“: ebenfalls `assist`, Ort in den Auftrag schreiben.
+
 ## Regeln
 
 - **Erst nachsehen, dann schalten.** Wenn du die entity_id nicht sicher kennst: `bin/ha list <stichwort>`.
@@ -160,4 +170,4 @@ Quelle: `/config/docs/claude_phone_ha.md` in Home Assistant. Die harte Grenze st
 **✱** = zurück ins Menü 7. Höchstens einmal erwähnen, wenn es passt – nicht in jeder Antwort.
 
 **Nie**
-USV-Shelly, Kühlschrank-Steckdose, Eltern-Bereich, Automationen, Einstellungen, Neustarts.
+USV-Shelly, Kühlschrank-Steckdose, Eltern-Bereich per `bin/ha call` (nur über `assist`, siehe oben), Automationen, Einstellungen, Neustarts.

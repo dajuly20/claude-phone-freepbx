@@ -26,6 +26,9 @@
  *                                            Assist agent – same exposed entities and
  *                                            rights as Julian's Home Assistant Voice
  *
+ * Anrufer aus St. Georgen (Snom 503, stg…): call und assist meinen St. Georgen (HA-Bereich „eltern“).
+ * Nur mit --wg, wenn der Anrufer ausdrücklich die WG genannt hat, geht es um die WG.
+ *
  * Needs HA_URL and HA_TOKEN in the environment.
  */
 
@@ -34,6 +37,8 @@ const path = require('path');
 
 const PERMISSIONS_FILE = path.join(__dirname, '..', 'permissions.json');
 const { HA_URL, HA_TOKEN, CLAUDE_PHONE_CALLER } = process.env;
+
+const STG_CALLER = /^(503|stg.*)$/.test(CLAUDE_PHONE_CALLER || '');
 
 function fail(msg) {
   console.error('ha: ' + msg);
@@ -119,6 +124,11 @@ async function cmdCall(perm, service, entity, rest) {
   if (!service || !entity || !service.includes('.')) {
     fail('ha call <domain.service> <entity_id> [feld=wert ...] [--confirmed]');
   }
+  const wg = rest.includes('--wg');
+  if (STG_CALLER && !wg) {
+    fail('Der Anrufer ist in St. Georgen, das hier ist die WG. Ohne Ortsangabe: ha assist "<Auftrag>". Nur wenn er ausdrücklich die WG meint: mit --wg.');
+  }
+  rest = rest.filter((a) => a !== '--wg');
   const confirmed = rest.includes('--confirmed');
   const fields = {};
   for (const arg of rest.filter((a) => a !== '--confirmed')) {
@@ -198,14 +208,19 @@ async function cmdEvents(perm, entity, days) {
  */
 async function cmdAssist(args) {
   let conv = null;
+  let wg = false;
   const words = [];
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--conv') conv = args[++i];
+    else if (args[i] === '--wg') wg = true;
     else words.push(args[i]);
   }
   const text = words.join(' ').trim();
   if (!text) fail('ha assist "<Auftrag>" [--conv <id>]');
-  const body = { text, language: 'de' };
+  // Ort im Text statt nur im Prompt: „Licht im Wohnzimmer aus“ von der 503 darf nie das WG-Wohnzimmer treffen
+  const ort = STG_CALLER && !wg ? 'Der Anrufer ist in St. Georgen. Gemeint sind nur Geräte im Bereich „Eltern“ (St. Georgen), ' +
+    'nie die der WG. Gibt es dort nichts Passendes, sag das und schalte nichts. Auftrag: ' : '';
+  const body = { text: ort + text, language: 'de' };
   if (process.env.HA_ASSIST_AGENT) body.agent_id = process.env.HA_ASSIST_AGENT;
   if (conv) body.conversation_id = conv;
   const res = await api('POST', '/api/conversation/process', body);

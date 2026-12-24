@@ -136,6 +136,15 @@ function identifyCaller(callerId, pbxCaller) {
     const person = (pbxCaller.person || '').toLowerCase();
     const name = person ? (pbxCaller.name && !/georgen/i.test(pbxCaller.name) ? pbxCaller.name
       : person[0].toUpperCase() + person.slice(1)) : '';
+    // Snom 503 bei Ernst und Renate (24.12.): Nebenstelle der Anlage, also zurückrufbar; meist ohne Person
+    if (/^\d+$/.test(pbxCaller.ext || '')) {
+      const wer = name || (/georgen|^nebenstelle\b/i.test(pbxCaller.name || '') ? '' : pbxCaller.name) || 'Ernst oder Renate';
+      return { owner: false, name: wer, stg: true, stgSnom: true, extension: pbxCaller.ext, sprechpause: !!pbxCaller.sprechpause,
+        line: '[ANRUFER] aus St. Georgen, Nebenstelle ' + pbxCaller.ext + ' – ' + wer + ' (Julians Eltern). ' +
+          'Behandle den Anruf wie einen internen: in die WG durchstellen ist erlaubt, Rückruf auf die ' + pbxCaller.ext + ' geht. ' +
+          'Duze, sei freundlich und geduldig, keine Frechheiten und kein Grummeln. ' +
+          'Fragen zu Haus und Geräten ohne Ortsangabe meinen St. Georgen (Home-Assistant-Bereich „eltern“), nicht die WG.' };
+    }
     return { owner: false, name, stg: true, extension: pbxCaller.ext || id, sprechpause: !!pbxCaller.sprechpause,
       line: '[ANRUFER] aus St. Georgen (Leitung fritz-stg), ' + (name || 'Person unbekannt') +
         '. Behandle den Anruf wie einen internen: in die WG durchstellen ist erlaubt. ' +
@@ -217,6 +226,7 @@ function calledRecently(caller, callerId, now = Date.now()) {
 
 function operatorGreeting(caller, opts = {}) {
   if (caller.sprechpause) return READY_GREETING;
+  if (caller.stgSnom) return (opts.short ? '' : OPERATOR_INTRO) + 'Hallo ' + caller.name + '! Wen soll ich stöpseln?';
   // St. Georgen: „Ach, Ernst …“ – auch beim erneuten Anruf persönlich, nur kürzer
   if (caller.stg) {
     const hallo = caller.name ? 'Ach, ' + caller.name + '! ' : 'Ach, St. Georgen! ';
@@ -320,14 +330,15 @@ async function recite(call, device, response) {
 /** type: claude – plain conversation with one agent */
 async function handleClaude(call, device) {
   if (!(await agentReady(call, device))) return;
-  const callerLine = identifyCaller(call.callerId, call.pbxCaller).line;
+  const caller = identifyCaller(call.callerId, call.pbxCaller);
+  const callerLine = caller.line;
   const sprechpause = call.pbxCaller && call.pbxCaller.sprechpause;
   const sprachtext = call.pbxCaller && call.pbxCaller.sprachtext;
   enableKeyTransfers(call, inCallKeys(device, call), 'CLAUDE ' + device.extension);
   await call.converse(device.agent, {
     // Schon gesprochen (nach dem Piep der Anlage) → keine Begrüßung, direkt beantworten
     greeting: sprachtext ? null : sprechpause ? (device.ready_greeting || READY_GREETING)
-      : device.greeting || 'Hallo! Hier ist ' + device.name + '. Wie kann ich dir helfen?',
+      : (caller.stgSnom && device.greeting_stg) || device.greeting || 'Hallo! Hier ist ' + device.name + '. Wie kann ich dir helfen?',
     firstTranscript: sprachtext,
     devicePrompt: withMenuHint(device, [device.prompt || '', callerLine].join('\n')),
     menuTarget: menuTarget(device),
@@ -596,7 +607,7 @@ async function handleOperator(call, device, ctx) {
       log('OPERATOR silent caller – ' + text);
       await call.say(text);
     },
-    silenceHints: fromConference ? [] : [{
+    silenceHints: fromConference || caller.stgSnom ? [] : [{
       ms: device.reveal_after_ms === undefined ? OPERATOR_REVEAL_MS : device.reveal_after_ms,
       run: async function() {
         revealed = true;
