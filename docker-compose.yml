@@ -162,7 +162,7 @@ configs:
         "943":
           name: Orakel
           type: claude
-          agent: http://127.0.0.1:3406          # → agent-guru (wissen-telefon, ohne Privates) – Julian 24.12.
+          agent: http://127.0.0.1:3408          # → agent-orakel (stärkeres Modell, wissen-telefon ohne Privates) – Julian 24.12.
           hotline: 43-orakel
           password: ${EXT_943_PASSWORD}
         "944":
@@ -401,7 +401,7 @@ services:
       start_period: 20s
       retries: 2
 
-  agent-guru:                            # Guru (944) und Orakel (943) – wie agent-hotlines, aber mit Wissensdatenbank (wissen-telefon, nur lesen)
+  agent-guru:                            # Guru (944) – wie agent-hotlines, aber mit Wissensdatenbank (wissen-telefon, nur lesen)
     logging:
       driver: json-file
       options:
@@ -420,6 +420,32 @@ services:
       - ./agents/guru:/agent:ro
     ports:
       - "127.0.0.1:3406:3333"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3333/health"]
+      interval: 60s
+      timeout: 15s
+      start_period: 20s
+      retries: 2
+
+  agent-orakel:                          # Orakel (943) – wie agent-guru, aber stärkeres Modell (Julian 24.12.: „super, super schlau“)
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "3"
+    build:
+      context: .
+      dockerfile: claude-agent/Dockerfile
+    restart: unless-stopped
+    environment:
+      CLAUDE_CODE_OAUTH_TOKEN: ${CLAUDE_CODE_OAUTH_TOKEN:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      CLAUDE_MODEL: ${ORAKEL_MODEL:-claude-sonnet-5-6}
+      CLAUDE_SKIP_PERMISSIONS: "false"   # nur wissen-Lesewerkzeuge (agents/orakel/.claude/settings.json)
+    volumes:
+      - ./agents/orakel:/agent:ro
+    ports:
+      - "127.0.0.1:3408:3333"
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3333/health"]
       interval: 60s

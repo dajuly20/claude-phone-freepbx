@@ -11,9 +11,11 @@ test('Guru und Orakel haben wissen (nur lesend), die anderen nicht', () => {
   const compose = yaml.load(fs.readFileSync(path.join(root, 'docker-compose.yml'), 'utf8'));
   const book = yaml.load(compose.configs.telefonbuch.content).extensions;
   assert.match(book['944'].agent, /:3406$/);   // Guru nur über wissen-telefon (ohne Privates)
-  assert.match(book['943'].agent, /:3406$/);
+  assert.match(book['943'].agent, /:3408$/);   // eigener Dienst, stärkeres Modell
   for (const ext of ['942', '945', '946', '947', '948']) assert.match(book[ext].agent, /:3404$/, ext);
   assert.ok(compose.services['agent-guru'].volumes.some(v => v.startsWith('./agents/guru:')));
+
+  assert.ok(compose.services['agent-orakel'].volumes.some(v => v.startsWith('./agents/orakel:')));
 
   const guru = JSON.parse(fs.readFileSync(path.join(root, 'agents/guru/.claude/settings.json'), 'utf8')).permissions;
   assert.ok(guru.allow.includes('mcp__wissen__suchen'));
