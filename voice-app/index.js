@@ -224,6 +224,9 @@ function initializeServers() {
   // ========== CALLBACK WATCH ("ruf mich an, wenn …") ==========
   httpServer.app.use("/api", require("./lib/callback-watch").router);
   console.log("[" + new Date().toISOString() + "] CALLBACK WATCH enabled (/api/callback-watch)");
+  require("./lib/callback-watch").restore(process.env.CALLBACK_FILE || "/app/data/callbacks.json");
+  // Nach 0 oder 7 gesprochen und aufgelegt: Auftrag trotzdem erledigen
+  require("./lib/sprache-aufgelegt").start({ deviceRegistry: deviceRegistry, claudeBridge: claudeBridge });
   httpServer.app.use("/api", require("./lib/dial7").router);
   console.log("[" + new Date().toISOString() + "] DIAL7 enabled (/api/dial7: " + require("./lib/dial7").ALLOWED.join(",") + ")");
 

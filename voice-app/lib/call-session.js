@@ -92,13 +92,14 @@ const BARGE_IN_GRACE_MS = process.env.BARGE_IN_GRACE_MS !== undefined ? Number(p
  * Create the callbacks an agent asked for (⏰ RÜCKRUF lines).
  * @returns {{ok: number, failed: string[]}}
  */
-function scheduleCallbacks(response, { callerId, device } = {}) {
+function scheduleCallbacks(response, { callerId, device, nurIntern } = {}) {
   const callbackWatch = require('./callback-watch');
   const result = { ok: 0, failed: [] };
   for (const m of String(response || '').matchAll(CALLBACK_RE)) {
     try {
       const j = JSON.parse(m[1]);
       const wenn = j.wenn || {};
+      if (nurIntern && !/^[2-9]\d{1,3}$/.test(String(j.an || callerId))) throw new Error('nur interne Nummern');
       const w = callbackWatch.add({
         to: j.an || callerId, message: j.ansage, device: device,
         minutes: j.in_minuten, at: j.um, conversation: j.gespraech === true, context: j.kontext,
@@ -749,7 +750,8 @@ class CallSession {
         log('AFTER-HANGUP Rückfrage nicht gehört – Rückruf');
         r = await ask(AFTER_HANGUP_QUESTION, [devicePrompt || '', CALLBACK_HINT].filter(Boolean).join('\n'));
       }
-      const cb = scheduleCallbacks(r, { callerId: this.callerId, device: this.device && this.device.extension });
+      const cb = scheduleCallbacks(r, { callerId: this.callerId, device: this.device && this.device.extension,
+        nurIntern: this.rueckrufNurIntern });
       log('AFTER-HANGUP fertig (' + cb.ok + ' Rückruf(e)' + (cb.failed.length ? ', ' + cb.failed.length + ' abgelehnt' : '') + ')');
       return r;
     } catch (err) {

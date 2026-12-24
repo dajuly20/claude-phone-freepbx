@@ -14,24 +14,68 @@
  *   DELETE /api/callback-watch/:id
  *
  * Only a change counts: if the value already matches when the watch starts,
- * it waits until it has left and comes back. Watches live in memory (gone
- * after a restart) and expire after `hours`.
+ * it waits until it has left and comes back. Watches expire after `hours`.
+ * Sie überleben einen Neustart (restore(): Datei im Volume). Beim Start Überfälliges wird nur nachgeholt, wenn es
+ * höchstens 30 min alt ist und nicht nachts (22–8 Uhr); jeder Rückruf höchstens einmal.
  */
 
 const express = require('express');
 const axios = require('axios');
 const crypto = require('crypto');
+const fs = require('fs');
 
 const POLL_MS = Number(process.env.CALLBACK_POLL_MS) || 15000;
 const MAX_WATCHES = 20;
 const watches = new Map();
 let timer = null;
+let file = null;          // erst restore() schaltet das Speichern ein
+let pausedUntil = 0;
+const LATE_MS = 30 * 60000;
+const START_DELAY_MS = 40000;   // erst müssen die Nebenstellen wieder angemeldet sein
 let deps = { haGet: null, placeCall: null, callStatus: null };
 const RETRY_MINUTES = Number(process.env.CALLBACK_RETRY_MINUTES) || 2;
 const RETRY_WATCH_MS = Number(process.env.CALLBACK_RETRY_WATCH_MS) || 150000;
 
 function log(msg) {
   console.log('[' + new Date().toISOString() + '] CALLBACK ' + msg);
+}
+
+/** Nach jeder Änderung; erst daneben schreiben, dann umbenennen, damit nie eine halbe Datei liegt */
+function save() {
+  if (!file) return;
+  try {
+    fs.writeFileSync(file + '.tmp', JSON.stringify([...watches.values()]), { mode: 0o600 });
+    fs.renameSync(file + '.tmp', file);
+  } catch (err) { log('Speichern fehlgeschlagen: ' + err.message); }
+}
+
+function startPolling() {
+  if (!timer) timer = setInterval(() => { pollAll().catch(() => {}); }, POLL_MS);
+}
+
+/** Beim Start: gespeicherte Rückrufe laden */
+function restore(path, now = Date.now(), delayMs = START_DELAY_MS) {
+  file = path;
+  let list = [];
+  try {
+    list = JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch (err) {
+    if (err.code !== 'ENOENT') {
+      log('gespeicherte Rückrufe nicht lesbar: ' + err.message);
+      try { fs.renameSync(file, file + '.defekt'); } catch (e) { /* bleibt liegen */ }
+    }
+  }
+  const hour = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Berlin', hour: '2-digit', hourCycle: 'h23' }).format(now));
+  const night = hour >= 22 || hour < 8;
+  for (const w of Array.isArray(list) ? list : []) {
+    if (w.due && w.due < now && (night || now - w.due > LATE_MS)) {
+      log(w.id + ' beim Neustart verpasst, wird nicht nachgeholt (fällig ' + new Date(w.due).toISOString() + ')');
+    } else watches.set(w.id, w);
+  }
+  save();
+  pausedUntil = now + delayMs;
+  log(watches.size + ' Rückruf(e) nach Neustart übernommen');
+  if (watches.size) startPolling();
 }
 
 /** Current value of an entity's state or attribute from Home Assistant */
@@ -105,7 +149,8 @@ function normalizeValues(values) {
 }
 
 async function fire(w, why) {
-  watches.delete(w.id);
+  if (!watches.delete(w.id)) return;   // schon ausgelöst oder gelöscht
+  save();                              // vor dem Anruf: ein Neustart jetzt darf ihn nicht wiederholen
   log(w.id + ' ' + why + ' → Anruf an ' + w.to);
   try {
     const callId = await deps.placeCall(w);
@@ -125,6 +170,7 @@ async function checkOne(w) {
   if (Date.now() > w.expires) {
     log(w.id + ' abgelaufen (' + w.entity + ')');
     watches.delete(w.id);
+    save();
     return;
   }
   let value;
@@ -138,14 +184,18 @@ async function checkOne(w) {
   if (w.last === null) {                 // baseline
     w.last = value;
     w.armed = !hit;
+    save();
     return;
   }
+  const changed = value !== w.last;
   if (!hit) w.armed = true;
   w.last = value;
+  if (changed) save();
   if (hit && w.armed) await fire(w, w.entity + (w.attribute ? '.' + w.attribute : '') + ' = ' + value);
 }
 
 async function pollAll() {
+  if (Date.now() < pausedUntil) return;
   for (const w of [...watches.values()]) await checkOne(w);
   if (!watches.size && timer) {
     clearInterval(timer);
@@ -181,7 +231,8 @@ function add({ entity, values, to, message, attribute, device, hours, minutes, a
       ', Anruf an ' + to + ' (' + h + ' h)');
   }
   watches.set(w.id, w);
-  if (!timer) timer = setInterval(() => { pollAll().catch(() => {}); }, POLL_MS);
+  save();
+  startPolling();
   checkOne(w).catch(() => {});        // baseline right away
   return w;
 }
@@ -204,7 +255,9 @@ router.get('/callback-watch', (req, res) => {
 });
 
 router.delete('/callback-watch/:id', (req, res) => {
-  res.json({ success: watches.delete(req.params.id) });
+  const success = watches.delete(req.params.id);
+  save();
+  res.json({ success });
 });
 
 function setup(opts = {}) {
@@ -217,6 +270,8 @@ function _reset() {
   watches.clear();
   if (timer) clearInterval(timer);
   timer = null;
+  file = null;
+  pausedUntil = 0;
 }
 
-module.exports = { router, setup, add, pollAll, checkOne, parseAt, _reset, watches, retryIfUnanswered };
+module.exports = { router, setup, restore, add, pollAll, checkOne, parseAt, _reset, watches, retryIfUnanswered };

@@ -206,7 +206,7 @@ function addressBookPrompt(transcript) {
 // Feste Sätze kurz halten – sie werden gecacht.
 const OPERATOR_INTRO = 'Fernamt, Vermittlung. ';
 const OPERATOR_QUESTION = 'Wen soll ich stöpseln? Eine bestimmte Person, oder etwas aus dem Hauptmenü – ' +
-  'Personen, Musik, Hotlines, Durchsage, Mailbox, Home Assistant, To-do-Liste oder Einstellungen?';
+  'Personen, Musik, Spiel und Spaß, Durchsage, Mailbox, Home Assistant, To-do-Liste oder Einstellungen?';
 // Über die Sprechpause gekommen: der Anrufer hat schon angefangen zu reden
 const READY_GREETING = 'Ja? Was kann ich für dich tun?';
 
@@ -496,7 +496,7 @@ const OPERATOR_DTMF_MAP = { 2: '20', 3: '30', 4: '40', 5: '50', 6: '60', 7: '7',
 const MENU_MAIN = () => String(process.env.MENU_TARGET_MAIN || MAIN_MENU());   // direkt ins Menü (0*)
 const CONFERENCE_ROOM = () => String(process.env.CONFERENCE_ROOM || '29');
 const OPERATOR_MENU_TEXT = 'Oder wähle aus dem Hauptmenü: Personen und Bereiche die 2, Musik die 3, ' +
-  'Hotlines und Sprachassistenten die 4, Durchsage die 5, Mailbox die 6, Home Assistant die 7, ' +
+  'Spiel und Spaß die 4, Durchsage die 5, Mailbox die 6, Home Assistant die 7, ' +
   'To-do-Liste die 8, Einstellungen die 9.';
 
 // Said on its own (filler words aside) → straight through, no Claude round
@@ -508,7 +508,8 @@ const OPERATOR_KEYWORDS = {
   'mailbox': '60', 'mailboxen': '60', 'anrufbeantworter': '60',
   'home assistant': '7', 'homeassistant': '7', 'home assistent': '7', 'smart home': '7',
   'konferenz': CONFERENCE_ROOM(), 'konferenzraum': CONFERENCE_ROOM(), 'telefonkonferenz': CONFERENCE_ROOM(),
-  'hotline': '40', 'hotlines': '40', 'sprachassistent': '40', 'sprachassistenten': '40',
+  'hotline': '40', 'hotlines': '40', 'spiel und spaß': '40', 'spiel und spass': '40',
+  'telefonspiel': '418', 'telefonspiele': '418',
   'todo': '80', 'to do': '80', 'todo liste': '80', 'to do liste': '80', 'todoliste': '80',
   'aufgaben': '80', 'aufgabenliste': '80', 'bugliste': '80', 'wunschliste': '80'
 };

@@ -81,3 +81,48 @@ test('⏰ RÜCKRUF lines from any agent are scheduled, default number = caller',
   assert.deepStrictEqual(tos, ['24', '502']);
   cw._reset();
 });
+
+test('Neustart: gespeicherte Rückrufe kommen wieder, Überfälliges höchstens 30 min und nie nachts, jeder nur einmal', async () => {
+  const fs = require('fs');
+  const file = require('path').join(fs.mkdtempSync(require('path').join(require('os').tmpdir(), 'cw-')), 'callbacks.json');
+  const tag = Date.parse('2026-12-24T12:00:00Z');
+  const nacht = Date.parse('2026-12-24T23:00:00Z');
+  const min = 60000;
+  let calls = setupFake(['docked']);
+  cw.restore(file, tag, 0);                      // noch keine Datei
+  cw.add({ to: '502', message: 'später', minutes: 60 });
+  cw.add({ to: '500', message: 'robo', entity: 'vacuum.stroborobo', values: 'cleaning' });
+  await flush();
+  assert.strictEqual(fs.statSync(file).mode & 0o777, 0o600);
+
+  calls = setupFake(['cleaning', 'cleaning']);   // Neustart; inzwischen ist der Staubsauger losgefahren
+  cw.restore(file, Date.now(), 0);
+  assert.deepStrictEqual([...cw.watches.values()].map(w => w.message).sort(), ['robo', 'später']);
+  await cw.pollAll();
+  assert.deepStrictEqual(calls.map(w => w.message), ['robo']);
+  assert.deepStrictEqual(JSON.parse(fs.readFileSync(file)).map(w => w.message), ['später']);
+
+  const alt = (t) => fs.writeFileSync(file, JSON.stringify([10, 40].map(m => ({ id: 'x' + m, to: '502', message: m + ' min', due: t - m * min, expires: t }))));
+  alt(tag);
+  calls = setupFake(['x']);
+  cw.restore(file, tag, 0);
+  assert.deepStrictEqual([...cw.watches.keys()], ['x10']);
+  const w = cw.watches.get('x10');
+  w.due = Date.now() - 1;
+  await Promise.all([cw.checkOne(w), cw.checkOne(w)]);
+  assert.strictEqual(calls.length, 1);
+  assert.deepStrictEqual(JSON.parse(fs.readFileSync(file)), []);
+
+  alt(nacht);
+  setupFake(['x']);
+  cw.restore(file, nacht, 0);
+  assert.strictEqual(cw.watches.size, 0);
+
+  fs.writeFileSync(file, '{kaputt');
+  setupFake(['x']);
+  cw.restore(file, tag, 0);
+  assert.strictEqual(cw.watches.size, 0);
+  assert.ok(fs.existsSync(file + '.defekt'));
+  cw._reset();
+  fs.rmSync(require('path').dirname(file), { recursive: true });
+});

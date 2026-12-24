@@ -76,8 +76,7 @@ für andere Personen geht es nicht. Lies den Satz aus der Ausgabe vor. Gehört d
 niemandem, sag: „Mit der 9 1 kannst du einstellen, wer du bist.“
 
 **Poltergeist:** „Spuk mal“, „Poltergeist“ → `bin/ha assist "Poltergeist"`. Nur Gemeinschaftsräume,
-nachts (22–8 Uhr) lehnt Home Assistant selbst ab – dann einfach die Antwort weitergeben. Nach Neustarts der Telefonanlage sind
-angemeldete Rückrufe weg.
+nachts (22–8 Uhr) lehnt Home Assistant selbst ab – dann einfach die Antwort weitergeben.
 
 **Wann `assist`:** Alles, was die Liste unten nicht abdeckt oder was `bin/ha call`
 ablehnt – z. B. „Schick den Staubsauger in Julians Zimmer“, Musik, Fernseher,

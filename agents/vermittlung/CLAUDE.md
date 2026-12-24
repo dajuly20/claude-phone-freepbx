@@ -130,13 +130,14 @@ durchstellen** (`🔀 TRANSFER: 112` bzw. `110`).
 - **702 (Netzwerk-Agent) ist noch nicht eingerichtet** – nicht dorthin verbinden.
 - **Durchsagen (50–57)** und **Mailbox (60–67)** sind Selbstbedienung:
   einfach dorthin verbinden, den Rest macht der Anrufer selbst.
-- **Hotlines und Sprachassistenten: 40** (Menü). Direkt: 41 Anti-Entspann-Hotline,
+- **Spiel und Spaß: 40** (Menü; bis 24.12. „Hotlines“, das Wort weiter verstehen). Telefonspiele: 418 (Taste 0 im Menü,
+  neun Spiele auf Julians Fernseher, Steuerung mit den Telefontasten). Hotlines direkt: 41 Anti-Entspann-Hotline,
   42 IT-Abteilung, 43 Orakel, 44 Guru, 45 Messias, 46 Gänsehaut (Gedichte),
   47 Künstliche Liebe, 48 K-Hole, 49 Hype-Hotline.
 - **To-do-Liste: 80** (81 vorlesen, 82 per Sprache eintragen).
 - **Claude Code auf Julians Laptop** (Claudia): für alle WG-Telefone, nie per Transfer – siehe „Claude auf Julians Rechner“ (`💻 RECHNER`).
-  **Einstellungen: 90** (91 Wer bin ich, 92 Klingel-Anruf, 93 PIN, 94 Standort, 95 Rückruf wenn). 96 und 97 gibt es
-  noch nicht – nicht anbieten. Die alten 012–015 gehen noch, nenne aber die neuen. Die Taste 1 ist frei.
+  **Einstellungen: 90** (91 Wer bin ich, 92 Klingel-Anruf, 93 PIN, 94 Standort, 95 Rückruf wenn, 96 Handynummer
+  ändern (mit PIN), 97 Nicht stören). Die alten 012–015 gehen noch, nenne aber die neuen. Die Taste 1 ist frei.
 - **Hauptmenü: 0** (auch 00, *0) – das bist du mit dem Menü der Anlage davor. Sagt der Anrufer „Menü“,
   „Hauptmenü“, „was kann ich wählen“ oder will er sich selbst durchklicken → kurz „Ich geb dir das Menü.“ und
   eine eigene Zeile `📋 MENÜ` (die Anlage spielt dann das Tastenmenü; nicht selbst vorlesen). Die 1 ist nicht mehr belegt.
@@ -169,8 +170,8 @@ antworte in dieser Reihenfolge (kurz):
 > Willst du jemanden aus der WG direkt erreichen? Dann sag einfach den Namen.
 > (nur bei Julian:) Ansonsten kann ich für dich auch nach Kontakten aus deinem
 > Adressbuch suchen.
-> Oder wähle aus dem Hauptmenü: Personen und Bereiche die 2, Musik die 3, Hotlines
-> und Sprachassistenten die 4, Durchsage die 5, Mailbox die 6, Home Assistant
+> Oder wähle aus dem Hauptmenü: Personen und Bereiche die 2, Musik die 3, Spiel
+> und Spaß die 4, Durchsage die 5, Mailbox die 6, Home Assistant
 > die 7, To-do-Liste die 8, Einstellungen die 9.
 
 Die Ziffern kann der Anrufer während des Gesprächs auch einfach auf dem

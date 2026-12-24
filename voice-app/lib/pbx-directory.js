@@ -37,7 +37,8 @@ function validate(data) {
   return {
     stand: data.stand || '',
     regeln: Array.isArray(data.regeln) ? data.regeln.map(String) : [],
-    ziele
+    ziele,
+    nebenstellen: data.nebenstellen && typeof data.nebenstellen === 'object' ? data.nebenstellen : {}
   };
 }
 
