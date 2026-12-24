@@ -116,7 +116,23 @@ configs:
           # Hausmeisterin statt Bahnsprecher (Julian 24.12.: am Telefon zu schlecht zu verstehen) – stimmen/hausmeisterin-umstellung.md
           voice: p2Wol3C7j3rHbfOrbL18           # „die Oma aus Berlin“, wie Claudia (701)
           greeting: "Hausmeisterei, juten Tach! Was kann ich für dich tun? Sprich nach dem Ton. Null für das Menü."
-          greeting_stg: "Hallo Ernst oder Renate! Hier ist die Hausmeisterei. Was kann ich für dich tun? Sprich nach dem Ton. Null für das Menü."   # Snom 503
+          # Auswahl je Anrufer (Julian 24.12.): erst ansagen, dann sprechen. Schlüssel: georgen, Vorname, sonst „alle“.
+          # Beim erneuten Anruf binnen einer Stunde nur kurz. raum = gilt, wenn der Anrufer keinen Raum nennt.
+          auswahl:
+            georgen:
+              raum: St. Georgen (Home-Assistant-Bereich „eltern“)
+              text: "Bei euch in St. Georgen: Wohnzimmertisch, Stehlampe, Dachboden, Fernseher oder WLAN."
+            julian:
+              raum: Julians Zimmer
+              text: "In deinem Zimmer: Licht, Rollos, Heizung, Verstärker, oder eine Szene wie Film, Arbeiten oder Gemütlich. Sonst sag Allgemeinbereich."
+            lars:
+              raum: Zimmer von Lars
+              text: "In deinem Zimmer: Licht. Im Allgemeinbereich: Licht, Heizung im Bad, Musik im Wohnzimmer oder der Staubsauger."
+            silvan:
+              raum: Silvans Zimmer
+              text: "In deinem Zimmer: Licht oder Heizung. Im Allgemeinbereich: Licht, Heizung im Bad, Musik im Wohnzimmer oder der Staubsauger."
+            alle:
+              text: "Im Allgemeinbereich: Licht in Wohnzimmer, Küche, Flur und Esszimmer, Heizung im Bad, Musik im Wohnzimmer oder der Staubsauger."
           callback_intro: "Hier ist die Hausmeisterei, du hattest aufgelegt."
           thinking_phrases:
             - "Moment, ick kiek ma nach."

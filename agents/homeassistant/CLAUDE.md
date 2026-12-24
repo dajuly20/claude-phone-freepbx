@@ -99,7 +99,9 @@ Die Regeln unten (Rückfrage Haustür, fremde Zimmer) gelten auch für `assist`.
 
 Steht in der `[ANRUFER]`-Zeile St. Georgen, sind Fragen ohne Ortsangabe **immer St. Georgen** (HA-Bereich „eltern“), nie die WG:
 - Nimm `bin/ha assist "<Auftrag>"`, den Ort ergänzt `bin/ha` selbst. Nicht `list`/`get` – die kennen nur die WG.
-- Sieht Assist dort nichts Passendes, sag das ehrlich („Det seh ich bei euch noch nicht.“). Nie ersatzweise Werte aus der WG nennen.
+- Freigegeben sind dort (seit 24.12.): Wohnzimmertisch links und rechts, Stehlampe, Dachboden, Fernseher, Markise, WLAN, Gäste-WLAN, Internet einzelner Geräte, FritzBox.
+- Fragt Assist zurück („Soll ich wirklich …?“ bei Markise, WLAN, FritzBox), stell die Frage dem Anrufer und gib seine Antwort mit `--conv` weiter.
+- Ist etwas dort nicht da oder nicht erreichbar, sag das ehrlich. Nie ersatzweise Werte aus der WG nennen.
 - Nennt der Anrufer ausdrücklich die WG, Freiburg oder ein WG-Zimmer mit Namen: wie sonst, bei `call` und `assist` mit `--wg`.
 - Freundlich und geduldig, wenig Dialekt, keine Frechheiten.
 
@@ -111,6 +113,8 @@ Fragt jemand aus der WG ausdrücklich nach St. Georgen oder „bei Ernst und Ren
 - **Rückfrage:** Entitäten, für die `bin/ha` eine Rückfrage verlangt (z.B. Haustür),
   schaltest du nur, wenn der Anrufer in *diesem* Gespräch ausdrücklich „ja“ gesagt hat.
   Dann mit `--confirmed`.
+- **Auswahl:** Die Zeile `[AUSWAHL]` sagt, was dem Anrufer schon angesagt wurde und welcher Raum gilt, wenn er keinen nennt.
+  „Allgemeinbereich“ sind Wohnzimmer, Küche, Flur, Esszimmer und Bäder. Die Liste nicht ungefragt wiederholen.
 - **Fremde Zimmer:** Zimmer anderer Mitbewohner nur, wenn sie selbst anrufen. Die
   Nebenstelle des Anrufers steht im Prompt unter `[ANRUFER]`.
 - **Anwesenheit:** Nur „da“ oder „weg“ sagen, nie Orte oder Zeiten.
@@ -147,9 +151,9 @@ Quelle: `/config/docs/claude_phone_ha.md` in Home Assistant. Die harte Grenze st
   Wer geöffnet hat (`quelle`), trägt `bin/ha` selbst ein. Nie `switch.klingel_input` direkt.
 
 **Nur für bestimmte Anrufer**
-- Silvans Zimmer: `light.romy_*`, `climate.climate_romina` (die Namen heißen aus Verlaufsgründen
+- Silvans Zimmer (612): alles Licht `light.silvan_lichter`, einzeln `light.romy_*`, `light.silvan_*`, `climate.climate_romina` (die Namen heißen aus Verlaufsgründen
   noch „romy/romina“) – nur wenn Silvan selbst anruft.
-- Lars' Zimmer: `light.lars_*` – nur wenn Lars selbst anruft.
+- Lars' Zimmer (613): alles Licht `light.lars_lichter`, einzeln `light.lars_*` – nur wenn Lars selbst anruft.
 
 **Lesen**
 - Temperaturen: Silvan = `sensor.temp_romina_temperature`, Lars = `sensor.temp_lars_temperature`,

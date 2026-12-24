@@ -1,5 +1,5 @@
 {
-  "_hinweis": "Aus /config/docs/claude_phone_ha.md (Home Assistant). Was hier nicht steht, ist verboten. SILVAN_/LARS_NEBENSTELLE durch die echten Nebenstellen ersetzen. _services = nur diese Dienste erlaubt.",
+  "_hinweis": "Aus /config/docs/claude_phone_ha.md (Home Assistant). Was hier nicht steht, ist verboten. Eigene Zimmer: 612 = Silvan, 613 = Lars. _services = nur diese Dienste erlaubt.",
   "read": [
     "sensor.*_temperature",
     "sensor.*_humidity",
@@ -46,6 +46,7 @@
     "media_player.sony_wohnzimmer",
     "vacuum.stroborobo",
     "light.romy_*",
+    "light.silvan_*",
     "light.lars_*",
     "scene.*"
   ],
@@ -231,6 +232,12 @@
       "_services": [
         "turn_on"
       ]
+    },
+    "light.silvan_*": {
+      "brightness_pct": [
+        1,
+        100
+      ]
     }
   },
   "confirm": {
@@ -238,13 +245,16 @@
   },
   "callers": {
     "light.romy_*": [
-      "SILVAN_NEBENSTELLE"
+      "612"
     ],
     "climate.climate_romina": [
-      "SILVAN_NEBENSTELLE"
+      "612"
     ],
     "light.lars_*": [
-      "LARS_NEBENSTELLE"
+      "613"
+    ],
+    "light.silvan_*": [
+      "612"
     ]
   }
 }

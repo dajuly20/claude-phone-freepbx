@@ -327,20 +327,44 @@ async function recite(call, device, response) {
   return true;
 }
 
+/**
+ * 703 (Julian 24.12.): erst die passende Auswahl ansagen, dann zuhören. St. Georgen → Geräte dort, Julian/Lars/Silvan →
+ * eigenes Zimmer zuerst, alle anderen → Allgemeinbereich. Texte im Telefonbuch (auswahl).
+ * @returns {{greeting: string, prompt: string}|null}
+ */
+function auswahlFuer(device, caller, short) {
+  const liste = device.auswahl;
+  if (!liste) return null;
+  const vorname = String(caller.name || '').trim().split(/\s+/)[0].toLowerCase();
+  const key = caller.stg ? 'georgen' : caller.owner ? 'julian' : vorname !== 'julian' && liste[vorname] ? vorname : 'alle';
+  const a = liste[key] || liste.alle;
+  const hallo = 'Hausmeisterei, juten Tach' + (caller.name ? ', ' + caller.name : '') + '! ';
+  const raum = a.raum || (caller.room ? 'der Raum des Telefons (' + caller.room + ')' : '');
+  return {
+    greeting: short ? hallo + 'Was soll es sein? Sag Auswahl, dann lese ich sie vor.'
+      : hallo + a.text + ' Was soll es sein? Sprich nach dem Ton. Null für das Menü.',
+    prompt: '[AUSWAHL] Diesem Anrufer angeboten: „' + a.text + '“ Will er die Auswahl hören, lies genau das vor. ' +
+      'Nennt er nur ein Stichwort daraus, frag kurz, was damit passieren soll. ' +
+      (raum ? 'Nennt er keinen Raum, gilt: ' + raum + '.' : 'Nennt er keinen Raum, frag kurz nach.')
+  };
+}
+
 /** type: claude – plain conversation with one agent */
 async function handleClaude(call, device) {
   if (!(await agentReady(call, device))) return;
   const caller = identifyCaller(call.callerId, call.pbxCaller);
-  const callerLine = caller.line;
+  // eigener Schlüssel: ein Anruf beim Fräulein (700) soll die Auswahl hier nicht verkürzen
+  const recent = !!device.auswahl && calledRecently({ extension: device.extension + ':' + (caller.extension || call.callerId) });
+  const auswahl = auswahlFuer(device, caller, recent);
   const sprechpause = call.pbxCaller && call.pbxCaller.sprechpause;
   const sprachtext = call.pbxCaller && call.pbxCaller.sprachtext;
   enableKeyTransfers(call, inCallKeys(device, call), 'CLAUDE ' + device.extension);
   await call.converse(device.agent, {
     // Schon gesprochen (nach dem Piep der Anlage) → keine Begrüßung, direkt beantworten
     greeting: sprachtext ? null : sprechpause ? (device.ready_greeting || READY_GREETING)
-      : (caller.stgSnom && device.greeting_stg) || device.greeting || 'Hallo! Hier ist ' + device.name + '. Wie kann ich dir helfen?',
+      : (auswahl && auswahl.greeting) || device.greeting || 'Hallo! Hier ist ' + device.name + '. Wie kann ich dir helfen?',
     firstTranscript: sprachtext,
-    devicePrompt: withMenuHint(device, [device.prompt || '', callerLine].join('\n')),
+    devicePrompt: withMenuHint(device, [device.prompt || '', caller.line, auswahl && auswahl.prompt].filter(x => x !== null).join('\n')),
     menuTarget: menuTarget(device),
     timeout: device.timeout || 60,
     thinkingPhrases: device.thinking_phrases,
@@ -865,5 +889,5 @@ async function runExtension(call, device, ctx) {
 
 module.exports = {
   handOverToRechner, RECHNER_HANDOVER_HINT,
-  konferenzNamen, runExtension, TRANSFER_RE, withDurchwahl, identifyCaller, addressBookPrompt, operatorGreeting, spokenDigits,
+  auswahlFuer, konferenzNamen, runExtension, TRANSFER_RE, withDurchwahl, identifyCaller, addressBookPrompt, operatorGreeting, spokenDigits,
   operatorAgentUrl, rechnerErlaubt, rechnerErlaubtFuer, matchKeyword, operatorSilenceText, menuTarget, menuTransfer, withMenuHint, inCallKeys, MENU_RE, OPERATOR_KEYWORDS, starHashMap, calledRecently, recite };
