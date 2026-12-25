@@ -230,7 +230,7 @@ function initializeServers() {
   httpServer.app.use("/api", require("./lib/dial7").router);
   console.log("[" + new Date().toISOString() + "] DIAL7 enabled (/api/dial7: " + require("./lib/dial7").ALLOWED.join(",") + ")");
 
-  // Status "Claude Code auf Julians Laptop" (Nebenstelle 701) → MQTT für die Anlage
+  // Status "Claudia erreichbar" (Nebenstelle 701) → MQTT für die Anlage
   var claudePc = Object.values(deviceRegistry.getAll()).find(function(d) {
     return d.type === "host" && d.hostConfig;
   });

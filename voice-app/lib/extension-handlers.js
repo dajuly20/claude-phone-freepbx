@@ -17,7 +17,7 @@ const HANGUP_RE = /📴\s*AUFLEGEN/i;
 const VORTRAG_RE = /📜\s*VORTRAG:\s*([a-z0-9_-]+)/i;
 const RECHNER_RE = /💻\s*RECHNER/i;
 const MENU_RE = /📋\s*MEN(Ü|UE)/i;   // Anrufer will ins Tastenmenü (Julian 22.12.)
-const RECHNER_TARGETS = ['701', '13', '013'];   // nie per REFER (Anlage lässt 701 nur für Julian zu)   // Fräulein gibt an Claude auf Julians Rechner weiter (0 und 1 zusammengelegt)
+const RECHNER_TARGETS = ['701', '13', '013'];   // nie per REFER (Anlage lässt 701 nur für Julian zu)   // Fräulein gibt an Claudia weiter (0 und 1 zusammengelegt)
 
 // Raute/Stern in Gesprächen mit 700–703: # = Bug/Wunsch aufsprechen (Anlage), ✱ = zurück ins Hauptmenü
 // (bei 703 ins Menü 7). Je Nebenstelle: star_hash: false/true, bug_target, star_target.
@@ -620,8 +620,8 @@ async function handleOperator(call, device, ctx) {
     fromConference ? '[KONFERENZ] Der Anrufer kommt per Taste aus dem Konferenzraum ' + fromConference +
       '. Wen er nennt, holst du mit "👥 KONFERENZ: <nummern>" dazu. Will er niemanden (mehr), schreibe ' +
       '"📴 AUFLEGEN" – die Anlage holt ihn von selbst zurück in den Raum. Kein TRANSFER.' : '',
-    rechnerErlaubtFuer(caller) ? '[RECHNER] Will der Anrufer etwas an Julians Rechner machen oder „Claude fragen“ (Claude ' +
-      'Code auf Julians Laptop, Claudia), schreibe statt eines Transfers eine eigene Zeile "💻 RECHNER" – das Gespräch geht ' +
+    rechnerErlaubtFuer(caller) ? '[RECHNER] Will der Anrufer zu Claudia oder „Claude fragen“ (Claude Code auf dem ' +
+      'Server Hermes; auch wer noch „Julians Laptop“ oder „Julians Rechner“ sagt), schreibe statt eines Transfers eine eigene Zeile "💻 RECHNER" – das Gespräch geht ' +
       'dann mit Claudia weiter.' + (caller.owner ? '' : ' (Freigegeben für alle WG-Telefone, Julian 23.12.)') : '',
     'Zum Durchstellen schreibe eine eigene Zeile "🔀 TRANSFER: <nummer>" zusätzlich zur VOICE_RESPONSE.'
   ].filter(Boolean).join('\n');
@@ -716,11 +716,11 @@ async function handleOperator(call, device, ctx) {
       if (MENU_RE.test(response) && menuTarget(device)) {
         return (await transferTo(menuTarget(device), 'Menü', false)) ? 'stop' : 'continue';
       }
-      // "💻 RECHNER": an Claude auf Julians Rechner weitergeben (nur Julian, nur wenn online)
+      // "💻 RECHNER": an Claudia (701) weitergeben (nur Julian, nur wenn online)
       if (RECHNER_RE.test(response)) {
         rechner = rechnerErlaubtFuer(caller) ? await findRechner(ctx) : null;
         if (rechner) return 'stop';
-        await call.say(rechnerErlaubtFuer(caller) ? 'Julians Rechner ist gerade nicht erreichbar. Ich kann dich solange anders verbinden.'
+        await call.say(rechnerErlaubtFuer(caller) ? 'Claudia ist gerade nicht erreichbar. Ich kann dich solange anders verbinden.'
           : RECHNER_NEIN());
         return 'continue';
       }
@@ -753,11 +753,11 @@ async function handleOperator(call, device, ctx) {
       const match = response.match(TRANSFER_RE);
       if (!match) return 'continue';
       if (fromConference && match[1] === fromConference) return 'stop'; // Anlage holt ihn zurück
-      // 701 (Claude auf Julians Laptop) nie per REFER – nur Julian, und dann im selben Gespräch
+      // 701 (Claudia) nie per REFER – nur Julian, und dann im selben Gespräch
       if (RECHNER_TARGETS.includes(match[1])) {
         rechner = rechnerErlaubtFuer(caller) ? await findRechner(ctx) : null;
         if (rechner) return 'stop';
-        await call.say(rechnerErlaubtFuer(caller) ? 'Julians Rechner ist gerade nicht erreichbar.' : RECHNER_NEIN());
+        await call.say(rechnerErlaubtFuer(caller) ? 'Claudia ist gerade nicht erreichbar.' : RECHNER_NEIN());
         return 'continue';
       }
       return (await transferTo(match[1], 'Claude', true)) ? 'stop' : 'continue';
@@ -794,7 +794,7 @@ async function handOverToRechner(call, rechner, caller) {
   });
 }
 
-/** Julian's laptop (type host) if its claude-api-server answers right now – no wake-up */
+/** Host behind 701 (Claudia) if its claude-api-server answers right now – no wake-up */
 async function findRechner(ctx) {
   const dev = Object.values(ctx.deviceRegistry.getAll()).find(d => d.type === 'host' && d.hostConfig);
   if (!dev) return null;
@@ -839,7 +839,7 @@ async function waitForHost(call, host) {
 }
 
 /** type: host – check, optionally wake, then talk to the host's Claude */
-// Claude auf Julians Rechner hat volle Rechte auf dem Laptop. Solange Julian nicht anders entscheidet, nur für ihn –
+// Claudia (701) hat volle Rechte auf ihrem Rechner (seit 24.12. eigener Benutzer auf Hermes, vorher Julians Laptop). Solange Julian nicht anders entscheidet, nur für ihn –
 // unabhängig davon, was die Anlage durchlässt (23.12.: Anlage öffnet 701 für alle WG-Telefone).
 // Julian 23.12. (direkt bestätigt): „Ja, volle Rechte“ für alle WG-Telefone → RECHNER_NUR_JULIAN=false in der .env.
 // Wieder einschalten: RECHNER_NUR_JULIAN=true. Nie: von außen ohne Julians PIN, St. Georgen, Gast-Empfang (704).
@@ -864,7 +864,7 @@ async function handleHost(call, device) {
   const hostName = host.name || host.id;
   if (!rechnerErlaubt(call)) {
     log('HOST ' + host.id + ' abgelehnt: Anrufer ist nicht Julian (' + call.callerId + ')');
-    await call.say(rechnerNurJulian() ? 'Das ist Julians Rechner. Nur für Julian.' : 'Das ist Julians Rechner. Nur von den WG-Telefonen.');
+    await call.say(rechnerNurJulian() ? 'Zu Claudia darf nur Julian.' : 'Claudia geht nur von den WG-Telefonen.');
     return;
   }
 

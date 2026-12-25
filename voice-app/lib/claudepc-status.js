@@ -1,5 +1,5 @@
 /**
- * Status "Claude Code auf Julians Laptop" für die Telefonanlage.
+ * Status "Claudia (701) erreichbar" für die Telefonanlage.
  * Prüft jede Minute den Rechner hinter der Nebenstelle 701 (type: host) und
  * veröffentlicht retained nach MQTT:
  *   pbx2026/claudepc/status   {"status":"online"|"offline","ts":"<ISO>"}
