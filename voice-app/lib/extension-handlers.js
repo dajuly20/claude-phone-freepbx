@@ -621,8 +621,8 @@ async function handleOperator(call, device, ctx) {
       '. Wen er nennt, holst du mit "👥 KONFERENZ: <nummern>" dazu. Will er niemanden (mehr), schreibe ' +
       '"📴 AUFLEGEN" – die Anlage holt ihn von selbst zurück in den Raum. Kein TRANSFER.' : '',
     rechnerErlaubtFuer(caller) ? '[RECHNER] Will der Anrufer zu Claudia oder „Claude fragen“ (Claude Code auf dem ' +
-      'Server Hermes; auch wer noch „Julians Laptop“ oder „Julians Rechner“ sagt), schreibe statt eines Transfers eine eigene Zeile "💻 RECHNER" – das Gespräch geht ' +
-      'dann mit Claudia weiter.' + (caller.owner ? '' : ' (Freigegeben für alle WG-Telefone, Julian 23.12.)') : '',
+      'Server Hermes; auch wer noch „Julians Laptop“ oder „Julians Rechner“ sagt), schreibe statt eines Transfers eine eigene Zeile "💻 RECHNER" und sage nur ' +
+      'kurz, dass du sie holst. Du bist nicht Claudia; sie meldet sich gleich selbst. Fragen über Claudia beantwortest du selbst, ohne diese Zeile.' + (caller.owner ? '' : ' (Freigegeben für alle WG-Telefone, Julian 23.12.)') : '',
     'Zum Durchstellen schreibe eine eigene Zeile "🔀 TRANSFER: <nummer>" zusätzlich zur VOICE_RESPONSE.'
   ].filter(Boolean).join('\n');
 
