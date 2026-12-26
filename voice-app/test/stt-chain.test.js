@@ -39,3 +39,21 @@ test('faster_whisper bekommt „de“, Cloud-Anbieter „de-DE“', async () => 
   try { assert.strictEqual(await stt.transcribe(Buffer.alloc(640), { sampleRate: 16000 }), 'ja'); assert.deepStrictEqual(lang, ['de-DE', 'de']); }
   finally { axios.post = orig; stt._sttDownUntil.clear(); delete process.env.HA_STT_PROVIDERS; }
 });
+
+test('Whisper wird nur einzeln gefragt, auch nach einem Fehler', async () => {
+  process.env.HA_STT_PROVIDERS = 'stt.faster_whisper';
+  let laufend = 0, max = 0, n = 0; const orig = axios.post;
+  axios.post = async () => {
+    max = Math.max(max, ++laufend);
+    await new Promise(r => setTimeout(r, 10));
+    laufend--;
+    if (++n === 1) throw new Error('weg');
+    return { data: { text: 'ja', result: 'success' } };
+  };
+  const stt = require('../lib/whisper-client');
+  try {
+    const r = await Promise.allSettled([1, 2, 3].map(() => stt.transcribe(Buffer.alloc(640), { sampleRate: 16000 })));
+    assert.deepStrictEqual(r.map(x => x.status), ['rejected', 'fulfilled', 'fulfilled']);
+    assert.strictEqual(max, 1);
+  } finally { axios.post = orig; stt._sttDownUntil.clear(); delete process.env.HA_STT_PROVIDERS; }
+});

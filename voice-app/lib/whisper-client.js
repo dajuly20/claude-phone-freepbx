@@ -129,6 +129,14 @@ function sttProviders() {
     .split(",").map(s => s.trim()).filter(Boolean);
 }
 
+// Unser Whisper-Container (1 GB) lief bei gleichzeitigen Anfragen ins Speicherlimit (26.12.): immer nur eine zur Zeit
+let whisperReihe = Promise.resolve();
+function einzeln(anfrage) {
+  const lauf = whisperReihe.then(anfrage);
+  whisperReihe = lauf.catch(() => {});
+  return lauf;
+}
+
 async function transcribeHomeAssistant(audioBuffer, options = {}) {
   const all = sttProviders();
   const now = Date.now();
@@ -139,6 +147,7 @@ async function transcribeHomeAssistant(audioBuffer, options = {}) {
       const text = provider === "openai"
         ? await transcribeOpenAI(audioBuffer, options)
         : provider === "sprachdienst" ? await transcribeSprachdienst(audioBuffer, options)
+        : provider.includes("whisper") ? await einzeln(() => transcribeHaProvider(provider, audioBuffer, options))
         : await transcribeHaProvider(provider, audioBuffer, options);
       if (sttDownUntil.has(provider)) {
         sttDownUntil.delete(provider);
