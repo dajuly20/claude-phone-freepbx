@@ -14,8 +14,8 @@ services:
       - --initial-prompt=Telefon der WG. Julian, Lars, Silvan, Claudia, Hausmeisterin, Fräulein. Mailbox, Durchsage, Rückruf, Licht, Rollos, Heizung, Küche, Bad, Flur, Einkaufsliste, Milch, SWR3.
     ports: ["192.168.188.222:10300:10300"]
     volumes: ["whisper:/data"]
-    mem_limit: 1000m
-    memswap_limit: 1000m
+    mem_limit: 1200m
+    memswap_limit: 1200m
     restart: unless-stopped
   piper:
     image: rhasspy/wyoming-piper
