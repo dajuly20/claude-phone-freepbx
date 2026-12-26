@@ -12,7 +12,7 @@ services:
       - --language=de
       - --beam-size=1
       - --initial-prompt=Telefon der WG. Julian, Lars, Silvan, Claudia, Hausmeisterin, Fräulein. Mailbox, Durchsage, Rückruf, Licht, Rollos, Heizung, Küche, Bad, Flur, Einkaufsliste, Milch, SWR3.
-    ports: ["10300:10300"]
+    ports: ["192.168.188.222:10300:10300"]
     volumes: ["whisper:/data"]
     mem_limit: 1000m
     memswap_limit: 1000m
@@ -20,7 +20,7 @@ services:
   piper:
     image: rhasspy/wyoming-piper
     command: --voice de_DE-kerstin-low
-    ports: ["10200:10200"]
+    ports: ["192.168.188.222:10200:10200"]
     volumes: ["piper:/data"]
     mem_limit: 400m
     memswap_limit: 400m
