@@ -51,7 +51,7 @@ const AUFGELEGT = /, hat aufgelegt$/.test(KENNUNG);
 
 // St. Georgen hat keinen Zugang zum Staubsauger der WG (Julian, 26.12.), auch nicht mit --wg; Stand lesen geht mit ha get
 const AUS_STG = STG_CALLER || /Ort: St\. Georgen/.test(KENNUNG);
-const ROBO = /saug|robo|vacuum|\bwisch|\bputz/i;
+const ROBO = /saug|robo|vacuum|\b(auf|ab|durch|weg|ge)?wisch|putz|sauber|reinig|\b(auf|aus|ge)?feg/i;   // „zwischen“ ist kein Wischen
 const ROBO_GESPERRT = 'Den Staubsauger gibt es an diesem Telefon nicht: starten, anhalten und zur Basis schicken ist für St. Georgen gesperrt, auch mit --wg. ' +
   'Kurz und freundlich ablehnen. Nur nach dem Stand gefragt? bin/ha get vacuum.stroborobo';
 

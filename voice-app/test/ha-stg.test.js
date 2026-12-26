@@ -101,7 +101,9 @@ test('bin/ha: St. Georgen startet, stoppt und schickt den Staubsauger nie, WG un
     HA_URL: 'http://127.0.0.1:' + srv.address().port, HA_TOKEN: 'x', CLAUDE_PHONE_CALLER: caller, CLAUDE_PHONE_KENNUNG: kennung } }, err => r(err ? err.code : 0)));
   const auftraege = [['call', 'vacuum.start', 'vacuum.stroborobo', '--wg'], ['call', 'vacuum.return_to_base', 'vacuum.stroborobo', '--wg'],
     ['call', 'script.robo_saugen', 'script.robo_saugen', '--wg', '--confirmed'],
-    ...['Schick den Staubsauger in die Küche', 'Saug in der WG das Wohnzimmer', 'Halt den StroboRobo an', 'Putz die Küche'].map(t => ['assist', t, '--wg'])];
+    ['call', 'script.robo_ort_saugen', 'script.robo_ort_saugen', 'ort=kuehlschrank', '--wg', '--confirmed'],
+    ...['Saug vor dem Kühlschrank', 'Putz unter dem Esstisch', 'Wisch an der Wohnungstür', 'Mach vor dem Kühlschrank sauber', 'Bitte den Flur aufwischen',
+      'Reinige das Bad', 'Feg die Küche', 'Schick den Staubsauger in die Küche', 'Saug in der WG das Wohnzimmer', 'Halt den StroboRobo an', 'Putz die Küche'].map(t => ['assist', t, '--wg'])];
   try {
     // 503, Leitung St. Georgen mit fremder Nummer (nur die Kennung verrät den Ort), Leitung stg
     for (const [c, k] of [['503', ''], ['07724123', 'Ernst, nicht Julian, Ort: St. Georgen'], ['stg-1', '']]) {
@@ -111,6 +113,8 @@ test('bin/ha: St. Georgen startet, stoppt und schickt den Staubsauger nie, WG un
     assert.strictEqual(await ha('503', '', 'get', 'vacuum.stroborobo'), 0);
     assert.strictEqual(await ha('503', '', 'assist', 'Stehlampe aus'), 0);
     assert.match(JSON.parse(seen[1]).text, /Staubsauger der WG nie starten.*Auftrag: Stehlampe aus$/);
+    assert.strictEqual(await ha('503', '', 'assist', 'Licht zwischen Tisch und Tür aus'), 0);
+    seen.pop();
     assert.strictEqual(await ha('500', '', 'call', 'vacuum.start', 'vacuum.stroborobo'), 0);
     assert.strictEqual(await ha('500', '', 'assist', 'Schick den Staubsauger in die Küche'), 0);
     assert.doesNotMatch(JSON.parse(seen[3]).text, /nie starten/);
