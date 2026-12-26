@@ -81,3 +81,14 @@ test('bin/ha: Drucken nur mit Ja, SmartHome-Liste nur Julian', async () => {
     assert.strictEqual(n, 3);
   } finally { srv.close(); }
 });
+
+test('bin/ha: erinnert nach dimmbarem Licht an 💡 HELLIGKEIT, auch bei aus; Flur nicht', async () => {
+  const srv = http.createServer((req, res) => { req.resume(); res.end('{}'); });
+  await new Promise(r => srv.listen(0, '127.0.0.1', r));
+  const ha = (e) => new Promise(r => execFile(process.execPath, [HA, 'call', 'light.turn_off', e], { env: { ...process.env,
+    HA_URL: 'http://127.0.0.1:' + srv.address().port, HA_TOKEN: 'x', CLAUDE_PHONE_CALLER: '500' } }, (err, out) => r(out)));
+  try {
+    assert.match(await ha('light.lichterkette'), /💡 HELLIGKEIT/);
+    assert.doesNotMatch(await ha('light.flur_licht_hinten'), /HELLIGKEIT/);
+  } finally { srv.close(); }
+});

@@ -190,6 +190,9 @@ async function cmdCall(perm, service, entity, rest) {
   }
   await api('POST', `/api/services/${domain}/${svc}`, body);
   console.log(`ok: ${service} ${entity} ${JSON.stringify(fields)}`);
+  if (domain === 'light' && (callerKey || limits.brightness_pct)) {
+    console.log('Dimmbar, auch nach dem Ausschalten: Zeile „💡 HELLIGKEIT“ in die Antwort schreiben (außer es waren mehrere Lichter in verschiedenen Räumen).');
+  }
 }
 
 async function cmdItems(perm, entity) {
