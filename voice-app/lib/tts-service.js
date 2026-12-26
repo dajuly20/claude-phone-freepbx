@@ -2,6 +2,9 @@
  * Text-to-Speech Service
  * Generates speech audio files and returns URLs for FreeSWITCH playback.
  *
+ * SPRACHDIENST_URL set: the WG's central speech service speaks (ElevenLabs or its own substitute, own cache,
+ * see BashScripts claudeProjects/sprachdienst). Everything below is then only the emergency path.
+ *
  * ElevenLabs first; if that fails (quota used up, key invalid, outage) the
  * same text goes to Home Assistant TTS (default tts.google_translate_en_com, Deutsch – HA-Cloud seit 23.12. weg).
  * After a quota/auth error ElevenLabs is skipped for TTS_ELEVENLABS_PAUSE_MIN
@@ -73,11 +76,11 @@ function setAudioDir(dir) {
  * @param {string} text - Text being converted
  * @returns {string} Filename (without path)
  */
-function generateFilename(text) {
+function generateFilename(text, ext = 'mp3') {
   // Hash text to create unique identifier
   const hash = crypto.createHash('md5').update(text).digest('hex').substring(0, 8);
   const timestamp = Date.now();
-  return `tts-${timestamp}-${hash}.mp3`;
+  return `tts-${timestamp}-${hash}.${ext}`;
 }
 
 /**
@@ -158,12 +161,58 @@ async function generateSpeechHA(text, cacheFile = cacheName('ha', haVoiceKey(), 
   return url;
 }
 
+// Zentraler Sprachdienst (Julian, 26.12.). Er kennt Namen statt Voice-IDs; die Zuordnung kommt aus /stimmen.
+const SPRACHDIENST_PAUSE_MS = 60000;
+let sprachdienstPausedUntil = 0;
+let stimmen = null;   // Voice-ID → Name
+
+async function stimmeName(base, voiceId) {
+  if (!stimmen || !stimmen.has(voiceId)) {
+    const { data } = await axios.get(base + '/stimmen', { timeout: 3000 });
+    const neu = new Map();
+    // Varianten teilen sich eine ID: es gilt die mit dem Modell der Voice-App
+    for (const [name, s] of Object.entries(data)) if (s.modell === MODEL_ID && !neu.has(s.id)) neu.set(s.id, name);
+    stimmen = neu;
+  }
+  return stimmen.get(voiceId);
+}
+
+/** URL der Sprachdatei, oder null → Notweg (eigene Kette) */
+async function generateSpeechSprachdienst(text, voiceId, info) {
+  const base = (process.env.SPRACHDIENST_URL || '').replace(/\/$/, '');
+  if (!base || Date.now() < sprachdienstPausedUntil) return null;
+  const startTime = Date.now();
+  try {
+    const stimme = await stimmeName(base, voiceId);
+    if (!stimme) {
+      logger.warn('Stimme fehlt im Sprachdienst, eigene Kette', { voiceId });
+      return null;
+    }
+    // Der Dienst braucht bis zum Ersatz 3 s + 1 s je 50 Zeichen, dann spricht Piper noch
+    const res = await axios.post(base + '/tts', JSON.stringify({ text, stimme, rate: 16000 }),
+      { responseType: 'arraybuffer', timeout: 10000 + text.length * 30 });
+    const quelle = res.headers['x-quelle'];
+    if (quelle === 'ersatz' && info) info.fallback = true;
+    const url = saveAudio(text, res.data, generateFilename(text, 'wav'));
+    logger.info('Speech generation successful (Sprachdienst)', { stimme, quelle, latency: Date.now() - startTime, textLength: text.length });
+    return url;
+  } catch (err) {
+    // 4xx betrifft nur diese Anfrage (vielleicht heißt die Stimme jetzt anders: Liste neu holen); sonst ist der Dienst weg
+    if (err.response && err.response.status < 500) stimmen = null;
+    else sprachdienstPausedUntil = Date.now() + SPRACHDIENST_PAUSE_MS;
+    logger.warn('Sprachdienst ausgefallen, eigene Kette', { error: err.message, latency: Date.now() - startTime });
+    return null;
+  }
+}
+
 /**
- * Speech for `text`: ElevenLabs, falling back to Home Assistant TTS
+ * Speech for `text`: Sprachdienst, else ElevenLabs, falling back to Home Assistant TTS
  * @param {object} [info] - wird gefüllt: info.fallback = true, wenn die Ersatzstimme (HA) gesprochen hat
  * @returns {Promise<string>} HTTP URL to audio file
  */
 async function generateSpeech(text, voiceId = DEFAULT_VOICE_ID, info = null) {
+  const zentral = await generateSpeechSprachdienst(text, voiceId, info);
+  if (zentral) return zentral;
   const fallback = (process.env.TTS_FALLBACK || 'homeassistant') !== 'none';
   const viaHA = (t) => { if (info) info.fallback = true; return generateSpeechHA(t); };
   const elFile = cacheName('el', voiceKey(voiceId), text);
@@ -304,7 +353,7 @@ function cleanupOldFiles(maxAgeMs = 60 * 60 * 1000) {
     let deletedCount = 0;
     files.forEach(file => {
       let limit;
-      if (file.startsWith('tts-') && file.endsWith('.mp3')) limit = maxAgeMs;
+      if (file.startsWith('tts-') && /\.(mp3|wav)$/.test(file)) limit = maxAgeMs;
       else if (file.startsWith('cache-') && file.endsWith('.mp3')) limit = CACHE_DAYS * 86400000;
       else if (file.endsWith('.tmp')) limit = maxAgeMs;
       else return;
@@ -362,7 +411,7 @@ setInterval(() => {
   cleanupOldFiles();
 }, 30 * 60 * 1000).unref();
 
-function _resetPause() { elevenLabsPausedUntil = 0; }
+function _resetPause() { elevenLabsPausedUntil = 0; sprachdienstPausedUntil = 0; stimmen = null; }
 
 module.exports = {
   setVoiceGain,

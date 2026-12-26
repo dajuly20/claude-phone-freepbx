@@ -119,7 +119,7 @@ async function transcribeOpenAI(audioBuffer, options = {}) {
  * Transcribe via Home Assistant's STT API (POST /api/stt/<provider>)
  */
 // Ausweichkette (23.12.: HA-Cloud-Abo ausgelaufen, stt.home_assistant_cloud lieferte nur noch result=error).
-// HA_STT_PROVIDERS="a,b" (sonst HA_STT_PROVIDER); „openai“ als Eintrag = OpenAI Whisper. Ein ausgefallener
+// HA_STT_PROVIDERS="a,b" (sonst HA_STT_PROVIDER); „openai“ als Eintrag = OpenAI Whisper, „sprachdienst“ = zentraler Dienst. Ein ausgefallener
 // Anbieter wird STT_SKIP_MIN Minuten übersprungen; sind alle aus, werden trotzdem alle versucht.
 const STT_SKIP_MS = (Number(process.env.STT_SKIP_MIN) || 10) * 60000;
 const sttDownUntil = new Map();
@@ -138,6 +138,7 @@ async function transcribeHomeAssistant(audioBuffer, options = {}) {
     try {
       const text = provider === "openai"
         ? await transcribeOpenAI(audioBuffer, options)
+        : provider === "sprachdienst" ? await transcribeSprachdienst(audioBuffer, options)
         : await transcribeHaProvider(provider, audioBuffer, options);
       if (sttDownUntil.has(provider)) {
         sttDownUntil.delete(provider);
@@ -152,6 +153,18 @@ async function transcribeHomeAssistant(audioBuffer, options = {}) {
     }
   }
   throw lastErr;
+}
+
+/** Zentraler Sprachdienst der WG (SPRACHDIENST_URL); weicht selbst auf Whisper aus */
+async function transcribeSprachdienst(audioBuffer, { format = "pcm", sampleRate = 8000 } = {}) {
+  if (!process.env.SPRACHDIENST_URL) throw new Error("SPRACHDIENST_URL fehlt");
+  const res = await axios.post(process.env.SPRACHDIENST_URL.replace(/\/$/, "") + "/stt",
+    format === "pcm" ? pcmToWav(audioBuffer, sampleRate) : audioBuffer,
+    { timeout: 20000, headers: { "Content-Type": "audio/wav" } });
+  if (!res.data || typeof res.data.text !== "string") throw new Error("Sprachdienst: unerwartete Antwort");
+  const text = res.data.text.trim();
+  console.log("[" + new Date().toISOString() + "] STT (sprachdienst/" + res.data.quelle + ") Transcribed: " + text.substring(0, 100));
+  return text;
 }
 
 async function transcribeHaProvider(provider, audioBuffer, options = {}) {
