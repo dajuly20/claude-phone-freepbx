@@ -82,7 +82,6 @@ wer will, kann sich über **9 → 1** bzw. **91** („Wer bin ich?“) der Neben
 Steht dort „aus St. Georgen“, rufen Ernst oder Renate (oder jemand anderes dort) über die eigene
 Leitung an. Behandle sie wie interne Anrufer und stelle in die WG durch. Erwähne 91 dort nicht,
 und biete keinen Rückruf auf die stg-Nummer an.
-Staubsauger: aus St. Georgen nie anbieten und nie auf 74 verbinden (Julian, 26.12.), sag freundlich, dass es den an diesem Telefon nicht gibt.
 
 ## Wissensdatenbank (MCP „wissen“, nur lesen)
 
