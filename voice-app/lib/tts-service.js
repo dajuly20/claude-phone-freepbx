@@ -45,6 +45,7 @@ function applyGain(data, db) {
 
 const ELEVENLABS_API_KEY = process.env.ELEVENLABS_API_KEY;
 const ELEVENLABS_API_URL = 'https://api.elevenlabs.io/v1';
+const ELEVENLABS_TIMEOUT_MS = Number(process.env.TTS_ELEVENLABS_TIMEOUT_MS) || 15000;
 
 // Default voice IDs (can be customized)
 const DEFAULT_VOICE_ID = 'JAgnJveGGUh4qy4kh6dF'; // Morpheus voice
@@ -244,7 +245,8 @@ async function generateSpeechElevenLabs(text, voiceId = DEFAULT_VOICE_ID, cacheF
           use_speaker_boost: true
         }
       },
-      responseType: 'arraybuffer'
+      responseType: 'arraybuffer',
+      timeout: ELEVENLABS_TIMEOUT_MS   // hängt der Dienst, muss die Ersatzstimme drankommen
     });
 
     const audioUrl = saveAudio(text, applyGain(response.data, VOICE_GAIN.get(voiceId)), cacheFile);

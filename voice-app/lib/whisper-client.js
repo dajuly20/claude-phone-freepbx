@@ -187,7 +187,7 @@ async function transcribeHaProvider(provider, audioBuffer, options = {}) {
   if (!res.data || res.data.result !== "success") {
     throw new Error("Home Assistant STT: " + JSON.stringify(res.data));
   }
-  const text = res.data.text || "";
+  const text = (res.data.text || "").trim();   // faster-whisper stellt ein Leerzeichen voran
   console.log("[" + new Date().toISOString() + "] STT (" + provider + ") Transcribed: " + text.substring(0, 100));
   return text;
 }
