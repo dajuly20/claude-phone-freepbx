@@ -30,3 +30,12 @@ test('Standard ist ElevenLabs, nicht mehr die HA-Cloud', () => {
   delete process.env.HA_STT_PROVIDERS; delete process.env.HA_STT_PROVIDER;
   assert.deepStrictEqual(require('../lib/whisper-client').sttProviders(), ['stt.elevenlabs_sprache_zu_text']);
 });
+
+test('faster_whisper bekommt „de“, Cloud-Anbieter „de-DE“', async () => {
+  process.env.HA_STT_PROVIDERS = 'stt.a,stt.faster_whisper';
+  const lang = []; const orig = axios.post;
+  axios.post = async (url, _b, o) => { lang.push(o.headers['X-Speech-Content'].split('language=')[1]); if (/stt\.a$/.test(url)) throw new Error('weg'); return { data: { text: 'ja', result: 'success' } }; };
+  const stt = require('../lib/whisper-client');
+  try { assert.strictEqual(await stt.transcribe(Buffer.alloc(640), { sampleRate: 16000 }), 'ja'); assert.deepStrictEqual(lang, ['de-DE', 'de']); }
+  finally { axios.post = orig; stt._sttDownUntil.clear(); delete process.env.HA_STT_PROVIDERS; }
+});

@@ -162,7 +162,8 @@ async function transcribeHaProvider(provider, audioBuffer, options = {}) {
   }
 
   const wavBuffer = format === "pcm" ? pcmToWav(audioBuffer, sampleRate) : audioBuffer;
-  const locale = language.includes("-") ? language : language + "-" + language.toUpperCase();
+  // stt.faster_whisper kennt nur „de“, die Cloud-Anbieter nur „de-DE“
+  const locale = language.includes("-") || provider.includes("whisper") ? language : language + "-" + language.toUpperCase();
 
   let res;
   try {

@@ -376,8 +376,10 @@ class AudioForkSession extends EventEmitter {
         this.off('utterance', onUtterance);
         this.off('close', onClose);
         this.off('error', onError);
+        this.off('cancel', onError);
       };
 
+      this.on('cancel', onError);   // Tasten statt Sprache (Helligkeit)
       this.on('speechStart', onSpeechStart);
       this.on('utterance', onUtterance);
       this.on('close', onClose);

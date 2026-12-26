@@ -1,0 +1,30 @@
+# Ersatz für ElevenLabs, wenn das Kontingent leer ist (Julian 24.12.). Wyoming-Dienste für Home Assistant
+# (stt.faster_whisper, tts.piper). Eigenes Projekt, damit der Deploy der Voice-App sie nicht anfasst:
+#   docker compose -f docker-compose.sprache.yml up -d
+# mem_limit = memswap_limit: Reicht der Speicher nicht, stirbt nur dieser Container, die VM lagert nicht aus.
+name: sprache-ersatz
+services:
+  whisper:
+    image: rhasspy/wyoming-whisper
+    # small-int8 mit Wortliste statt base-int8: 3–4 s statt 1,2 s je Satz, dafür deutlich weniger Verhörer (gemessen 26.12.)
+    command:
+      - --model=small-int8
+      - --language=de
+      - --beam-size=1
+      - --initial-prompt=Telefon der WG. Julian, Lars, Silvan, Claudia, Hausmeisterin, Fräulein. Mailbox, Durchsage, Rückruf, Licht, Rollos, Heizung, Küche, Bad, Flur, Einkaufsliste, Milch, SWR3.
+    ports: ["10300:10300"]
+    volumes: ["whisper:/data"]
+    mem_limit: 1000m
+    memswap_limit: 1000m
+    restart: unless-stopped
+  piper:
+    image: rhasspy/wyoming-piper
+    command: --voice de_DE-kerstin-low
+    ports: ["10200:10200"]
+    volumes: ["piper:/data"]
+    mem_limit: 400m
+    memswap_limit: 400m
+    restart: unless-stopped
+volumes:
+  whisper:
+  piper:

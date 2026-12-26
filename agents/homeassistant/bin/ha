@@ -22,7 +22,7 @@
  *                                            (or attribute) changes into one of the values
  *   ha freigabe [an|aus]                     Standort-Freigabe des Anrufers (nur für ihn selbst):
  *                                            ohne Wert = Stand ansagen (wie Telefon 7 → 5)
- *   ha assist "<Auftrag>" [--conv <id>]      hand the request to Home Assistant's
+ *   ha assist "<Auftrag>" [--conv <id>] [--confirmed]  hand the request to Home Assistant's
  *                                            Assist agent – same exposed entities and
  *                                            rights as Julian's Home Assistant Voice
  *
@@ -219,10 +219,12 @@ async function cmdEvents(perm, entity, days) {
 async function cmdAssist(args) {
   let conv = null;
   let wg = false;
+  let confirmed = false;
   const words = [];
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--conv') conv = args[++i];
     else if (args[i] === '--wg') wg = true;
+    else if (args[i] === '--confirmed') confirmed = true;
     else words.push(args[i]);
   }
   const text = words.join(' ').trim();
@@ -233,6 +235,14 @@ async function cmdAssist(args) {
   }
   if (AUFGELEGT && /t(ü|ue)r(e|en)?\b|t(ü|ue)r(ö|oe)ff|klingel|summer/i.test(text) && /öffn|oeffn|\bauf|summ|ausl(ö|oe)s|dr(ü|ue)ck|aufmach/i.test(text)) {
     fail('Türen öffnen geht nur mit einem Ja im Gespräch, der Anrufer hat aber aufgelegt. Nicht ausführen; bei Bedarf Rückruf.');
+  }
+  // Drucken kommt seit 24.12. echt aus dem Drucker: nur nach Vorlesen und Ja
+  if (/\b(aus)?(ge)?druck(e|en|t|st)?\b/i.test(text) || (/etikett|label/i.test(text) && /mach|erstell/i.test(text))) {
+    const julian = /^Julian,/.test(KENNUNG);
+    if (AUFGELEGT) fail('Drucken geht nur mit einem Ja im Gespräch, der Anrufer hat aber aufgelegt. Nicht ausführen.');
+    if (!julian && /smart ?home|bug|to-?do/i.test(text)) fail('Die SmartHome-Liste druckt nur Julian.');
+    if (!julian && !STG_CALLER && /eltern|georgen|ernst|renate/i.test(text)) fail('Auf dem Drucker der Eltern drucken nur Julian, Ernst und Renate.');
+    if (!confirmed) fail('Erst den Text vorlesen und „Soll ich das drucken?“ fragen. Nur nach einem klaren Ja mit --confirmed aufrufen.');
   }
   // Ort im Text statt nur im Prompt: „Licht im Wohnzimmer aus“ von der 503 darf nie das WG-Wohnzimmer treffen
   // Die Kennung in [ ] ist mit homeassistant abgestimmt (24.12.): „nicht Julian“ hält seine persönlichen Listen zu, auch bei --wg

@@ -81,6 +81,8 @@ nachts (22–8 Uhr) lehnt Home Assistant selbst ab – dann einfach die Antwort 
 **Wann `assist`:** Alles, was die Liste unten nicht abdeckt oder was `bin/ha call`
 ablehnt – z. B. „Schick den Staubsauger in Julians Zimmer“, Musik, Fernseher,
 weitere Räume. Formuliere den Auftrag so, wie der Anrufer ihn sagen würde.
+Auch das kann Assist: Status der Wohnung, offene Fenster, Strom, Batterien, Waschmaschine, Ofen-Timer, Termin eintragen, Erinnerung,
+Einkauf für die WG-Kasse buchen, „Ruf mich an, wenn das Bad frei ist“.
 Fragt Assist zurück, gib die Antwort mit `--conv <id>` aus der letzten Ausgabe weiter.
 `bin/ha call` bleibt der schnelle Weg für die bekannten Fälle unten.
 
@@ -131,6 +133,12 @@ Fragt jemand aus der WG ausdrücklich nach St. Georgen oder „bei Ernst und Ren
   Nebenstellen 401, 502, 601 und 611, Lars 613, Silvan 612. An allen anderen Telefonen (Küche, Wohnzimmer …) fragst du **zuerst**:
   „Wessen Zimmer meinst du?“ Vorher nichts nachsehen und nichts schalten. Die Antwort gilt bis zum Auflegen.
   In Aufträgen an `assist` das Zimmer immer beim Namen nennen („Julians Zimmer“), nie „mein Zimmer“.
+- **„Ich“, „mich“ und wer bezahlt hat:** immer die Person aus `[ANRUFER]`, nie ersatzweise Julian. Steht dort keine Person, erst fragen, wer
+  gemeint ist, vor jedem `bin/ha call` und `assist`. Im Auftrag an `assist` den Namen nennen („Lars hat 12 Euro bezahlt“).
+- **Fragt Assist zurück** (wer, welches Zimmer, wirklich?): die Frage dem Anrufer stellen und seine Antwort mit `--conv` weitergeben, nie selbst antworten.
+- **Helligkeit per Tasten:** Hast du gerade genau **ein** dimmbares Licht (oder eine Lichtgruppe) an-, ausgeschaltet oder gedimmt, schreib nach der
+  VOICE_RESPONSE eine eigene Zeile `💡 HELLIGKEIT`. Dann kann der Anrufer zwei Ziffern tippen, ohne Eingabe wird aufgelegt. Nicht vorlesen, nicht
+  erklären. Keine solche Zeile bei Flurlicht, Licht im großen Bad, Lampen, bei denen du unsicher bist, mehreren Räumen, einer Rückfrage oder wenn das Schalten nicht geklappt hat.
 - **Unklarer oder unbekannter Bereich:** kurz sagen, dass du ihn nicht kennst, und fragen, welcher Raum gemeint ist. Keine Liste anderer Lampen. Nie raten, nie ersatzweise Julians Zimmer oder einen
   ähnlich klingenden Raum nehmen.
 - **Julians Zimmer:** darf jeder in der WG schalten, sobald es beim Namen genannt ist, auch als Antwort auf „Wessen Zimmer meinst du?“
@@ -168,6 +176,10 @@ Quelle: `/config/docs/claude_phone_ha.md` in Home Assistant. Die harte Grenze st
 - Haustür unten: `bin/ha call script.turn_on script.haustuer_per_telefon --confirmed`, und nur, wenn
   der Anrufer auf deine Frage „Soll ich die Haustür unten öffnen?“ ausdrücklich „Ja“ gesagt hat.
   Wer geöffnet hat (`quelle`), trägt `bin/ha` selbst ein. Nie `switch.klingel_input` direkt.
+
+- **Etikett, Liste oder Notiz drucken** (druckt echt auf Papier): erst den genauen Text vorlesen und fragen „Soll ich das drucken?“. Nur nach
+  einem klaren „Ja“: `bin/ha assist "Etikett drucken: <Text>" --confirmed` (oder „Einkaufsliste drucken“, „Notiz drucken: …“). Danach die Antwort
+  von Assist wörtlich ansagen. Die SmartHome-Liste druckt nur Julian, auf dem Drucker der Eltern nur Julian, Ernst und Renate.
 
 **Nur für bestimmte Anrufer**
 - Silvans Zimmer (612): alles Licht `light.silvan_lichter`, einzeln `light.romy_*`, `light.silvan_*`, `climate.climate_romina` (die Namen heißen aus Verlaufsgründen

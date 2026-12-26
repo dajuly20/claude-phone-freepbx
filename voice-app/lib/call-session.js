@@ -86,6 +86,11 @@ function logBarge(rec) {
 const BARGE_IN_REPEAT_MS = Number(process.env.BARGE_IN_REPEAT_MS) || 1500;   // Wiederholung nach Fehl-Abbruch
 const BARGE_IN_GREETING_MS = Number(process.env.BARGE_IN_GREETING_MS) || 1200;
 // Sprache in den ersten ms einer Ansage zählt nicht (Leitungsknacken, Echo beim Anlaufen)
+// Nach einem gesprochenen Lichtbefehl (Julian 24.12.): so lange auf zwei Ziffern warten, sonst auflegen
+const HELLIGKEIT_MS = 4000;
+const helligkeitsAuftrag = (z) => 'Der Anrufer hat Tasten gedrückt: Stell genau das eben geschaltete Licht ' +
+  (z === '00' ? 'aus.' : 'auf ' + (z === '99' ? 100 : Number(z)) + ' Prozent.');
+
 // Stille vor dem allerersten Ton (Julian 24.12.: „Man hört den Anfang eigentlich nie“). Abgespielt statt nur gewartet, damit
 // der Tonweg schon steht. Kurz, wenn der Anrufer in diesem Anruf schon etwas von der Anlage gehört hat.
 const pauseMs = (name, standard) => { const n = parseInt(process.env[name], 10); return n >= 0 ? Math.min(n, 5000) : standard; };
@@ -307,6 +312,16 @@ class CallSession {
       log('DTMF ' + this.callUuid + ': ' + digit);
       if (digit) handler(String(digit));
     });
+  }
+
+  /** Ziffer für die Helligkeit annehmen; false = kein Helligkeitsfenster offen, Taste normal behandeln */
+  taste(digit) {
+    if (typeof this.ziffern !== 'string' || !/^\d$/.test(digit)) return false;
+    this.ziffern += digit;
+    if (this.ziffern.length === 2 && this.audio) {
+      this.audio.emit('cancel', Object.assign(new Error('Tasten ' + this.ziffern), { code: 'NO_SPEECH' }));
+    }
+    return true;
   }
 
   /** Stop whatever is being played right now */
@@ -604,8 +619,22 @@ class CallSession {
       log('CONVERSATION Turn ' + turn + '/' + maxTurns + ' (' + apiUrl + ')');
 
       const hint = turn === 1 && hints.length ? hints[0] : null;
-      const transcript = pending || await this.listen(hint ? { noSpeechMs: hint.ms } : {});
+      const helligkeit = typeof this.ziffern === 'string';
+      let transcript = pending || await this.listen(helligkeit ? { noSpeechMs: HELLIGKEIT_MS } : hint ? { noSpeechMs: hint.ms } : {});
       pending = '';
+      if (helligkeit) {
+        const z = this.ziffern;
+        this.ziffern = null;
+        if (!transcript && this.active && !this.handedOff) {
+          if (/^\d\d$/.test(z)) transcript = helligkeitsAuftrag(z);
+          else if (z === '0' && menuTarget) transcript = 'Null';
+          else if (this.lastListenSilent) {
+            log('HELLIGKEIT keine Eingabe – lege auf');
+            this.endReason = 'silence';
+            return;
+          }
+        }
+      }
       if (this.handedOff) break;
       if (!this.active) {
         if (transcript && finishOnHangup && !isGoodbye(transcript)) {
@@ -700,7 +729,9 @@ class CallSession {
         const cb = scheduleCallbacks(response, { callerId: this.callerId, device: this.device && this.device.extension });
         if (cb.failed.length) await this.say('Den Rückruf konnte ich leider nicht anlegen.');
       }
-      if (onResponse && (await onResponse(response)) === 'stop') return;
+      const weiter = onResponse && await onResponse(response);
+      if (weiter === 'stop') return;
+      if (weiter === 'helligkeit') this.ziffern = '';   // ab jetzt sammelt taste() zwei Ziffern
     }
 
     if (turn >= maxTurns && this.active && !this.handedOff) {

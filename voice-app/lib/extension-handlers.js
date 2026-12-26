@@ -14,6 +14,7 @@ const { parseYesNo, sleep } = require('./call-session');
 
 const TRANSFER_RE = /🔀\s*TRANSFER:\s*\*?\*?\s*([0-9*#+]+)/i;
 const HANGUP_RE = /📴\s*AUFLEGEN/i;
+const HELLIGKEIT_RE = /💡\s*HELLIGKEIT/i;   // 703: eben genau ein dimmbares Licht geschaltet
 const VORTRAG_RE = /📜\s*VORTRAG:\s*([a-z0-9_-]+)/i;
 const RECHNER_RE = /💻\s*RECHNER/i;
 const MENU_RE = /📋\s*MEN(Ü|UE)/i;   // Anrufer will ins Tastenmenü (Julian 22.12.)
@@ -49,6 +50,7 @@ function enableKeyTransfers(call, map, label) {
   if (!Object.keys(map).length) return;
   let busy = false;
   call.enableDtmf(async function(digit) {
+    if (call.taste && call.taste(digit)) return;
     const target = map[digit];
     if (!target || busy || call.handedOff) return;
     busy = true;
@@ -440,6 +442,7 @@ async function handleClaude(call, device) {
         log('CLAUDE hangs up (' + device.extension + ')');
         return 'stop';
       }
+      if (HELLIGKEIT_RE.test(response)) return 'helligkeit';
       return 'continue';
     }
   });
