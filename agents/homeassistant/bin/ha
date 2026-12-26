@@ -49,6 +49,12 @@ const JULIANS_ZIMMER = /^(401|502|601|611)$/.test(CLAUDE_PHONE_CALLER || '') || 
 // Nach dem Auflegen (sprache-aufgelegt) kann niemand mehr „Ja“ sagen: nichts, was eine Rückfrage braucht
 const AUFGELEGT = /, hat aufgelegt$/.test(KENNUNG);
 
+// St. Georgen hat keinen Zugang zum Staubsauger der WG (Julian, 26.12.), auch nicht mit --wg; Stand lesen geht mit ha get
+const AUS_STG = STG_CALLER || /Ort: St\. Georgen/.test(KENNUNG);
+const ROBO = /saug|robo|vacuum|\bwisch|\bputz/i;
+const ROBO_GESPERRT = 'Den Staubsauger gibt es an diesem Telefon nicht: starten, anhalten und zur Basis schicken ist für St. Georgen gesperrt, auch mit --wg. ' +
+  'Kurz und freundlich ablehnen. Nur nach dem Stand gefragt? bin/ha get vacuum.stroborobo';
+
 function fail(msg) {
   console.error('ha: ' + msg);
   process.exit(1);
@@ -133,6 +139,7 @@ async function cmdCall(perm, service, entity, rest) {
   if (!service || !entity || !service.includes('.')) {
     fail('ha call <domain.service> <entity_id> [feld=wert ...] [--confirmed]');
   }
+  if (AUS_STG && ROBO.test([service, entity, ...rest].join(' '))) fail(ROBO_GESPERRT);
   const wg = rest.includes('--wg');
   if (STG_CALLER && !wg) {
     fail('Der Anrufer ist in St. Georgen, das hier ist die WG. Ohne Ortsangabe: ha assist "<Auftrag>". Nur wenn er ausdrücklich die WG meint: mit --wg.');
@@ -232,6 +239,7 @@ async function cmdAssist(args) {
   }
   const text = words.join(' ').trim();
   if (!text) fail('ha assist "<Auftrag>" [--conv <id>]');
+  if (AUS_STG && ROBO.test(text)) fail(ROBO_GESPERRT);
   // Home Assistant hält „mein Zimmer“ sonst für Julians (Julian 24.12.: nur bei seinen Nebenstellen)
   if (!JULIANS_ZIMMER && !STG_CALLER && /\bmein(em|es|en)?\s+zimmer|\bbei mir\b/i.test(text)) {
     fail('„Mein Zimmer“ ist hier nicht eindeutig. Schreib das Zimmer mit Namen in den Auftrag; weißt du es nicht sicher, frag erst den Anrufer.');
@@ -249,7 +257,7 @@ async function cmdAssist(args) {
   }
   // Ort im Text statt nur im Prompt: „Licht im Wohnzimmer aus“ von der 503 darf nie das WG-Wohnzimmer treffen
   // Die Kennung in [ ] ist mit homeassistant abgestimmt (24.12.): „nicht Julian“ hält seine persönlichen Listen zu, auch bei --wg
-  const ort = '[Anrufer: ' + KENNUNG + '] ' + (AUFGELEGT ? 'Der Anrufer hört nichts mehr und kann nichts bestätigen: nichts tun, was ein Ja braucht. ' : '') + (!STG_CALLER ? '' : wg ? 'Gemeint ist die WG. Auftrag: '
+  const ort = '[Anrufer: ' + KENNUNG + '] ' + (AUFGELEGT ? 'Der Anrufer hört nichts mehr und kann nichts bestätigen: nichts tun, was ein Ja braucht. ' : '') + (AUS_STG ? 'Den Staubsauger der WG nie starten, anhalten oder zur Basis schicken. ' : '') + (!STG_CALLER ? '' : wg ? 'Gemeint ist die WG. Auftrag: '
     : 'Gemeint sind nur Geräte im Bereich „Eltern“ (St. Georgen), nie die der WG. Gibt es dort nichts Passendes, sag das und schalte nichts. Auftrag: ');
   const body = { text: ort + text, language: 'de' };
   if (process.env.HA_ASSIST_AGENT) body.agent_id = process.env.HA_ASSIST_AGENT;

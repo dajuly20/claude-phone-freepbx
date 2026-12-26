@@ -92,3 +92,27 @@ test('bin/ha: erinnert nach dimmbarem Licht an 💡 HELLIGKEIT, auch bei aus; Fl
     assert.doesNotMatch(await ha('light.flur_licht_hinten'), /HELLIGKEIT/);
   } finally { srv.close(); }
 });
+
+test('bin/ha: St. Georgen startet, stoppt und schickt den Staubsauger nie, WG unverändert', async () => {
+  const seen = [];
+  const srv = http.createServer((req, res) => { let b = ''; req.on('data', d => { b += d; }).on('end', () => { seen.push(b); res.end('{"entity_id":"vacuum.stroborobo","state":"docked","attributes":{}}'); }); });
+  await new Promise(r => srv.listen(0, '127.0.0.1', r));
+  const ha = (caller, kennung, ...args) => new Promise(r => execFile(process.execPath, [HA, ...args], { env: { ...process.env,
+    HA_URL: 'http://127.0.0.1:' + srv.address().port, HA_TOKEN: 'x', CLAUDE_PHONE_CALLER: caller, CLAUDE_PHONE_KENNUNG: kennung } }, err => r(err ? err.code : 0)));
+  const auftraege = [['call', 'vacuum.start', 'vacuum.stroborobo', '--wg'], ['call', 'vacuum.return_to_base', 'vacuum.stroborobo', '--wg'],
+    ['call', 'script.robo_saugen', 'script.robo_saugen', '--wg', '--confirmed'],
+    ...['Schick den Staubsauger in die Küche', 'Saug in der WG das Wohnzimmer', 'Halt den StroboRobo an', 'Putz die Küche'].map(t => ['assist', t, '--wg'])];
+  try {
+    // 503, Leitung St. Georgen mit fremder Nummer (nur die Kennung verrät den Ort), Leitung stg
+    for (const [c, k] of [['503', ''], ['07724123', 'Ernst, nicht Julian, Ort: St. Georgen'], ['stg-1', '']]) {
+      for (const a of auftraege) assert.strictEqual(await ha(c, k, ...a), 1, c + ' ' + a.join(' '));
+    }
+    assert.strictEqual(seen.length, 0);
+    assert.strictEqual(await ha('503', '', 'get', 'vacuum.stroborobo'), 0);
+    assert.strictEqual(await ha('503', '', 'assist', 'Stehlampe aus'), 0);
+    assert.match(JSON.parse(seen[1]).text, /Staubsauger der WG nie starten.*Auftrag: Stehlampe aus$/);
+    assert.strictEqual(await ha('500', '', 'call', 'vacuum.start', 'vacuum.stroborobo'), 0);
+    assert.strictEqual(await ha('500', '', 'assist', 'Schick den Staubsauger in die Küche'), 0);
+    assert.doesNotMatch(JSON.parse(seen[3]).text, /nie starten/);
+  } finally { srv.close(); }
+});
