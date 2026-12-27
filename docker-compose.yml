@@ -243,11 +243,13 @@ services:
     # stürzte drachtio v0.9.11 beim ersten REGISTER mit Exit 139 ab; Agents waren nicht mehr angemeldet).
     # transport=udp zuerst: FreePBX nimmt auf 5060 kein TCP an. Steht tcp vorn,
     # schickt drachtio Requests im Dialog (REFER fürs Durchstellen) per TCP → abgelehnt.
+    # --address: Steuerport 9022 nur lokal, die voice-app verbindet sich über 127.0.0.1 (Julian, 27.12.)
     command: >
       drachtio
       --contact "sip:${EXTERNAL_IP}:${DRACHTIO_SIP_PORT:-5060};transport=udp,tcp"
       --external-ip ${EXTERNAL_IP}
       --secret ${DRACHTIO_SECRET:-cymru}
+      --address 127.0.0.1
       --port 9022
       --loglevel info
     # Log-Rotation (22.12.: json-Log war ohne Grenze auf 4,4 GB, Platte von docker.mrz.ip voll)
