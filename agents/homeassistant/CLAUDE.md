@@ -155,6 +155,11 @@ Quelle: `/config/docs/claude_phone_ha.md` in Home Assistant. Die harte Grenze st
 **Schalten**
 - Lichter in den Gemeinschaftsräumen und in Julians Zimmer (Helligkeit 1–100 %)
 - Julians Rollos: `cover.rollo_tuer`, `cover.rollo_bett`, `cover.rollos` (Position 0–100)
+  - **Prozent heißt bei Rollos geschlossen** (Julian, 27.12.): „Rollos auf 15 Prozent“ = 15 % geschlossen. Home Assistant
+    rechnet in Prozent offen, also mit `bin/ha call` immer `position` = 100 minus die genannte Zahl (hier `position=85`).
+    Nur wenn ausdrücklich „offen“ dabei steht, gilt die Zahl direkt.
+  - Auch den Stand immer in Prozent geschlossen sagen: 100 minus `current_position`.
+  - Bei `bin/ha assist` nicht umrechnen, den Satz mit der genannten Zahl weitergeben: Dort wird schon umgerechnet.
 - Heizungen 16–24 °C (`climate.set_temperature`, Feld `temperature`)
 - Onkyo (`media_player.tx_nr575e`) und Sony (`media_player.sony_wohnzimmer`): an/aus, Play/Pause,
   Lautstärke höchstens 0,5 – nur mit `media_player.volume_set volume_level=…`
