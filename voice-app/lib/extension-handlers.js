@@ -53,6 +53,7 @@ function enableKeyTransfers(call, map, label) {
     if (call.taste && call.taste(digit)) return;
     const target = map[digit];
     if (!target || busy || call.handedOff) return;
+    if (digit === '#' && call.rauteFertig && call.rauteFertig()) return;   // „ich bin fertig“, kein Bug/Wunsch
     busy = true;
     call.handedOff = true;
     await call.breakPlayback();
@@ -68,7 +69,7 @@ function enableKeyTransfers(call, map, label) {
     }
   });
 }
-const OPERATOR_SILENCE_MS = 5000; // caller silent after greeting → main menu
+const OPERATOR_SILENCE_MS = 4000; // caller silent after greeting → main menu
 const OPERATOR_REVEAL_MS = 10000;  // still silent after the menu → the Lord loses his patience
 const HOST_POLL_MS = 5000;
 const HOST_STATUS_EVERY_MS = 30000;
@@ -207,8 +208,11 @@ function addressBookPrompt(transcript) {
 // dem Hauptmenü noch OPERATOR_REVEAL_MS lang schweigt (OPERATOR_REVEAL).
 // Feste Sätze kurz halten – sie werden gecacht.
 const OPERATOR_INTRO = 'Fernamt, Vermittlung. ';
-const OPERATOR_QUESTION = 'Wen soll ich stöpseln? Eine bestimmte Person, oder etwas aus dem Hauptmenü – ' +
-  'Personen, Musik, Spiel und Spaß, Durchsage, Mailbox, Home Assistant, Einkaufsliste oder Einstellungen?';
+// Einladung wie auf der Anlage (PLAN-menue-einheitlich.md 3b, Julian 27.12.); wer schweigt, hört das Menü
+const OPERATOR_INVITES = [
+  'Na gut. Nach wem soll ich stöpseln? Raus damit. Oder schweig mich an, dann les ich dir eben das Menü vor.',
+  'Sprich. Oder warte, dann kommt das Menü. Ich hab ja sonst nichts vor. Seit 1968.'
+];
 // Über die Sprechpause gekommen: der Anrufer hat schon angefangen zu reden
 const READY_GREETING = 'Ja? Was kann ich für dich tun?';
 
@@ -236,14 +240,15 @@ function operatorGreeting(caller, opts = {}) {
       : OPERATOR_INTRO + hallo + 'Schön, dass du aus St. Georgen anrufst. Wen soll ich in der WG stöpseln?';
   }
   if (opts.short) return OPERATOR_SHORT;
+  const einladung = OPERATOR_INVITES[Math.floor(Math.random() * OPERATOR_INVITES.length)];
   // Nur wer anruft (Person), nicht Gerät/Ort. Ohne Person: Nebenstelle (+ Raum) und Hinweis auf die 12
-  if (caller.name) return OPERATOR_INTRO + 'Hallo ' + caller.name + '. ' + OPERATOR_QUESTION;
-  if (caller.extern) return OPERATOR_INTRO + 'Hallo, du rufst von außen an. ' + OPERATOR_QUESTION;
+  if (caller.name) return OPERATOR_INTRO + 'Hallo ' + caller.name + '. ' + einladung;
+  if (caller.extern) return OPERATOR_INTRO + 'Hallo, du rufst von außen an. ' + einladung;
   if (caller.extension) {
     return OPERATOR_INTRO + 'Hallo, Nebenstelle ' + spokenDigits(caller.extension) +
-      (caller.room ? ', ' + caller.room : '') + '. Wer du bist, kannst du mit der 9 1 einstellen. ' + OPERATOR_QUESTION;
+      (caller.room ? ', ' + caller.room : '') + '. Wer du bist, kannst du mit der 9 1 einstellen. ' + einladung;
   }
-  return OPERATOR_INTRO + OPERATOR_QUESTION;
+  return OPERATOR_INTRO + einladung;
 }
 
 /** "228" → "2 2 8", "*1" → "Stern 1" – numbers to dial, read digit by digit */
@@ -348,7 +353,8 @@ function auswahlFuer(device, caller, short) {
   const raum = a.raum || (caller.room ? 'der Raum des Telefons (' + caller.room + ')' : '');
   return {
     greeting: short ? hallo + 'Was soll es sein? Sag Auswahl, dann lese ich sie vor.'
-      : hallo + a.text + ' Was soll es sein? Sprich nach dem Ton. Null für das Menü.',
+      : hallo + 'Wat brauchste? Sag’s mir, oder wart kurz, dann les ick dir vor, wat ick kann.',
+    text: a.text,   // kommt erst, wenn der Anrufer nach der Einladung schweigt
     prompt: '[AUSWAHL] Diesem Anrufer angeboten: „' + a.text + '“ Will er die Auswahl hören, lies genau das vor. ' +
       'Nennt er nur ein Stichwort daraus, frag kurz, was damit passieren soll. ' +
       (raum ? 'Nennt er keinen Raum, gilt: ' + raum + '. ' : 'Nennt er keinen Raum, frag kurz nach. ') +
@@ -416,6 +422,8 @@ async function handleClaude(call, device) {
     greeting: sprachtext ? null : sprechpause ? (device.ready_greeting || READY_GREETING)
       : (auswahl && auswahl.greeting) || device.greeting || 'Hallo! Hier ist ' + device.name + '. Wie kann ich dir helfen?',
     firstTranscript: sprachtext,
+    firstSilenceMs: auswahl && !sprechpause ? OPERATOR_SILENCE_MS : 0,
+    onFirstSilence: () => call.say(auswahl.text),
     devicePrompt: withMenuHint(device, [device.prompt || '', caller.line, auswahl && auswahl.prompt].filter(x => x !== null).join('\n')),
     menuTarget: menuTarget(device),
     timeout: device.timeout || 60,
@@ -655,6 +663,7 @@ async function handleOperator(call, device, ctx) {
   call.enableDtmf(async function(digit) {
     const target = dtmfMap[digit];
     if (!target || transferring) return;
+    if (digit === '#' && call.rauteFertig && call.rauteFertig()) return;   // „ich bin fertig“, kein Bug/Wunsch
     await call.breakPlayback();
     if (target === HANGUP) {
       log('OPERATOR Taste ' + digit + ' -> auflegen (zurück in die Konferenz)');
@@ -942,5 +951,5 @@ async function runExtension(call, device, ctx) {
 
 module.exports = {
   handOverToRechner, RECHNER_HANDOVER_HINT,
-  auswahlFuer, kennungFuer, handleClaude, nachschlagenErlaubt, ohneNachschlagen, MIT_NACHSCHLAGEN, konferenzNamen, runExtension, TRANSFER_RE, withDurchwahl, identifyCaller, addressBookPrompt, operatorGreeting, spokenDigits,
+  auswahlFuer, enableKeyTransfers, kennungFuer, handleClaude, nachschlagenErlaubt, ohneNachschlagen, MIT_NACHSCHLAGEN, konferenzNamen, runExtension, TRANSFER_RE, withDurchwahl, identifyCaller, addressBookPrompt, operatorGreeting, spokenDigits,
   operatorAgentUrl, rechnerErlaubt, rechnerErlaubtFuer, matchKeyword, operatorSilenceText, menuTarget, menuTransfer, withMenuHint, inCallKeys, MENU_RE, OPERATOR_KEYWORDS, starHashMap, calledRecently, recite };

@@ -206,7 +206,7 @@ Quelle: `/config/docs/claude_phone_ha.md` in Home Assistant. Die harte Grenze st
 - Einkaufsliste: `bin/ha items todo.google_keep_einkaufen`
 - Termine: `bin/ha events calendar.wg_kalender`, Putzplan: `bin/ha events calendar.wg_putzplan`
 
-**Tasten:** **#** = Bug oder Wunsch aufsprechen (Anlage, landet in `todo.google_keep_smarthome`),
+**Tasten:** **#** direkt nach dem Sprechen = „ich bin fertig“, ohne vorher zu sprechen = Bug oder Wunsch aufsprechen (Anlage, landet in `todo.google_keep_smarthome`),
 **✱** = zurück ins Menü 7. Höchstens einmal erwähnen, wenn es passt – nicht in jeder Antwort.
 
 **Nie**

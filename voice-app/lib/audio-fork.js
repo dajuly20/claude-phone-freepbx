@@ -42,6 +42,7 @@ const BARGE_PEAK_MIN = Number(process.env.BARGE_PEAK_MIN) || 7000;
 const VAD_RMS_FACTOR = Number(process.env.VAD_RMS_FACTOR) || 3;
 const VAD_PEAK_FACTOR = Number(process.env.VAD_PEAK_FACTOR) || 2.5;
 const VAD_START_CHUNKS = Number(process.env.VAD_START_CHUNKS) || 3;   // ca. 60 ms
+const LEISE_RMS = 250;   // darunter ist es nie Sprache (wie messen() in agi-nummernplan_aufnahme.py der Anlage)
 const DEBUG = /^(1|true|yes)$/i.test(process.env.AUDIO_DEBUG || '');
 
 class AudioForkSession extends EventEmitter {
@@ -179,6 +180,7 @@ class AudioForkSession extends EventEmitter {
     const durationMs = this._chunkDurationMs(this._utteranceBytes);
     const speechMs = this._chunkDurationMs(this._speechBytes);
     const speechRatio = this._utteranceBytes > 0 ? this._speechBytes / this._utteranceBytes : 0;
+    const stand = this.sprechstand();
 
     const audio = Buffer.concat(this._utteranceChunks);
     this._resetUtterance();
@@ -203,6 +205,7 @@ class AudioForkSession extends EventEmitter {
       return false;
     }
     console.log('[AUDIO-DEBUG] Utterance ACCEPTED, emitting event');
+    this.letzteAeusserung = { ...stand, at: Date.now(), reason };
     this.emit('utterance', { callUuid: this.callUuid, audio, durationMs, speechMs, reason });
     return true;
   }
@@ -220,6 +223,29 @@ class AudioForkSession extends EventEmitter {
     }
 
     return this._finalizeUtterance('dtmf_trigger');
+  }
+
+  /** Maße der laufenden Äußerung, ohne Inhalt (fürs Raute-Protokoll) */
+  sprechstand() {
+    return {
+      dauerMs: Math.round(this._chunkDurationMs(this._utteranceBytes)),
+      spracheMs: Math.round(this._chunkDurationMs(this._speechBytes)),
+      pauseMs: Math.round(this._silenceMs),
+      grundgeraeusch: Math.round(this._noiseFloor().rms)
+    };
+  }
+
+  /**
+   * Spricht er noch? Grenze in der (geometrischen) Mitte zwischen Raumgeräusch und seiner eigenen Lautstärke statt
+   * fester Schwelle (Julian 27.12.). Gilt nur fürs Satzende; Beginn und Dazwischensprechen behalten VAD_* und BARGE_*.
+   */
+  _sprichtNoch(stats) {
+    const u = this._uttStats;
+    if (u.lautBei === undefined || u.rms.length >= u.lautBei + 10) {
+      u.lautBei = u.rms.length;
+      u.laut = u.rms.slice().sort((a, b) => a - b)[Math.floor(u.rms.length / 2)];
+    }
+    return stats.rms > Math.sqrt(Math.max(LEISE_RMS, this._noiseFloor().rms) * u.laut);
   }
 
   _detectEndian(buf) {
@@ -319,9 +345,10 @@ class AudioForkSession extends EventEmitter {
     // Einzelne Knackser/Spitzen (ein 20-ms-Stück) setzen die Pause nicht zurück – erst
     // SPEECH_RESET_CHUNKS Stücke Sprache in Folge. Sonst endet die Eingabe auf rauschigen
     // Leitungen viel zu spät.
-    this._speechRun = isSpeech ? (this._speechRun || 0) + 1 : 0;
-    if (isSpeech && (this._speechRun >= SPEECH_RESET_CHUNKS || this._silenceMs < 200)) this._silenceMs = 0;
-    else if (!isSpeech) this._silenceMs += chunkMs;
+    const spricht = this.bargeMode || !this._uttStats ? isSpeech : this._sprichtNoch(chunkStats);
+    this._speechRun = spricht ? (this._speechRun || 0) + 1 : 0;
+    if (spricht && (this._speechRun >= SPEECH_RESET_CHUNKS || this._silenceMs < 200)) this._silenceMs = 0;
+    else if (!spricht) this._silenceMs += chunkMs;
 
     const utteranceMs = this._chunkDurationMs(this._utteranceBytes);
     if (utteranceMs >= this.maxUtteranceMs) return this._finalizeUtterance('max_utterance');

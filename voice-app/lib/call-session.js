@@ -82,6 +82,11 @@ const BARGE_LOG = process.env.BARGE_LOG_FILE || '/app/data/barge-in.jsonl';
 function logBarge(rec) {
   try { require('fs').appendFileSync(BARGE_LOG, JSON.stringify(rec) + '\n'); } catch (e) { /* Volume fehlt: nur Konsole */ }
 }   // so viel Sprache, bevor abgebrochen wird
+// Raute = „ich bin fertig“ (Julian 27.12.). Jede zeigt, dass das Satzende nicht von selbst erkannt wurde – nie Text oder Ton
+const RAUTE_LOG = process.env.RAUTE_LOG_FILE || '/app/data/raute.jsonl';
+const RAUTE_SPRACHE_MS = 300;          // weniger ist kein Sprechen: Raute bleibt Bug/Wunsch
+const RAUTE_IN_ANSAGE_MS = 600;        // während der Agent redet, wie auf der Anlage
+const RAUTE_DANACH_MS = 1500;          // so kurz nach dem Satzende gehört sie noch zum Satz
 // Begrüßung: erst nach längerem Sprechen abbrechen (Knacken, Echo der eigenen Ansage)
 const BARGE_IN_REPEAT_MS = Number(process.env.BARGE_IN_REPEAT_MS) || 1500;   // Wiederholung nach Fehl-Abbruch
 const BARGE_IN_GREETING_MS = Number(process.env.BARGE_IN_GREETING_MS) || 1200;
@@ -324,6 +329,45 @@ class CallSession {
     return true;
   }
 
+  /**
+   * Taste Raute: true = gehört zum Sprechen (Satz sofort abschließen, oder er war gerade eben zu Ende),
+   * false = nichts gesprochen, die Taste behält ihre Bedeutung (Bug/Wunsch).
+   */
+  rauteFertig() {
+    const jetzt = Date.now();
+    // Nach der Übergabe Fräulein → Claudia hören zwei Tasten-Handler dieselbe Raute
+    if (this._raute && jetzt - this._raute.at < 300) return this._raute.ok;
+    const ok = this._rauteAuswerten(jetzt);
+    this._raute = { at: jetzt, ok };
+    return ok;
+  }
+
+  _rauteAuswerten(jetzt) {
+    const audio = this.audio;
+    if (!audio) return false;
+    const inAnsage = audio.bargeMode && !this.bargedIn;
+    if (audio.captureEnabled && audio._inSpeech) {
+      const stand = audio.sprechstand();
+      if (stand.spracheMs < (inAnsage ? RAUTE_IN_ANSAGE_MS : RAUTE_SPRACHE_MS)) return false;
+      if (inAnsage) this._ansageAbbrechen();
+      if (!audio.forceFinalize()) return false;
+      this._rauteProtokoll('im_satz', stand);
+      return true;
+    }
+    const letzte = audio.letzteAeusserung;
+    if (inAnsage || !letzte || jetzt - letzte.at > RAUTE_DANACH_MS) return false;
+    if (letzte.reason !== 'dtmf_trigger') this._rauteProtokoll('kurz_danach', letzte);
+    return true;
+  }
+
+  _rauteProtokoll(art, { dauerMs, spracheMs, pauseMs, grundgeraeusch }) {
+    const rec = { ts: new Date().toISOString(), ext: (this.device && this.device.extension) || '',
+      nebenstelle: /^(\d{3,4}|stg.*)$/.test(this.callerId || '') ? this.callerId : 'extern',   // keine Rufnummern
+      art, dauerMs, spracheMs, pauseMs, grundgeraeusch };
+    log('RAUTE fertig ' + JSON.stringify(rec));
+    try { require('fs').appendFileSync(RAUTE_LOG, JSON.stringify(rec) + '\n'); } catch (e) { /* Volume fehlt: nur Konsole */ }
+  }
+
   /** Stop whatever is being played right now */
   async breakPlayback() {
     this._abgebrochen = true;
@@ -403,6 +447,17 @@ class CallSession {
     const need = minSpeechMs || (this.device && this.device.barge_in_ms) || BARGE_IN_SPEECH_MS;
     const graceUntil = Date.now() + BARGE_IN_GRACE_MS;
     let poll = null;
+    const abbrechen = () => {
+      this.bargedIn = true;
+      this._interrupted = { text, url };   // falls doch nichts Verständliches kam: ab hier weitersprechen
+      const u = audio._uttStats || { rms: [], peak: 0 };
+      const med = u.rms.length ? Math.round(u.rms.slice().sort((a, b) => a - b)[Math.floor(u.rms.length / 2)]) : 0;
+      this._bargeRec = { ts: new Date().toISOString(), ext: (this.device && this.device.extension) || '',
+        rms: med, spitze: u.peak, ms: Math.round(audio._chunkDurationMs(audio._speechBytes)) };
+      log('BARGE-IN: Anrufer spricht – Ansage abgebrochen (RMS ' + med + ', Spitze ' + u.peak + ')');
+      this.breakPlayback();
+    };
+    this._ansageAbbrechen = abbrechen;   // Raute in die Ansage hinein (rauteFertig)
     const onStart = () => {
       if (poll) return;
       poll = setInterval(() => {
@@ -411,14 +466,7 @@ class CallSession {
         if (Date.now() < graceUntil) return;   // Anlaufen der Ansage: noch nicht abbrechen
         if (audio._chunkDurationMs(audio._speechBytes) >= need) {
           clearInterval(poll);
-          this.bargedIn = true;
-          this._interrupted = { text, url };   // falls doch nichts Verständliches kam: ab hier weitersprechen
-          const u = audio._uttStats || { rms: [], peak: 0 };
-          const med = u.rms.length ? Math.round(u.rms.slice().sort((a, b) => a - b)[Math.floor(u.rms.length / 2)]) : 0;
-          this._bargeRec = { ts: new Date().toISOString(), ext: (this.device && this.device.extension) || '',
-            rms: med, spitze: u.peak, ms: Math.round(audio._chunkDurationMs(audio._speechBytes)) };
-          log('BARGE-IN: Anrufer spricht – Ansage abgebrochen (RMS ' + med + ', Spitze ' + u.peak + ')');
-          this.breakPlayback();
+          abbrechen();
         }
       }, 50);
     };

@@ -21,7 +21,7 @@
  *                                            call back (caller or --an) as soon as the entity
  *                                            (or attribute) changes into one of the values
  *   ha freigabe [an|aus]                     Standort-Freigabe des Anrufers (nur für ihn selbst):
- *                                            ohne Wert = Stand ansagen (wie Telefon 7 → 5)
+ *                                            ohne Wert = Stand ansagen (wie Telefon 94)
  *   ha assist "<Auftrag>" [--conv <id>] [--confirmed]  hand the request to Home Assistant's
  *                                            Assist agent – same exposed entities and
  *                                            rights as Julian's Home Assistant Voice

@@ -130,7 +130,7 @@ durchstellen** (`🔀 TRANSFER: 112` bzw. `110`).
 - **702 (Netzwerk-Agent) ist noch nicht eingerichtet** – nicht dorthin verbinden.
 - **Durchsagen (50–57)** und **Mailbox (60–67)** sind Selbstbedienung:
   einfach dorthin verbinden, den Rest macht der Anrufer selbst.
-- **Spiel und Spaß: 40** (Menü; bis 24.12. „Hotlines“, das Wort weiter verstehen). Telefonspiele: 418 (Taste 0 im Menü,
+- **Spiel und Spaß: 40** (Menü; bis 24.12. „Hotlines“, das Wort weiter verstehen). Telefonspiele: 418 (im Menü 40 die 1, dann die 8;
   neun Spiele auf Julians Fernseher, Steuerung mit den Telefontasten). Hotlines direkt: 41 Anti-Entspann-Hotline,
   42 IT-Abteilung, 43 Orakel, 44 Guru, 45 Messias, 46 Gänsehaut (Gedichte),
   47 Künstliche Liebe, 48 K-Hole, 49 Hype-Hotline.
@@ -195,7 +195,7 @@ gibt es das nicht.
 
 ## Tasten Raute und Stern
 
-Während des Gesprächs: **#** = Bug oder Wunsch aufsprechen (landet auf der To-do-/Bugliste),
+Während des Gesprächs: **#** direkt nach dem Sprechen = „ich bin fertig“, ohne vorher zu sprechen = Bug oder Wunsch aufsprechen (landet auf der To-do-/Bugliste),
 **✱** = zurück ins Hauptmenü. Erwähne das höchstens einmal, wenn es passt (z. B. wenn jemand etwas
 aufschreiben lassen will) – nicht in jeder Antwort.
 

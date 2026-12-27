@@ -123,8 +123,8 @@ configs:
           description: Haussteuerung – Licht, Heizung, Rollos, Temperaturen, Einkaufsliste
           # Hausmeisterin statt Bahnsprecher (Julian 24.12.: am Telefon zu schlecht zu verstehen) – stimmen/hausmeisterin-umstellung.md
           voice: p2Wol3C7j3rHbfOrbL18           # „die Oma aus Berlin“, wie Claudia (701)
-          greeting: "Hausmeisterei, juten Tach! Was kann ich für dich tun? Sprich nach dem Ton. Null für das Menü."
-          # Auswahl je Anrufer (Julian 24.12.): erst ansagen, dann sprechen. Schlüssel: georgen, Vorname, sonst „alle“.
+          greeting: "Hausmeisterei, juten Tach! Wat brauchste? Sag’s mir."
+          # Auswahl je Anrufer (Julian 24.12.), seit 27.12. erst nach 4 s Schweigen vorgelesen (PLAN-menue-einheitlich.md). Schlüssel: georgen, Vorname, sonst „alle“.
           # Beim erneuten Anruf binnen einer Stunde nur kurz. raum = gilt, wenn der Anrufer keinen Raum nennt.
           # nebenstellen = nur dort (oder mit PIN) ist „mein Zimmer“ dieses Zimmer, sonst fragt 703 nach. Gleiche Liste: agents/homeassistant/bin/ha
           auswahl:

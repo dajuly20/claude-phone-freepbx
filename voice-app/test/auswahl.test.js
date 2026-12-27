@@ -13,13 +13,15 @@ const dev = yaml.load(compose.configs.telefonbuch.content).extensions['703'];
 test('Auswahl je Anrufer: St. Georgen, Julian, Lars, Silvan, alle anderen', () => {
   const fuer = (ext, person, name, ort) => auswahlFuer(dev, identifyCaller(ext, { ext, person, name, ort }), false);
   const stg = fuer('503', '', 'Ernst oder Renate', 'St. Georgen, bei Ernst und Renate');
-  assert.match(stg.greeting, /^Hallo Ernst oder Renate! Hier ist die Hausmeisterei\. Bei euch in St\. Georgen: Wohnzimmertisch/);
-  assert.doesNotMatch(stg.greeting, /Allgemeinbereich|Rollos/);
+  assert.match(stg.greeting, /^Hallo Ernst oder Renate! Hier ist die Hausmeisterei\. Wat brauchste\?/);
+  assert.match(stg.text, /^Bei euch in St\. Georgen: Wohnzimmertisch/);
+  assert.doesNotMatch(stg.text, /Allgemeinbereich|Rollos/);
   const jul = fuer('502', 'julian', 'Julian');
-  assert.match(jul.greeting, /Julian! In deinem Zimmer: Licht, Rollos/);
+  assert.match(jul.greeting, /Julian! Wat brauchste\? .*wart kurz/);   // Auswahl erst nach Schweigen
+  assert.match(jul.text, /^In deinem Zimmer: Licht, Rollos/);
   assert.match(jul.prompt, /gilt: Julians Zimmer/);
   assert.match(fuer('613', 'lars', 'Lars').prompt, /gilt: Zimmer von Lars/);
-  assert.match(fuer('612', 'silvan', 'Silvan').greeting, /Licht oder Heizung\. Im Allgemeinbereich/);
+  assert.match(fuer('612', 'silvan', 'Silvan').text, /Licht oder Heizung\. Im Allgemeinbereich/);
   assert.match(jul.prompt, /„Mein Zimmer“ und „bei mir“ heißt hier: Julians Zimmer/);
   // „Mein Zimmer“ nur an eigenen Nebenstellen oder mit PIN; in Küche/Wohnzimmer angemeldet (91) → nachfragen
   for (const ext of ['401', '601', '611']) assert.match(fuer(ext, 'julian', 'Julian').prompt, /heißt hier: Julians Zimmer/, ext);
@@ -30,10 +32,10 @@ test('Auswahl je Anrufer: St. Georgen, Julian, Lars, Silvan, alle anderen', () =
     assert.doesNotMatch(a.prompt, /Julians Zimmer|Zimmer von Lars/, ext);
   }
   const kueche = fuer('500', '', 'Küche');
-  assert.match(kueche.greeting, /Tach! Im Allgemeinbereich/);
+  assert.match(kueche.text, /^Im Allgemeinbereich/);
   assert.match(kueche.prompt, /Raum des Telefons \(Küche\)/);
   // Wer sich nur „Julian“ nennt, bekommt nicht Julians Auswahl
-  assert.match(auswahlFuer(dev, { name: 'Julian', owner: false }, false).greeting, /Im Allgemeinbereich: Licht in/);
+  assert.match(auswahlFuer(dev, { name: 'Julian', owner: false }, false).text, /Im Allgemeinbereich: Licht in/);
   assert.match(auswahlFuer(dev, { name: 'Lars' }, true).greeting, /Sag Auswahl/);
   assert.strictEqual(auswahlFuer({}, {}, false), null);
 });

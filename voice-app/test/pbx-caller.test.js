@@ -31,7 +31,7 @@ test('greeting: nur wer anruft; ohne Person Nebenstelle (+Raum) und Hinweis auf 
   assert.strictEqual(julian.owner, true);
   assert.match(julian.line, /Nebenstelle 502 – Julian, Gerät: Snom, Ort: Julians Zimmer/);
   const g = operatorGreeting(julian);
-  assert.match(g, /^Fernamt, Vermittlung\. Hallo Julian\. Wen soll ich stöpseln/);
+  assert.match(g, /^Fernamt, Vermittlung\. Hallo Julian\. (Na gut|Sprich)\./);
   assert.doesNotMatch(g, /Snom|Schreibtisch/);
 
   const wz = identifyCaller('500', { ext: '500', person: '', name: 'Wohnzimmer', geraet: 'Snom', ort: '' });
