@@ -208,7 +208,7 @@ function addressBookPrompt(transcript) {
 // Feste Sätze kurz halten – sie werden gecacht.
 const OPERATOR_INTRO = 'Fernamt, Vermittlung. ';
 const OPERATOR_QUESTION = 'Wen soll ich stöpseln? Eine bestimmte Person, oder etwas aus dem Hauptmenü – ' +
-  'Personen, Musik, Spiel und Spaß, Durchsage, Mailbox, Home Assistant, To-do-Liste oder Einstellungen?';
+  'Personen, Musik, Spiel und Spaß, Durchsage, Mailbox, Home Assistant, Einkaufsliste oder Einstellungen?';
 // Über die Sprechpause gekommen: der Anrufer hat schon angefangen zu reden
 const READY_GREETING = 'Ja? Was kann ich für dich tun?';
 
@@ -531,7 +531,7 @@ const MENU_MAIN = () => String(process.env.MENU_TARGET_MAIN || MAIN_MENU());   /
 const CONFERENCE_ROOM = () => String(process.env.CONFERENCE_ROOM || '29');
 const OPERATOR_MENU_TEXT = 'Oder wähle aus dem Hauptmenü: Personen und Bereiche die 2, Musik die 3, ' +
   'Spiel und Spaß die 4, Durchsage die 5, Mailbox die 6, Home Assistant die 7, ' +
-  'To-do-Liste die 8, Einstellungen die 9.';
+  'Einkaufsliste die 8, Einstellungen die 9.';
 
 // Said on its own (filler words aside) → straight through, no Claude round
 const OPERATOR_KEYWORDS = {
@@ -544,8 +544,7 @@ const OPERATOR_KEYWORDS = {
   'konferenz': CONFERENCE_ROOM(), 'konferenzraum': CONFERENCE_ROOM(), 'telefonkonferenz': CONFERENCE_ROOM(),
   'hotline': '40', 'hotlines': '40', 'spiel und spaß': '40', 'spiel und spass': '40',
   'telefonspiel': '418', 'telefonspiele': '418',
-  'todo': '80', 'to do': '80', 'todo liste': '80', 'to do liste': '80', 'todoliste': '80',
-  'aufgaben': '80', 'aufgabenliste': '80', 'bugliste': '80', 'wunschliste': '80'
+  'einkaufsliste': '80', 'einkaufszettel': '80', 'einkaufen': '80'
 };
 const KEYWORD_FILLERS = new Set(('bitte ins in zum zur die das den der dem mit mich mir verbinde verbinden ' +
   'ich will möchte möchten würde gerne gern zu auf an ja hallo dann also mal einfach').split(' '));

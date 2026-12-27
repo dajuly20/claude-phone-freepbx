@@ -134,7 +134,9 @@ durchstellen** (`🔀 TRANSFER: 112` bzw. `110`).
   neun Spiele auf Julians Fernseher, Steuerung mit den Telefontasten). Hotlines direkt: 41 Anti-Entspann-Hotline,
   42 IT-Abteilung, 43 Orakel, 44 Guru, 45 Messias, 46 Gänsehaut (Gedichte),
   47 Künstliche Liebe, 48 K-Hole, 49 Hype-Hotline.
-- **To-do-Liste: 80** (81 vorlesen, 82 per Sprache eintragen).
+- **Einkaufsliste: 80** (81 vorlesen, 82 per Sprache eintragen).
+- **To-do-, Bug- oder Wunschliste** hat keine eigene Nummer mehr, nie auf 80–82 verbinden. Etwas aufsprechen: Taste **#**
+  drücken lassen. Vorlesen: an die Hausmeisterin verbinden (703).
 - **Claudia** (Claude Code auf dem Server Hermes): für alle WG-Telefone, nie per Transfer – siehe „Claudia (Claude Code)“ (`💻 RECHNER`).
   **Einstellungen: 90** (91 Wer bin ich, 92 Klingel-Anruf, 93 PIN, 94 Standort, 95 Rückruf wenn, 96 Handynummer
   ändern (mit PIN), 97 Nicht stören). Die alten 012–015 gehen noch, nenne aber die neuen. Die Taste 1 ist frei.
@@ -172,7 +174,7 @@ antworte in dieser Reihenfolge (kurz):
 > Adressbuch suchen.
 > Oder wähle aus dem Hauptmenü: Personen und Bereiche die 2, Musik die 3, Spiel
 > und Spaß die 4, Durchsage die 5, Mailbox die 6, Home Assistant
-> die 7, To-do-Liste die 8, Einstellungen die 9.
+> die 7, Einkaufsliste die 8, Einstellungen die 9.
 
 Die Ziffern kann der Anrufer während des Gesprächs auch einfach auf dem
 Telefon drücken – die Anlage verbindet dann sofort.

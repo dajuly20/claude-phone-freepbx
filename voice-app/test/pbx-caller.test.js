@@ -123,8 +123,8 @@ test('Raute/Stern: 700–703 bekommen # → 0# (Bug) und ✱ → 1 (703: 7), Hot
   assert.deepStrictEqual(starHashMap({ extension: '944' }), {});
   assert.deepStrictEqual(starHashMap({ extension: '700', star_hash: false }), {});
   assert.deepStrictEqual(starHashMap({ extension: '944', star_hash: true, star_target: '40' }), { '#': '0#', '*': '40' });
-  assert.strictEqual(matchKeyword('Einkaufsliste', OPERATOR_KEYWORDS), null);
-  assert.strictEqual(matchKeyword('Bugliste', OPERATOR_KEYWORDS), '80');
+  assert.strictEqual(matchKeyword('Zur Einkaufsliste bitte', OPERATOR_KEYWORDS), '80');
+  for (const t of ['Bugliste', 'To-do-Liste', 'Wunschliste']) assert.strictEqual(matchKeyword(t, OPERATOR_KEYWORDS), null, t);
 });
 
 test('transfer: # wird in der SIP-Adresse als %23 verschickt, ✱ bleibt', async () => {
