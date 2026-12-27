@@ -816,7 +816,7 @@ class CallSession {
    */
   async transfer(target) {
     const domain = (this.device && this.device.sipDomain) || process.env.SIP_DOMAIN;
-    const referTo = '<sip:' + target + '@' + domain + '>';
+    const referTo = '<sip:' + String(target).replace(/#/g, '%23') + '@' + domain + '>';   // „#“ ist in SIP-URIs nicht erlaubt
     log('TRANSFER ' + this.callUuid + ' -> ' + referTo);
 
     // The PBX accepts the REFER (202) first and reports the real outcome by

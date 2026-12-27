@@ -116,15 +116,26 @@ test('X-PBX-Extern: PIN caller counts like the person, wg without name', () => {
   assert.match(operatorGreeting(wg), /du rufst von außen an\./);
 });
 
-test('Raute/Stern: 700–703 bekommen # → 82 und ✱ → 1 (703: 7), Hotlines nicht', () => {
+test('Raute/Stern: 700–703 bekommen # → 0# (Bug) und ✱ → 1 (703: 7), Hotlines nicht', () => {
   const { starHashMap, matchKeyword, OPERATOR_KEYWORDS } = require('../lib/extension-handlers');
-  assert.deepStrictEqual(starHashMap({ extension: '700' }), { '#': '82', '*': '0' });
-  assert.deepStrictEqual(starHashMap({ extension: '703' }), { '#': '82', '*': '7' });
+  assert.deepStrictEqual(starHashMap({ extension: '700' }), { '#': '0#', '*': '0' });
+  assert.deepStrictEqual(starHashMap({ extension: '703' }), { '#': '0#', '*': '7' });
   assert.deepStrictEqual(starHashMap({ extension: '944' }), {});
   assert.deepStrictEqual(starHashMap({ extension: '700', star_hash: false }), {});
-  assert.deepStrictEqual(starHashMap({ extension: '944', star_hash: true, star_target: '40' }), { '#': '82', '*': '40' });
+  assert.deepStrictEqual(starHashMap({ extension: '944', star_hash: true, star_target: '40' }), { '#': '0#', '*': '40' });
   assert.strictEqual(matchKeyword('Einkaufsliste', OPERATOR_KEYWORDS), null);
   assert.strictEqual(matchKeyword('Bugliste', OPERATOR_KEYWORDS), '80');
+});
+
+test('transfer: # wird in der SIP-Adresse als %23 verschickt, ✱ bleibt', async () => {
+  const { CallSession } = require('../lib/call-session');
+  const ziele = [];
+  const fake = Object.assign(Object.create(CallSession.prototype), {
+    active: false, callUuid: 'x', device: { extension: '700', sipDomain: 'pbx' },
+    dialog: Object.assign(new (require('events'))(), { request: async (o) => { ziele.push(o.headers['Refer-To']); return { status: 500 }; } })
+  });
+  for (const t of ['0#', '0*', '22']) await assert.rejects(fake.transfer(t), /REFER rejected/);
+  assert.deepStrictEqual(ziele, ['<sip:0%23@pbx>', '<sip:0*@pbx>', '<sip:22@pbx>']);
 });
 
 test('MAIN_MENU_NUMBER=0: ✱ führt auf 0 (703 weiter auf 7)', () => {

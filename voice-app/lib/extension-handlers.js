@@ -22,7 +22,7 @@ const RECHNER_TARGETS = ['701', '13', '013'];   // nie per REFER (Anlage lässt 
 
 // Raute/Stern in Gesprächen mit 700–703: # = Bug/Wunsch aufsprechen (Anlage), ✱ = zurück ins Hauptmenü
 // (bei 703 ins Menü 7). Je Nebenstelle: star_hash: false/true, bug_target, star_target.
-const BUG_TARGET = '82';
+const BUG_TARGET = '0#';   // nicht 82: die wird mit der neuen 8 zur Einkaufsliste
 // Wählnummer des Hauptmenüs der Anlage (seit 03.12.: 0 = Fräulein mit Hauptmenü; .env MAIN_MENU_NUMBER)
 const MAIN_MENU = () => String(process.env.MAIN_MENU_NUMBER || '0');
 const STAR_HASH_EXTS = ['700', '701', '702', '703'];
