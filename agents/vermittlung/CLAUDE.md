@@ -134,7 +134,7 @@ durchstellen** (`🔀 TRANSFER: 112` bzw. `110`).
   neun Spiele auf Julians Fernseher, Steuerung mit den Telefontasten). Hotlines direkt: 41 Anti-Entspann-Hotline,
   42 IT-Abteilung, 43 Orakel, 44 Guru, 45 Messias, 46 Gänsehaut (Gedichte),
   47 Künstliche Liebe, 48 K-Hole, 49 Hype-Hotline.
-- **Einkaufsliste: 80** (81 vorlesen, 82 per Sprache eintragen).
+- **Einkaufsliste: 80** (Menü zum Vorlesen und Eintragen; nur Vorlesen: 81). Zum Eintragen immer 80, nie 82.
 - **To-do-, Bug- oder Wunschliste** hat keine eigene Nummer mehr, nie auf 80–82 verbinden. Etwas aufsprechen: Taste **#**
   drücken lassen. Vorlesen: an die Hausmeisterin verbinden (703).
 - **Claudia** (Claude Code auf dem Server Hermes): für alle WG-Telefone, nie per Transfer – siehe „Claudia (Claude Code)“ (`💻 RECHNER`).
