@@ -235,7 +235,8 @@ configs:
 services:
   # ── SIP / Media (Host-Netz zwingend, sonst kein RTP-Audio) ─────────────
   drachtio:
-    image: drachtio/drachtio-server:latest
+    # Stand 08.12.2026 (kurz nach 0.9.14), fest statt latest. Rückweg: drachtio/drachtio-server:vor-20261227 (v0.9.11)
+    image: drachtio/drachtio-server@sha256:ce629bca1881f447b9e8db355cbaa2dfabfcf3eab81d354272f2b30d353c86eb
     restart: unless-stopped
     network_mode: host
     # Nur an die LAN-Adresse binden, nicht an * (22.12.: mit dem 16. Docker-Netz auf dem Host – 36 Sockets –
