@@ -21,7 +21,22 @@
       "mcp__wissen__vorschlag_einreichen",
       "mcp__wissen__vorschlaege",
       "mcp__wissen__vorschlag_abschliessen",
-      "mcp__wissen__offene_punkte"
+      "mcp__wissen__offene_punkte",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "ScheduleWakeup",
+      "RemoteTrigger",
+      "Monitor",
+      "PushNotification",
+      "SendMessage",
+      "ListAgents",
+      "Workflow",
+      "Skill",
+      "ReportFindings",
+      "DesignSync",
+      "EnterWorktree",
+      "ExitWorktree"
     ]
   }
 }
