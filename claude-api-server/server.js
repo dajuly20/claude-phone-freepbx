@@ -233,6 +233,14 @@ const AGENT_MCP = path.join(process.env.CLAUDE_WORKDIR || process.cwd(), '.claud
 const MCP_ARGS = fs.existsSync(AGENT_MCP) ? ['--mcp-config', AGENT_MCP, '--strict-mcp-config'] : [];
 console.log('[STARTUP] MCP:', MCP_ARGS.length ? AGENT_MCP : 'none');
 
+// Mit gesperrtem Read lädt Claude Code die CLAUDE.md des Agenten nicht (28.12.): dann direkt mitgeben,
+// sonst fehlen Persönlichkeit und Regeln.
+const AGENT_MD = path.join(process.env.CLAUDE_WORKDIR || process.cwd(), 'CLAUDE.md');
+const READ_GESPERRT = SETTINGS_ARGS.length > 0 &&
+  ((JSON.parse(fs.readFileSync(AGENT_SETTINGS, 'utf8')).permissions || {}).deny || []).includes('Read');
+const AGENT_MD_ARGS = READ_GESPERRT && fs.existsSync(AGENT_MD) ? ['--append-system-prompt-file', AGENT_MD] : [];
+console.log('[STARTUP] CLAUDE.md:', AGENT_MD_ARGS.length ? 'per --append-system-prompt-file' : 'lädt Claude Code selbst');
+
 function runClaudeOnce({ fullPrompt, callId, caller, kennung, timestamp }) {
   const startTime = Date.now();
 
@@ -240,6 +248,7 @@ function runClaudeOnce({ fullPrompt, callId, caller, kennung, timestamp }) {
     ...(SKIP_PERMISSIONS ? ['--dangerously-skip-permissions'] : []),
     ...SETTINGS_ARGS,
     ...MCP_ARGS,
+    ...AGENT_MD_ARGS,
     '-p', fullPrompt,
     '--model', CLAUDE_MODEL
   ];

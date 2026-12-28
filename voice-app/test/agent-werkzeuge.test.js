@@ -18,3 +18,9 @@ test('Kein Telefon-Agent darf eigene Zeitpläne, Nachrichten oder Workflows von 
     }
   }
 });
+
+test('Gesperrtes Read: der Agenten-Server gibt die CLAUDE.md selbst mit', () => {
+  const server = fs.readFileSync(path.join(__dirname, '../../claude-api-server/server.js'), 'utf8');
+  assert.match(server, /READ_GESPERRT && fs\.existsSync\(AGENT_MD\) \? \['--append-system-prompt-file', AGENT_MD\]/);
+  assert.match(server, /\.\.\.AGENT_MD_ARGS,/);
+});
