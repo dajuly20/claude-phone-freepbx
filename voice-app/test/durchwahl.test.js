@@ -4,7 +4,7 @@
  */
 const test = require('node:test');
 const assert = require('assert');
-const { withDurchwahl } = require('../lib/extension-handlers');
+const { withDurchwahl, weckerGesperrt } = require('../lib/extension-handlers');
 
 test('fehlt die Nummer im Satz, wird die Durchwahl angehängt', () => {
   assert.strictEqual(withDurchwahl('🗣️ VOICE_RESPONSE: Ich stöpsle dich zu Silvan durch.\n🔀 TRANSFER: 23', 'Ich stöpsle dich zu Silvan durch.'),
@@ -25,4 +25,29 @@ test('kein Anhang bei Notruf, Hauptmenü, Nummern nach außen und ohne Durchstel
     assert.strictEqual(withDurchwahl('🔀 TRANSFER: ' + n, 'Satz.'), 'Satz.');
   }
   assert.strictEqual(withDurchwahl('nur Antwort', 'Satz.'), 'Satz.');
+});
+
+test('Timer und Weckruf nur von Nebenstellen 4xx–6xx, andere Ziele frei', () => {
+  for (const ziel of ['8310', '840730', '830', '840']) {
+    assert.strictEqual(weckerGesperrt(ziel, { extension: '502' }), false);
+    assert.strictEqual(weckerGesperrt(ziel, { extern: true }), true);
+    assert.strictEqual(weckerGesperrt(ziel, { stg: true, extension: 'stg620' }), true);
+    assert.strictEqual(weckerGesperrt(ziel, null), true);
+  }
+  assert.strictEqual(weckerGesperrt('80', { extern: true }), false);
+});
+
+test('Aufgelegt: Timer und Weckruf werden zum Rückruf, Löschen und andere Ziele nicht', () => {
+  const { weckerAlsRueckruf } = require('../lib/call-session');
+  const j = (ziel, von = '502') => {
+    const m = weckerAlsRueckruf('Gut.\n🔀 TRANSFER: ' + ziel, von).match(/RÜCKRUF: (.*)/);
+    return m && JSON.parse(m[1]);
+  };
+  assert.strictEqual(j('8310').in_minuten, 10);
+  assert.strictEqual(j('83120').in_minuten, 120);
+  assert.strictEqual(j('840730').um, '07:30');
+  assert.strictEqual(j('84730').um, '07:30');
+  assert.strictEqual(j('847').um, '07:00');
+  for (const z of ['830', '840', '80', '24']) assert.strictEqual(j(z), null);
+  assert.strictEqual(j('8310', '01701234567'), null);
 });

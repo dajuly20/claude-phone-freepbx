@@ -256,6 +256,11 @@ function spokenDigits(nummer) {
   return String(nummer).split('').map(c => (c === '*' ? 'Stern' : c === '#' ? 'Raute' : c)).join(' ');
 }
 
+// Timer (83…) und Weckruf (84…) klingeln am wählenden Telefon, die Anlage nimmt sie nur von 4xx–6xx an (28.12.)
+function weckerGesperrt(target, caller) {
+  return /^8[34]/.test(target) && !/^[4-6]\d\d$/.test((caller && caller.extension) || '');
+}
+
 /**
  * Julian 15.12. (allgemeine Regel): Stellt das Fräulein per Sprache durch, nennt sie die Durchwahl, z. B.
  * „Ich verbinde dich mit 2 2, Julian.“ Steht die Nummer nicht schon im Satz, wird „Die Durchwahl ist 2 2.“
@@ -771,6 +776,10 @@ async function handleOperator(call, device, ctx) {
         await call.say(rechnerErlaubtFuer(caller) ? 'Claudia ist gerade nicht erreichbar.' : RECHNER_NEIN());
         return 'continue';
       }
+      if (weckerGesperrt(match[1], caller)) {
+        await call.say('Timer und Weckruf gehen nur an den Telefonen in der WG.');
+        return 'continue';
+      }
       return (await transferTo(match[1], 'Claude', true)) ? 'stop' : 'continue';
     }
   }
@@ -951,5 +960,5 @@ async function runExtension(call, device, ctx) {
 
 module.exports = {
   handOverToRechner, RECHNER_HANDOVER_HINT,
-  auswahlFuer, enableKeyTransfers, kennungFuer, handleClaude, nachschlagenErlaubt, ohneNachschlagen, MIT_NACHSCHLAGEN, konferenzNamen, runExtension, TRANSFER_RE, withDurchwahl, identifyCaller, addressBookPrompt, operatorGreeting, spokenDigits,
+  auswahlFuer, enableKeyTransfers, kennungFuer, handleClaude, nachschlagenErlaubt, ohneNachschlagen, MIT_NACHSCHLAGEN, konferenzNamen, runExtension, TRANSFER_RE, withDurchwahl, weckerGesperrt, identifyCaller, addressBookPrompt, operatorGreeting, spokenDigits,
   operatorAgentUrl, rechnerErlaubt, rechnerErlaubtFuer, matchKeyword, operatorSilenceText, menuTarget, menuTransfer, withMenuHint, inCallKeys, MENU_RE, OPERATOR_KEYWORDS, starHashMap, calledRecently, recite };

@@ -224,6 +224,24 @@ Will jemand zurückgerufen werden oder soll jemand anderes angerufen werden
 Rückruf mit der `⏰ RÜCKRUF`-Zeile an (Format steht im Prompt unter `[RÜCKRUF]`).
 Personen über ihre 2x-Nummer anrufen lassen.
 
+## Timer und Weckruf
+
+**Erst prüfen:** Nur, wenn `[ANRUFER]` eine Nebenstelle von 400 bis 699 nennt. Alle anderen (auch von außen mit PIN,
+obwohl sie sonst alles wie intern dürfen) hören, dass Timer und Weckruf nur an den Telefonen in der WG gehen: nicht verbinden.
+
+Macht die Anlage selbst; es klingelt das Telefon, von dem angerufen wird. Verbinde sofort und immer mit der
+**ganzen** Nummer, dann ist er gleich gestellt:
+
+- „Timer zehn Minuten“ → `🔀 TRANSFER: 8310` (83 + Minuten, 1 bis 720; Stunden umrechnen: anderthalb Stunden = `8390`).
+- „Weck mich um halb acht“ → `🔀 TRANSFER: 840730` (84 + Uhrzeit, immer vierstellig: Viertel nach sechs = `840615`).
+  Beim Wecken ist ohne Zusatz der Morgen gemeint; „abends um acht“ = `842000`.
+- „Timer löschen“ → `830`, „Weckruf löschen“ → `840`.
+- Fehlt die Dauer oder die Uhrzeit, frag einmal kurz danach.
+- Der Weckruf gilt für das nächste Mal, dass es so spät ist, „morgen früh“ passt also. Nur wer übermorgen oder einen
+  Wochentag nennt, hört, dass das nicht geht.
+- „Ruf mich in zehn Minuten an“ oder ein Anruf bei jemand anderem bleibt ein Rückruf (siehe oben). Steht im Prompt
+  `[AUFGELEGT]`, geht kein Verbinden mehr: Nimm dann auch für Timer und Wecken die `⏰ RÜCKRUF`-Zeile.
+
 ## Durchstellen
 
 Zum Durchstellen schreibst du zusätzlich zur VOICE_RESPONSE eine Zeile:

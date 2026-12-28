@@ -48,6 +48,7 @@ const CALLBACK_HINT = '[RÜCKRUF] Du kannst Rückrufe anlegen – an den Anrufer
 // Aufgelegt direkt nach dem Satz: Auftrag trotzdem ausführen, Rückfrage per Rückruf
 const AFTER_HANGUP_HINT = '[AUFGELEGT] Der Anrufer hat direkt nach diesem Satz aufgelegt und hört dich nicht mehr. ' +
   'Führe seinen Auftrag trotzdem vollständig aus (Werkzeuge wie sonst). Kein TRANSFER, keine KONFERENZ. ' +
+  'Timer und Wecken legst du jetzt als ⏰ RÜCKRUF an den Anrufer an (in_minuten oder um). ' +
   'Fehlt eine Angabe oder brauchst du eine Rückfrage, ruf ihn zurück: ⏰ RÜCKRUF: {"an":"","in_minuten":1,' +
   '"ansage":"<kurz: worum es geht und deine Frage>","gespraech":true,"kontext":"<was er wollte, was fehlt>"}. ' +
   'Sonst keinen Rückruf.';
@@ -111,6 +112,17 @@ const BARGE_IN_GRACE_MS = process.env.BARGE_IN_GRACE_MS !== undefined ? Number(p
  * Create the callbacks an agent asked for (⏰ RÜCKRUF lines).
  * @returns {{ok: number, failed: string[]}}
  */
+// Aufgelegt, aber das Modell will zum Timer (83…) oder Weckruf (84…) verbinden: als Rückruf anlegen, sonst klingelt nichts
+function weckerAlsRueckruf(response, callerId) {
+  const m = String(response || '').match(/🔀\s*TRANSFER:\s*8([34])(\d{1,4})\b/);
+  if (!m || m[2] === '0' || HAS_CALLBACK_RE.test(response) || !/^[4-6]\d\d$/.test(String(callerId))) return response;
+  const [, art, wert] = m;
+  const um = (wert.length > 2 ? wert.slice(0, -2) : wert).padStart(2, '0') + ':' + (wert.length > 2 ? wert.slice(-2) : '00');
+  return response + '\n⏰ RÜCKRUF: ' + JSON.stringify(art === '3'
+    ? { an: '', in_minuten: Number(wert), ansage: 'Dein Timer ist abgelaufen.' }
+    : { an: '', um, ansage: 'Dein Weckruf. Es ist ' + um + ' Uhr.' });
+}
+
 function scheduleCallbacks(response, { callerId, device, nurIntern } = {}) {
   const callbackWatch = require('./callback-watch');
   const result = { ok: 0, failed: [] };
@@ -805,6 +817,7 @@ class CallSession {
         const extra = extraPrompt ? await extraPrompt(transcript) : '';
         r = await ask(transcript, [devicePrompt || '', extra, CALLBACK_HINT, AFTER_HANGUP_ANSWER].filter(Boolean).join('\n'));
       }
+      r = weckerAlsRueckruf(r, this.callerId);
       if (HAS_CALLBACK_RE.test(r)) {
         const cb = scheduleCallbacks(r, { callerId: to, device: ext });
         log('AFTER-HANGUP Modell hat selbst Rückruf gesetzt (' + cb.ok + ') – kein zweiter');
@@ -848,6 +861,7 @@ class CallSession {
         log('AFTER-HANGUP Rückfrage nicht gehört – Rückruf');
         r = await ask(AFTER_HANGUP_QUESTION, [devicePrompt || '', CALLBACK_HINT].filter(Boolean).join('\n'));
       }
+      r = weckerAlsRueckruf(r, this.callerId);
       const cb = scheduleCallbacks(r, { callerId: this.callerId, device: this.device && this.device.extension,
         nurIntern: this.rueckrufNurIntern });
       log('AFTER-HANGUP fertig (' + cb.ok + ' Rückruf(e)' + (cb.failed.length ? ', ' + cb.failed.length + ' abgelehnt' : '') + ')');
@@ -907,4 +921,4 @@ class CallSession {
   }
 }
 
-module.exports = { CallSession, tonPause, ACTIVE_CALLS, isBareNull, pickNoRepeat, getRandomThinkingPhrase, THINKING_PHRASES, waitNoticeDelay, autoCallbackAllowed, HANGUP_HINT_TEXT, resumeOffset, waitForReferOutcome, scheduleCallbacks, CALLBACK_HINT, AFTER_HANGUP_HINT, extractVoiceLine, isGoodbye, parseYesNo, sleep };
+module.exports = { CallSession, tonPause, ACTIVE_CALLS, isBareNull, pickNoRepeat, getRandomThinkingPhrase, THINKING_PHRASES, waitNoticeDelay, autoCallbackAllowed, HANGUP_HINT_TEXT, resumeOffset, waitForReferOutcome, scheduleCallbacks, weckerAlsRueckruf, CALLBACK_HINT, AFTER_HANGUP_HINT, extractVoiceLine, isGoodbye, parseYesNo, sleep };
