@@ -12,6 +12,11 @@ services:
       - --language=de
       - --beam-size=1
       - --initial-prompt=Telefon der WG. Julian, Lars, Silvan, Claudia, Hausmeisterin, Fräulein. Mailbox, Durchsage, Rückruf, Licht, Rollos, Heizung, Küche, Bad, Flur, Einkaufsliste, Milch, SWR3.
+    # Weniger Speicher behalten: 407 statt 561 MB auf dem Laptop, Sätze dort 20–40 % langsamer (28.12., mit Sprachdienst abgestimmt)
+    environment:
+      MALLOC_ARENA_MAX: "1"
+      MALLOC_TRIM_THRESHOLD_: "131072"
+      MALLOC_MMAP_THRESHOLD_: "131072"
     ports: ["192.168.188.222:10300:10300"]
     volumes: ["whisper:/data"]
     mem_limit: 1200m
