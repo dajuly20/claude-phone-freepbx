@@ -224,6 +224,8 @@ async function cleanupOldFiles(directory, maxAge) {
     let deletedCount = 0;
 
     for (const file of files) {
+      // TTS-Cache und feste Ersatzansage gehören tts-service.js (eigene Fristen), sonst kostet jeder Satz neu
+      if (file.startsWith('cache-') || file === 'ersatz-hinweis.mp3') continue;
       const filepath = path.join(directory, file);
 
       try {
