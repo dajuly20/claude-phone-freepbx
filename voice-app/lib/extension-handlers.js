@@ -261,6 +261,15 @@ function weckerGesperrt(target, caller) {
   return /^8[34]/.test(target) && !/^[4-6]\d\d$/.test((caller && caller.extension) || '');
 }
 
+// 830/840 löschen auf der Anlage; unsere eigenen Rückrufe (z. B. Timer nach dem Auflegen) bleiben stehen
+function offenerRueckruf(target, ext) {
+  if (!/^8[34]0$/.test(target)) return '';
+  const w = [...require('./callback-watch').watches.values()].filter(x => x.to === ext && x.due).sort((a, b) => a.due - b.due)[0];
+  if (!w) return '';
+  const um = new Date(w.due).toLocaleTimeString('de-DE', { timeZone: 'Europe/Berlin', hour: 'numeric', minute: '2-digit' });
+  return 'Achtung, um ' + um + ' Uhr ruf ich dich trotzdem noch an, den Rückruf löscht das nicht.';
+}
+
 /**
  * Julian 15.12. (allgemeine Regel): Stellt das Fräulein per Sprache durch, nennt sie die Durchwahl, z. B.
  * „Ich verbinde dich mit 2 2, Julian.“ Steht die Nummer nicht schon im Satz, wird „Die Durchwahl ist 2 2.“
@@ -780,6 +789,8 @@ async function handleOperator(call, device, ctx) {
         await call.say('Timer und Weckruf gehen nur an den Telefonen in der WG.');
         return 'continue';
       }
+      const offen = offenerRueckruf(match[1], caller.extension);
+      if (offen) await call.say(offen);
       return (await transferTo(match[1], 'Claude', true)) ? 'stop' : 'continue';
     }
   }
@@ -960,5 +971,5 @@ async function runExtension(call, device, ctx) {
 
 module.exports = {
   handOverToRechner, RECHNER_HANDOVER_HINT,
-  auswahlFuer, enableKeyTransfers, kennungFuer, handleClaude, nachschlagenErlaubt, ohneNachschlagen, MIT_NACHSCHLAGEN, konferenzNamen, runExtension, TRANSFER_RE, withDurchwahl, weckerGesperrt, identifyCaller, addressBookPrompt, operatorGreeting, spokenDigits,
+  auswahlFuer, enableKeyTransfers, kennungFuer, handleClaude, nachschlagenErlaubt, ohneNachschlagen, MIT_NACHSCHLAGEN, konferenzNamen, runExtension, TRANSFER_RE, withDurchwahl, weckerGesperrt, offenerRueckruf, identifyCaller, addressBookPrompt, operatorGreeting, spokenDigits,
   operatorAgentUrl, rechnerErlaubt, rechnerErlaubtFuer, matchKeyword, operatorSilenceText, menuTarget, menuTransfer, withMenuHint, inCallKeys, MENU_RE, OPERATOR_KEYWORDS, starHashMap, calledRecently, recite };

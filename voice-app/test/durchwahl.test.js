@@ -51,3 +51,14 @@ test('Aufgelegt: Timer und Weckruf werden zum Rückruf, Löschen und andere Ziel
   for (const z of ['830', '840', '80', '24']) assert.strictEqual(j(z), null);
   assert.strictEqual(j('8310', '01701234567'), null);
 });
+
+test('Löschen: Hinweis nur, wenn an diesem Telefon noch ein eigener Rückruf offen ist', () => {
+  const { offenerRueckruf } = require('../lib/extension-handlers');
+  const { watches } = require('../lib/callback-watch');
+  watches.set('t', { id: 't', to: '502', due: Date.parse('2026-12-29T06:30:00Z') });
+  assert.match(offenerRueckruf('840', '502'), /um 0?7:30 Uhr/);
+  assert.strictEqual(offenerRueckruf('840', '500'), '');
+  assert.strictEqual(offenerRueckruf('840730', '502'), '');
+  watches.clear();
+  assert.strictEqual(offenerRueckruf('830', '502'), '');
+});
