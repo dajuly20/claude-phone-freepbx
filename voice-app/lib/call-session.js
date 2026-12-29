@@ -94,6 +94,7 @@ const BARGE_IN_GREETING_MS = Number(process.env.BARGE_IN_GREETING_MS) || 1200;
 // Sprache in den ersten ms einer Ansage zählt nicht (Leitungsknacken, Echo beim Anlaufen)
 // Nach einem gesprochenen Lichtbefehl (Julian 24.12.): so lange auf zwei Ziffern warten, sonst auflegen
 const HELLIGKEIT_MS = 4000;
+const NACHFRAGE_MS = 5000;   // Äußerung verworfen (zu kurz) und dann still: nachfragen statt 30 s warten (29.12.)
 const helligkeitsAuftrag = (z) => 'Der Anrufer hat Tasten gedrückt: Stell genau das eben geschaltete Licht ' +
   (z === '00' ? 'aus.' : 'auf ' + (z === '99' ? 100 : Number(z)) + ' Prozent.');
 
@@ -525,7 +526,7 @@ class CallSession {
    *   then this.lastListenSilent is true
    * @returns {Promise<string|null>} transcript, or null on silence/unclear
    */
-  async listen({ timeoutMs = 30000, noSpeechMs = 0 } = {}) {
+  async listen({ timeoutMs = 30000, noSpeechMs = 0, rejectedMs = 0 } = {}) {
     this.lastListenSilent = false;
     await this.startListening();
     if (this.audio._baseEndSilenceMs) this.audio.endSilenceMs = this.endSilenceMs(this.audio._baseEndSilenceMs);
@@ -544,7 +545,7 @@ class CallSession {
     if (!utterance) {
       log('LISTEN Waiting for speech...' + (barged ? ' (Barge-in)' : ''));
       try {
-        utterance = await this.audio.waitForUtterance({ timeoutMs, noSpeechMs });
+        utterance = await this.audio.waitForUtterance({ timeoutMs, noSpeechMs, rejectedMs });
       } catch (err) {
         if (err.code === 'NO_SPEECH') this.lastListenSilent = true;
         log('LISTEN Timeout: ' + err.message);
@@ -680,7 +681,8 @@ class CallSession {
 
       const hint = turn === 1 && hints.length ? hints[0] : null;
       const helligkeit = typeof this.ziffern === 'string';
-      let transcript = pending || await this.listen(helligkeit ? { noSpeechMs: HELLIGKEIT_MS } : hint ? { noSpeechMs: hint.ms } : {});
+      let transcript = pending || await this.listen(helligkeit ? { noSpeechMs: HELLIGKEIT_MS } : hint ? { noSpeechMs: hint.ms }
+        : { rejectedMs: silent ? 0 : NACHFRAGE_MS });   // nur einmal: Musik im Raum soll nicht zum Auflegen führen
       pending = '';
       if (helligkeit) {
         const z = this.ziffern;

@@ -551,9 +551,9 @@ async function handlePlaceholder(call, device) {
 const OPERATOR_DTMF_MAP = { 2: '20', 3: '30', 4: '40', 5: '50', 6: '60', 7: '7', 8: '80', 9: '90' };
 const MENU_MAIN = () => String(process.env.MENU_TARGET_MAIN || MAIN_MENU());   // direkt ins Menü (0*)
 const CONFERENCE_ROOM = () => String(process.env.CONFERENCE_ROOM || '29');
-const OPERATOR_MENU_TEXT = 'Oder wähle aus dem Hauptmenü: Personen und Bereiche die 2, Musik die 3, ' +
-  'Spiel und Spaß die 4, Durchsage die 5, Mailbox die 6, Home Assistant die 7, ' +
-  'Einkaufsliste die 8, Einstellungen die 9.';
+const OPERATOR_MENU_TEXT = 'Oder wähle aus dem Hauptmenü: Personen und Bereiche die Zwei, Musik die Drei, ' +
+  'Spiel und Spaß die Vier, Durchsage die Fünf, Mailbox die Sechs, Home Assistant die Sieben, ' +
+  'Einkaufsliste die Acht, Einstellungen die Neun.';   // als Wort: „die 2.“ liest die Stimme als Ordnungszahl
 
 // Said on its own (filler words aside) → straight through, no Claude round
 const OPERATOR_KEYWORDS = {
@@ -565,11 +565,12 @@ const OPERATOR_KEYWORDS = {
   'home assistant': '7', 'homeassistant': '7', 'home assistent': '7', 'smart home': '7',
   'konferenz': CONFERENCE_ROOM(), 'konferenzraum': CONFERENCE_ROOM(), 'telefonkonferenz': CONFERENCE_ROOM(),
   'hotline': '40', 'hotlines': '40', 'spiel und spaß': '40', 'spiel und spass': '40',
+  'viel spaß': '40', 'viel spass': '40', 'spiel spaß': '40', 'spiel spass': '40',   // so versteht es die Spracherkennung (29.12.)
   'telefonspiel': '418', 'telefonspiele': '418',
   'einkaufsliste': '80', 'einkaufszettel': '80', 'einkaufen': '80'
 };
 const KEYWORD_FILLERS = new Set(('bitte ins in zum zur die das den der dem mit mich mir verbinde verbinden ' +
-  'ich will möchte möchten würde gerne gern zu auf an ja hallo dann also mal einfach').split(' '));
+  'ich will möchte möchten würde gerne gern zu auf an ja hallo dann also mal einfach oh äh ähm').split(' '));
 
 /** Keyword target for an utterance that consists only of a menu keyword, else null */
 function matchKeyword(transcript, keywords) {

@@ -33,7 +33,6 @@ const zero = () => Buffer.alloc(640);
 async function run(chunks) {
   const ws = new EventEmitter();
   const s = new AudioForkSession({ ws, callUuid: 'v', endSilenceMs: 800 });
-  s._pcmEndian = 'LE';   // FreeSWITCH schickt immer L16 little-endian
   let starts = 0;
   s.on('speechStart', () => starts++);
   const got = [];
@@ -85,7 +84,7 @@ test('Gänsehaut: leises Stichwort (RMS ~700) wird mit ihrer eigenen Schwelle er
   const mk = () => { const c = []; for (let i = 0; i < 100; i++) c.push(zero()); for (let i = 0; i < 40; i++) c.push(speechChunk(700)); for (let i = 0; i < 60; i++) c.push(zero()); return c; };
   const ws = new EventEmitter();
   const s = new AudioForkSession({ ws, callUuid: 'g', endSilenceMs: 800 });
-  s._pcmEndian = 'LE'; s.vadRmsMin = 650; s.vadPeakMin = 1800;   // wie agents/hotlines/46-gaensehaut/agent.json
+ s.vadRmsMin = 650; s.vadPeakMin = 1800;   // wie agents/hotlines/46-gaensehaut/agent.json
   let starts = 0; s.on('speechStart', () => starts++);
   for (const c of mk()) { ws.emit('message', c); await new Promise((r) => setTimeout(r, 0)); }
   assert.strictEqual(starts, 1, 'leises Stichwort bei Gänsehaut nicht erkannt');
@@ -105,7 +104,7 @@ test('Beim Sprechen des Agenten (bargeMode) gilt eine höhere Schwelle', async (
   const go = async (rms, barge) => {
     const ws = new EventEmitter();
     const s = new AudioForkSession({ ws, callUuid: 'b', endSilenceMs: 800 });
-    s._pcmEndian = 'LE'; s.bargeMode = barge;
+ s.bargeMode = barge;
     let starts = 0; s.on('speechStart', () => starts++);
     for (const c of mk(rms)) { ws.emit('message', c); await new Promise((r) => setTimeout(r, 0)); }
     return starts;

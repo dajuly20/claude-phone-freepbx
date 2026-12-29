@@ -113,6 +113,6 @@ test('operator keywords: only a bare keyword goes straight through', () => {
 
 test('operator silence text: address book only for the owner', () => {
   const { operatorSilenceText } = require('../lib/extension-handlers');
-  assert.match(operatorSilenceText({ owner: true }), /WG direkt.*Adressbuch.*Hauptmenü: Personen und Bereiche die 2, Musik die 3/);
+  assert.match(operatorSilenceText({ owner: true }), /WG direkt.*Adressbuch.*Hauptmenü: Personen und Bereiche die Zwei, Musik die Drei/);
   assert.doesNotMatch(operatorSilenceText({ owner: false }), /Adressbuch/);
 });

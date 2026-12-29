@@ -59,7 +59,7 @@ test('Hauptmenü neu: Tasten beim Fräulein (PLAN-hauptmenue-neu.md)', () => {
   assert.doesNotMatch(map, /\b1:/);                // Taste 1 frei
   assert.match(map, /3: '30'/); assert.match(map, /9: '90'/);
   const { operatorSilenceText } = require('../lib/extension-handlers');
-  assert.match(operatorSilenceText({}), /Einstellungen die 9/);
+  assert.match(operatorSilenceText({}), /Einstellungen die Neun/);
   assert.doesNotMatch(operatorSilenceText({}), /Konferenzraum die 9/);
 });
 

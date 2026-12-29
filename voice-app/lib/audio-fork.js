@@ -1,7 +1,8 @@
 const { EventEmitter } = require('node:events');
 const WebSocket = require('ws');
 
-function pcmStats(buf, endian = 'LE') {
+/** FreeSWITCH liefert L16 immer little-endian. Nie raten: vertauscht gelesen ist leiser Ton stets lauter (29.12.) */
+function pcmStats(buf) {
   const sampleCount = Math.floor(buf.length / 2);
   if (sampleCount <= 0) {
     return { sampleCount: 0, rms: 0, maxAbs: 0, nearZeroRatio: 1 };
@@ -10,10 +11,9 @@ function pcmStats(buf, endian = 'LE') {
   let sumSquares = 0;
   let maxAbs = 0;
   let nearZero = 0;
-  const read = endian === 'BE' ? Buffer.prototype.readInt16BE : Buffer.prototype.readInt16LE;
 
   for (let i = 0; i < sampleCount; i++) {
-    const sample = read.call(buf, i * 2);
+    const sample = buf.readInt16LE(i * 2);
     const abs = Math.abs(sample);
     sumSquares += abs * abs;
     if (abs > maxAbs) maxAbs = abs;
@@ -51,7 +51,7 @@ class AudioForkSession extends EventEmitter {
     callUuid,
     sampleRate = 16000,
     endSilenceMs = Number(process.env.VAD_END_SILENCE_MS) || 1200,
-    minSpeechMs = 350,
+    minSpeechMs = 200,   // „Ja“, „Vier“; 350 verwarf am 29.12. eine Antwort mit 340 ms
     maxUtteranceMs = 60000
   }) {
     super();
@@ -64,7 +64,6 @@ class AudioForkSession extends EventEmitter {
     this.maxUtteranceMs = maxUtteranceMs;
 
     this.captureEnabled = true;
-    this._pcmEndian = null;
 
     this._preRollChunks = [];
     this._preRollBytes = 0;
@@ -110,8 +109,7 @@ class AudioForkSession extends EventEmitter {
    * noisy line (hum, speakerphone, ATA) is not taken for endless speech.
    */
   _trackNoise(buf) {
-    if (!this._pcmEndian) this._pcmEndian = this._detectEndian(buf);
-    const stats = pcmStats(buf, this._pcmEndian);
+    const stats = pcmStats(buf);
     if (!this._noise) this._noise = { rms: [], max: [] };
     this._noise.rms.push(stats.rms);
     this._noise.max.push(stats.maxAbs);
@@ -179,7 +177,8 @@ class AudioForkSession extends EventEmitter {
   _finalizeUtterance(reason) {
     const durationMs = this._chunkDurationMs(this._utteranceBytes);
     const speechMs = this._chunkDurationMs(this._speechBytes);
-    const speechRatio = this._utteranceBytes > 0 ? this._speechBytes / this._utteranceBytes : 0;
+    // Ohne die Stille am Ende: sonst fällt ein „Ja“ bei langer Satzende-Pause (Claudia 2 s) durch
+    const speechRatio = durationMs > 0 ? speechMs / Math.max(speechMs, durationMs - this._silenceMs) : 0;
     const stand = this.sprechstand();
 
     const audio = Buffer.concat(this._utteranceChunks);
@@ -202,6 +201,7 @@ class AudioForkSession extends EventEmitter {
 
     if (speechMs < minSpeechRequired || speechRatio < minRatioRequired) {
       console.log('[AUDIO-DEBUG] Utterance REJECTED: speechMs=' + Math.round(speechMs) + ' < ' + minSpeechRequired + ' OR speechRatio=' + speechRatio.toFixed(2) + ' < ' + minRatioRequired);
+      this.emit('rejected');
       return false;
     }
     console.log('[AUDIO-DEBUG] Utterance ACCEPTED, emitting event');
@@ -248,16 +248,6 @@ class AudioForkSession extends EventEmitter {
     return stats.rms > Math.sqrt(Math.max(LEISE_RMS, this._noiseFloor().rms) * u.laut);
   }
 
-  _detectEndian(buf) {
-    const le = pcmStats(buf, 'LE');
-    const be = pcmStats(buf, 'BE');
-    const leScore = le.maxAbs + le.rms;
-    const beScore = be.maxAbs + be.rms;
-    const result = leScore >= beScore ? 'LE' : 'BE';
-    console.log('[AUDIO-DEBUG] Detected endian: ' + result + ' (LE score=' + Math.round(leScore) + ', BE score=' + Math.round(beScore) + ')');
-    return result;
-  }
-
   _isSpeech(buf, stats) {
     if (!stats) stats = this._trackNoise(buf);
 
@@ -301,7 +291,7 @@ class AudioForkSession extends EventEmitter {
     // Log periodically (every 50 chunks or every 5 seconds)
     const now = Date.now();
     if (DEBUG && (this._binaryCount % 50 === 1 || now - this._lastLogTime > 5000)) {
-      const stats = pcmStats(data, this._pcmEndian || 'LE');
+      const stats = pcmStats(data);
       console.log('[AUDIO-DEBUG] Binary chunk #' + this._binaryCount + ': ' + data.length + ' bytes, RMS=' + Math.round(stats.rms) + ', max=' + stats.maxAbs + ', nearZero=' + (stats.nearZeroRatio*100).toFixed(1) + '%, captureEnabled=' + this.captureEnabled);
       this._lastLogTime = now;
     }
@@ -318,7 +308,7 @@ class AudioForkSession extends EventEmitter {
 
     // Log speech detection periodically
     if (DEBUG && this._binaryCount % 50 === 1) {
-      const stats = pcmStats(data, this._pcmEndian || 'LE');
+      const stats = pcmStats(data);
       const floor = this._noiseFloor();
       console.log('[AUDIO-DEBUG] VAD: isSpeech=' + isSpeech + ', inSpeech=' + this._inSpeech + ', silenceMs=' + Math.round(this._silenceMs) + ', RMS=' + Math.round(stats.rms) + ', max=' + stats.maxAbs + ', floorRMS=' + Math.round(floor.rms) + ', floorMax=' + floor.max);
     }
@@ -358,8 +348,9 @@ class AudioForkSession extends EventEmitter {
   /**
    * @param {number} [opts.noSpeechMs] - reject with err.code='NO_SPEECH' if the
    *   caller has not started speaking within this time (speaking cancels it)
+   * @param {number} [opts.rejectedMs] - dasselbe, wenn nach einer verworfenen Äußerung so lange nichts mehr kommt
    */
-  waitForUtterance({ timeoutMs = 30000, noSpeechMs = 0 } = {}) {
+  waitForUtterance({ timeoutMs = 30000, noSpeechMs = 0, rejectedMs = 0 } = {}) {
     console.log('[AUDIO-DEBUG] waitForUtterance called, timeoutMs=' + timeoutMs + ', captureEnabled=' + this.captureEnabled);
     return new Promise((resolve, reject) => {
       const onUtterance = (u) => {
@@ -387,19 +378,24 @@ class AudioForkSession extends EventEmitter {
         if (noSpeechTimer) clearTimeout(noSpeechTimer);
         noSpeechTimer = null;
       };
-      if (noSpeechMs > 0 && !this._inSpeech) {
+      const warteAufSprache = (ms) => {
+        onSpeechStart();
+        if (!(ms > 0)) return;
         noSpeechTimer = setTimeout(() => {
           cleanup();
-          const err = new Error('No speech within ' + noSpeechMs + 'ms for call ' + this.callUuid);
+          const err = new Error('No speech within ' + ms + 'ms for call ' + this.callUuid);
           err.code = 'NO_SPEECH';
           reject(err);
-        }, noSpeechMs);
-      }
+        }, ms);
+      };
+      const onRejected = () => warteAufSprache(noSpeechMs || rejectedMs);
+      if (!this._inSpeech) warteAufSprache(noSpeechMs);
 
       const cleanup = () => {
         clearTimeout(timer);
         if (noSpeechTimer) clearTimeout(noSpeechTimer);
         this.off('speechStart', onSpeechStart);
+        this.off('rejected', onRejected);
         this.off('utterance', onUtterance);
         this.off('close', onClose);
         this.off('error', onError);
@@ -408,6 +404,7 @@ class AudioForkSession extends EventEmitter {
 
       this.on('cancel', onError);   // Tasten statt Sprache (Helligkeit)
       this.on('speechStart', onSpeechStart);
+      this.on('rejected', onRejected);
       this.on('utterance', onUtterance);
       this.on('close', onClose);
       this.on('error', onError);

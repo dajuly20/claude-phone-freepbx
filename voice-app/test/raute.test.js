@@ -21,7 +21,7 @@ function ton(rms) {   // 20 ms Sinus mit diesem RMS
 function leitung(endSilenceMs = 1200) {
   const ws = new EventEmitter();
   const audio = new AudioForkSession({ ws, callUuid: 'r', endSilenceMs });
-  audio._pcmEndian = 'LE';
+
   const saetze = []; audio.on('utterance', (u) => saetze.push(u));
   const sende = (ms, rms) => { for (let i = 0; i < ms / 20 && !(saetze.length && saetze.fertig); i++) ws.emit('message', ton(rms)); };
   return { ws, audio, saetze, sende };
