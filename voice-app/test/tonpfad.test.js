@@ -46,7 +46,7 @@ test('Verworfene Äußerung: bald nachfragen statt bis zum Timeout warten', asyn
 });
 
 test('„Viel Spaß“ allein ist Spiel und Spaß; Menü mit Ziffern als Wort', () => {
-  for (const t of ['Viel Spaß', 'Viel Spaß.', 'Oh. Äh, Spiel und Spaß, bitte']) assert.strictEqual(matchKeyword(t, OPERATOR_KEYWORDS), '40', t);
+  for (const t of ['Viel Spaß', 'Viel und Spaß', 'Viel Spaß.', 'Oh. Äh, Spiel und Spaß, bitte']) assert.strictEqual(matchKeyword(t, OPERATOR_KEYWORDS), '40', t);
   assert.strictEqual(matchKeyword('Viel Spaß beim Kochen', OPERATOR_KEYWORDS), null);
   const text = operatorSilenceText({});
   assert.match(text, /Spiel und Spaß die Vier/); assert.doesNotMatch(text, /\d/);

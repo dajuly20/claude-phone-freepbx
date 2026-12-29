@@ -567,7 +567,7 @@ const OPERATOR_KEYWORDS = {
   'home assistant': '7', 'homeassistant': '7', 'home assistent': '7', 'smart home': '7',
   'konferenz': CONFERENCE_ROOM(), 'konferenzraum': CONFERENCE_ROOM(), 'telefonkonferenz': CONFERENCE_ROOM(),
   'hotline': '40', 'hotlines': '40', 'spiel und spaß': '40', 'spiel und spass': '40',
-  'viel spaß': '40', 'viel spass': '40', 'spiel spaß': '40', 'spiel spass': '40',   // so versteht es die Spracherkennung (29.12.)
+  'viel spaß': '40', 'viel spass': '40', 'viel und spaß': '40', 'viel und spass': '40', 'spiel spaß': '40', 'spiel spass': '40',   // so versteht es die Spracherkennung (29.12.)
   'telefonspiel': '418', 'telefonspiele': '418',
   'einkaufsliste': '80', 'einkaufszettel': '80', 'einkaufen': '80'
 };
