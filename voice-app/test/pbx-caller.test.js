@@ -25,23 +25,23 @@ test('X-PBX-Caller headers are decoded, Sprechpause erkannt', () => {
   assert.strictEqual(st.sprechpause, true);
 });
 
-test('greeting: nur wer anruft; ohne Person Nebenstelle (+Raum) und Hinweis auf 12; Sprechpause kurz', () => {
+test('greeting: nur wer anruft; ohne Person Raum, sonst Nebenstelle, und Hinweis auf 91; Sprechpause kurz', () => {
   const julian = identifyCaller('502', { ext: '502', person: 'julian', name: 'Julian', geraet: 'Snom',
     ort: 'Julians Zimmer, Schreibtisch links' });
   assert.strictEqual(julian.owner, true);
   assert.match(julian.line, /Nebenstelle 502 – Julian, Gerät: Snom, Ort: Julians Zimmer/);
   const g = operatorGreeting(julian);
-  assert.match(g, /^Fernamt, Vermittlung\. Hallo Julian\. (Na gut|Sprich)\./);
+  assert.match(g, /^Fernamt\. Hallo Julian\. (Wen soll|Raus damit)/);
   assert.doesNotMatch(g, /Snom|Schreibtisch/);
 
   const wz = identifyCaller('500', { ext: '500', person: '', name: 'Wohnzimmer', geraet: 'Snom', ort: '' });
   assert.strictEqual(wz.owner, false);
   assert.strictEqual(wz.room, 'Wohnzimmer');
-  assert.match(operatorGreeting(wz), /Hallo, Nebenstelle 5 0 0, Wohnzimmer\. Wer du bist, kannst du mit der 9 1 einstellen\./);
+  assert.strictEqual(operatorGreeting(wz), 'Fernamt. Hallo, Wohnzimmer. Deinen Namen trägt die 9 1 ein. Wen soll ich stöpseln?');
 
   const unk = identifyCaller('403', { ext: '403', person: '', name: 'Nebenstelle 403', geraet: '', ort: '' });
   assert.strictEqual(unk.room, '');
-  assert.match(operatorGreeting(unk), /Hallo, Nebenstelle 4 0 3\. Wer du bist/);
+  assert.match(operatorGreeting(unk), /Nebenstelle 4 0 3, wen soll ich stöpseln\? Deinen Namen/);
 
   const sp = identifyCaller('502', { ext: '502', person: 'julian', name: 'Julian', sprechpause: true });
   assert.strictEqual(operatorGreeting(sp), 'Ja? Was kann ich für dich tun?');
@@ -113,7 +113,7 @@ test('X-PBX-Extern: PIN caller counts like the person, wg without name', () => {
   assert.strictEqual(wg.owner, false);
   assert.strictEqual(wg.name, '');
   assert.match(wg.line, /WG-Mitglied/);
-  assert.match(operatorGreeting(wg), /du rufst von außen an\./);
+  assert.match(operatorGreeting(wg), /Hallo da draußen\./);
 });
 
 test('Raute/Stern: 700–703 bekommen # → 0# (Bug) und ✱ → 1 (703: 7), Hotlines nicht', () => {
@@ -182,7 +182,7 @@ test('St. Georgen (fritz-stg): „Ach, Ernst …“, wie intern, ohne Nebenstell
   assert.strictEqual(ernst.owner, false);
   assert.strictEqual(ernst.name, 'Ernst');
   assert.match(ernst.line, /aus St\. Georgen.*nicht zurückrufbar.*260/);
-  assert.match(operatorGreeting(ernst), /^Fernamt, Vermittlung\. Ach, Ernst! Schön, dass du aus St\. Georgen anrufst/);
+  assert.match(operatorGreeting(ernst), /^Fernamt\. Ach, Ernst! Schön, dass du aus St\. Georgen anrufst/);
   assert.strictEqual(operatorGreeting(ernst, { short: true }), 'Ach, Ernst! Wen soll ich stöpseln?');
   const renate = identifyCaller('stg612', { ext: 'stg612', person: 'renate', name: 'Renate', ort: 'St. Georgen' });
   assert.match(operatorGreeting(renate), /Ach, Renate!/);
@@ -199,7 +199,7 @@ test('Snom 503 (St. Georgen): „Hallo Ernst oder Renate!“, zurückrufbar, Ber
     ort: 'St. Georgen, bei Ernst und Renate' });
   assert.strictEqual(c.stg, true);
   assert.strictEqual(c.owner, false);
-  assert.strictEqual(operatorGreeting(c), 'Fernamt, Vermittlung. Hallo Ernst oder Renate! Wen soll ich stöpseln?');
+  assert.strictEqual(operatorGreeting(c), 'Fernamt. Hallo Ernst oder Renate! Wen soll ich stöpseln?');
   assert.strictEqual(operatorGreeting(c, { short: true }), 'Hallo Ernst oder Renate! Wen soll ich stöpseln?');
   assert.match(c.line, /„eltern“\), nicht die WG/);
   assert.doesNotMatch(c.line, /nicht zurückrufbar/);

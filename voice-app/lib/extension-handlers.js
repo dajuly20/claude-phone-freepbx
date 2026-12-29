@@ -207,11 +207,12 @@ function addressBookPrompt(transcript) {
 // in agents/vermittlung/CLAUDE.md). Das verrät er erst, wenn der Anrufer nach
 // dem Hauptmenü noch OPERATOR_REVEAL_MS lang schweigt (OPERATOR_REVEAL).
 // Feste Sätze kurz halten – sie werden gecacht.
-const OPERATOR_INTRO = 'Fernamt, Vermittlung. ';
-// Einladung wie auf der Anlage (PLAN-menue-einheitlich.md 3b, Julian 27.12.); wer schweigt, hört das Menü
+const OPERATOR_INTRO = 'Fernamt. ';
+// Wer schweigt, hört das Menü. Ganze Begrüßung höchstens gut 8 s (Julian 30.12.): Die Stimme spricht langsam und
+// macht nach jedem Satz bis zu 1 s Pause, also wenige Sätze und kaum einzelne Ziffern.
 const OPERATOR_INVITES = [
-  'Na gut. Nach wem soll ich stöpseln? Raus damit. Oder schweig mich an, dann les ich dir eben das Menü vor.',
-  'Sprich. Oder warte, dann kommt das Menü. Ich hab ja sonst nichts vor. Seit 1968.'
+  'Wen soll ich stöpseln? Oder warte aufs Menü.',
+  'Raus damit, oder schweig, dann kommt das Menü.'
 ];
 // Über die Sprechpause gekommen: der Anrufer hat schon angefangen zu reden
 const READY_GREETING = 'Ja? Was kann ich für dich tun?';
@@ -237,16 +238,17 @@ function operatorGreeting(caller, opts = {}) {
   if (caller.stg) {
     const hallo = caller.name ? 'Ach, ' + caller.name + '! ' : 'Ach, St. Georgen! ';
     return opts.short ? hallo + 'Wen soll ich stöpseln?'
-      : OPERATOR_INTRO + hallo + 'Schön, dass du aus St. Georgen anrufst. Wen soll ich in der WG stöpseln?';
+      : OPERATOR_INTRO + hallo + 'Schön, dass du aus St. Georgen anrufst. Wen soll ich stöpseln?';
   }
   if (opts.short) return OPERATOR_SHORT;
   const einladung = OPERATOR_INVITES[Math.floor(Math.random() * OPERATOR_INVITES.length)];
-  // Nur wer anruft (Person), nicht Gerät/Ort. Ohne Person: Nebenstelle (+ Raum) und Hinweis auf die 12
+  // Nur wer anruft (Person), nicht Gerät/Ort. Ohne Person: Raum, sonst Nebenstelle, und Hinweis auf die 91
   if (caller.name) return OPERATOR_INTRO + 'Hallo ' + caller.name + '. ' + einladung;
-  if (caller.extern) return OPERATOR_INTRO + 'Hallo, du rufst von außen an. ' + einladung;
+  if (caller.extern) return OPERATOR_INTRO + 'Hallo da draußen. ' + einladung;
   if (caller.extension) {
-    return OPERATOR_INTRO + 'Hallo, Nebenstelle ' + spokenDigits(caller.extension) +
-      (caller.room ? ', ' + caller.room : '') + '. Wer du bist, kannst du mit der 9 1 einstellen. ' + einladung;
+    return OPERATOR_INTRO + (caller.room
+      ? 'Hallo, ' + caller.room + '. Deinen Namen trägt die 9 1 ein. Wen soll ich stöpseln?'
+      : 'Nebenstelle ' + spokenDigits(caller.extension) + ', wen soll ich stöpseln? Deinen Namen trägt die 9 1 ein.');
   }
   return OPERATOR_INTRO + einladung;
 }
