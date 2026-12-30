@@ -51,6 +51,7 @@ function isGoodbye(transcript) {
  */
 const EINSPRUCH_MS = 3000;
 const AUFLEGEN_RE = /📴\s*AUFLEGEN/i;
+const mitschnitt = require('./mitschnitt');
 
 function extractVoiceLine(response) {
   /**
@@ -106,7 +107,7 @@ function extractVoiceLine(response) {
 
 /** Auftragsanruf: fehlt die VOICE_RESPONSE-Marke, alles sprechen – sonst ginge „Stimmt das so?“ verloren */
 function auftragSprechtext(response) {
-  const text = response.replace(AUFLEGEN_RE, '');
+  const text = response.replace(AUFLEGEN_RE, '').replace(mitschnitt.MARKE_RE, '');
   const marke = text.match(/🗣️\s*VOICE_RESPONSE:\s*([^\n]+)/i);
   return (marke ? marke[1] : text.replace(/^.*🎯.*$/gm, '')).replace(/[*\s]+/g, ' ').trim().slice(0, 600);
 }
@@ -446,6 +447,8 @@ async function runConversationLoop(endpoint, dialog, callUuid, options) {
       }
 
       logger.info('Claude responded', { callUuid });
+
+      if (notiere && mitschnitt.MARKE_RE.test(claudeResponse)) notiere('system', 'Möchte keine Aufnahme');
 
       // 5. Extract and play voice line
       const voiceLine = notiere ? auftragSprechtext(claudeResponse) : extractVoiceLine(claudeResponse);

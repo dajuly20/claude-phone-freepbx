@@ -12,6 +12,9 @@ const { OutboundSession, getSession, getAllSessions } = require('./outbound-sess
 const { initiateOutboundCall, playMessage, hangupCall } = require('./outbound-handler');
 const { runConversationLoop } = require('./conversation-loop');
 const auftragsanruf = require('./auftrag');
+const mitschnitt = require('./mitschnitt');
+const { abschliessen } = require('./empfang');
+const { normalizeNumber } = require('./contacts');
 
 // Dependencies injected via setupRoutes()
 var srf = null;
@@ -274,6 +277,7 @@ router.post('/outbound-call', async function(req, res) {
     // Continue asynchronously
     (async function() {
       var zeitlimit = null;
+      var aufnahme = null;   // Auftragsanruf mit Mitschnitt: Stand für Notiz und Ton (empfang.js)
       try {
         session.transition('DIALING');
 
@@ -282,6 +286,7 @@ router.post('/outbound-call', async function(req, res) {
           message: message,
           callerId: callerId,
           timeoutSeconds: timeoutSeconds,
+          aufnahmeId: mode === 'auftrag' && mitschnitt.an() ? callId : null,
           deviceConfig: deviceConfig  // Pass device for From header display name
         });
 
@@ -307,6 +312,12 @@ router.post('/outbound-call', async function(req, res) {
         // Play the initial message with device voice
         var voiceId = (deviceConfig && deviceConfig.voiceId) ? deviceConfig.voiceId : null;
         await playMessage(endpoint, message, { voiceId: voiceId });
+        if (mode === 'auftrag' && mitschnitt.an()) {
+          var nummer = normalizeNumber(String(to));
+          aufnahme = { id: callId, aufnahmeId: callId, aus: true, hinweis: true, abgelehnt: false, person: req.body.auftraggeber.trim(),
+            beginn: new Date(), ergebnis: 'notiz', dringend: false, nummer: nummer.startsWith('+') ? nummer : '', name: '', bekannt: false };
+          await mitschnitt.signal(dialog, true);
+        }
 
         if (mode === 'announce') {
           await hangupCall(dialog, endpoint, callId);
@@ -333,7 +344,13 @@ router.post('/outbound-call', async function(req, res) {
               context: context,           // NEW: pass structured context
               skipGreeting: true,
               bereit: bereit,
-              notiere: mode === 'auftrag' ? session.notiere.bind(session) : null,
+              notiere: mode !== 'auftrag' ? null : function(wer, text) {
+                session.notiere(wer, text);
+                if (aufnahme && !aufnahme.abgelehnt && (wer === 'gegenüber' ? mitschnitt.widerspruch(text) : text === 'Möchte keine Aufnahme')) {
+                  aufnahme.abgelehnt = true;
+                  mitschnitt.signal(dialog, false);
+                }
+              },
               maxTurns: mode === 'auftrag' ? 40 : 20
             });
 
@@ -367,6 +384,12 @@ router.post('/outbound-call', async function(req, res) {
         if (session.state !== 'COMPLETED') session.transition('FAILED', reason);
       } finally {
         clearTimeout(zeitlimit);
+        if (aufnahme) {
+          aufnahme.ende = new Date();
+          aufnahme.verlauf = session.protokoll.filter(function(p) { return p.wer !== 'system'; })
+            .map(function(p) { return { wer: p.wer === 'gegenüber' ? 'anrufer' : 'ki', text: p.text, zeit: p.zeit }; });
+          await abschliessen(null, aufnahme, claudeBridge, deviceConfig.agent, false);
+        }
       }
     })();
 

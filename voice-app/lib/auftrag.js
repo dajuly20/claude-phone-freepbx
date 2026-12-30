@@ -4,6 +4,7 @@
  */
 const crypto = require('crypto');
 const { normalizeNumber } = require('./contacts');
+const mitschnitt = require('./mitschnitt');
 
 /** Grund, warum eine Nummer nicht gewählt wird, oder null */
 function gesperrt(to) {
@@ -29,7 +30,7 @@ function tokenOk(req) {
 
 /** Erster Satz: der KI-Hinweis ist fest, nicht vom Auftrag abhängig */
 function eroeffnung(auftraggeber, anliegen) {
-  return 'Guten Tag, hier ist die KI-Telefonassistentin von ' + auftraggeber + '. Ich schreibe unser Gespräch mit. ' + anliegen;
+  return 'Guten Tag, hier ist die KI-Telefonassistentin von ' + auftraggeber + '. ' + (mitschnitt.an() ? mitschnitt.HINWEIS : 'Ich schreibe unser Gespräch mit.') + ' ' + anliegen;
 }
 
 function prompt(auftraggeber, auftrag, anliegen) {
@@ -43,6 +44,7 @@ function prompt(auftraggeber, auftrag, anliegen) {
     'Zur Begrüßung hast du schon gesagt: „' + eroeffnung(auftraggeber, anliegen) + '“\n' +
     'Regeln: Hochdeutsch ohne Dialekt, höflich, per Sie, höchstens zwei kurze Sätze, eine Frage auf einmal. Steh dazu, eine KI zu sein. ' +
     'Sag nur, was im Auftrag steht; fehlt eine Angabe, erfinde nichts, sondern sag, dass ' + auftraggeber + ' sich dazu meldet. ' +
+    (mitschnitt.an() ? 'Will dein Gegenüber keine Aufzeichnung, sag kurz, dass die Aufnahme gelöscht wird, mach normal weiter und schreib zusätzlich die eigene Zeile "🚫 KEINE AUFNAHME". ' : '') +
     'Sag nichts Verbindliches zu, was der Auftrag nicht erlaubt. Steht ein Ergebnis fest, wiederhole es mit Datum, Uhrzeit und Namen, frag „Stimmt das so?“ und warte die Antwort ab, noch ohne Abschied. ' +
     'Erst wenn dein Gegenüber das bestätigt hat, der Auftrag nicht machbar ist, es nicht mit einer KI sprechen möchte oder du eine Mailbox hörst: ' +
     'kurz verabschieden und zusätzlich eine eigene Zeile "📴 AUFLEGEN" schreiben.';

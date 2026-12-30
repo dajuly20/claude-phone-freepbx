@@ -15,6 +15,7 @@ const { CallSession } = require('../lib/call-session');
 const { offeneNotizen, handleEmpfang, begruessung, prompt, notizFelder, ZIEL_RE, _anrufe } = require('../lib/empfang');
 const { probe } = require('../lib/empfang-probe');
 const { sleep } = require('../lib/call-session');
+const mitschnitt = require('../lib/mitschnitt');
 test.after(() => fs.rmSync(ordner, { recursive: true, force: true }));
 
 const device = { type: 'empfang', extension: '705', agent: 'http://a', person: 'Julian', voiceId: 'v' };
@@ -167,6 +168,102 @@ test('Notiz geht mit Schlüssel und allen Feldern an HA, eine Probe nie', async 
   assert.match(posts[0].u, /\/api\/anrufannahme\/notiz$/);
   assert.strictEqual(posts[0].o.headers['X-Anruf-Schluessel'], 'k');
   assert.deepStrictEqual(Object.keys(posts[0].n).sort(), ['beginn', 'bekannt', 'dauer', 'dringend', 'ergebnis', 'id', 'name', 'nummer', 'rueckruf', 'termin', 'ton', 'zusammenfassung', 'zustimmung']);
+});
+
+/** Anruf mit Mitschnitt; liefert Signale an die Anlage, SSH-Befehle, HA-Aufrufe */
+async function mitMitschnitt(t, { saetze, antworten = [], gespielt = {}, probe, notiz = NOTIZ, pbx = { bekannt: '0', anrufId: 'pbx-1.2' } }) {
+  process.env.MITSCHNITT_SSH = 'a@b'; process.env.ANRUF_SCHLUESSEL = 'k';
+  const r = { signale: [], ssh: [], ha: [] };
+  t.mock.method(mitschnitt, 'pause', async () => {});
+  t.mock.method(mitschnitt, 'ssh', async (b, id) => { r.ssh.push(b + ' ' + id); return wav(); });
+  t.mock.method(require('axios'), 'post', async (u, n) => { r.ha.push(['notiz', n]); return {}; });
+  t.mock.method(require('axios'), 'put', async (u, n) => { r.ha.push(['ton', u, n]); return {}; });
+  leeren();
+  try {
+    const { call, f } = aufbau({ pbx, saetze, antworten });
+    const say = call.say;
+    call.say = async (x, o) => { await say(x, o); r.signale.push('sagt'); return gespielt; };
+    call.dialog.request = async (q) => { r.signale.push(q.method + ' ' + q.headers.Record); return { status: 200 }; };
+    const query = call.options.claudeBridge.query;
+    call.options.claudeBridge.query = async (x, o) => (/^Schreib Julian/.test(x) ? notiz : query(x, o));
+    await handleEmpfang(call, { ...device, probe });
+    for (let i = 0; i < 100 && offeneNotizen(); i++) await sleep(20);
+    return { ...r, f };
+  } finally { delete process.env.MITSCHNITT_SSH; delete process.env.ANRUF_SCHLUESSEL; }
+}
+function wav() {
+  const h = Buffer.alloc(44); const n = 16000;
+  h.write('RIFF', 0); h.writeUInt32LE(36 + n, 4); h.write('WAVEfmt ', 8); h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(1, 22);
+  h.writeUInt32LE(8000, 24); h.writeUInt32LE(16000, 28); h.writeUInt16LE(2, 32); h.writeUInt16LE(16, 34); h.write('data', 36); h.writeUInt32LE(n, 40);
+  return Buffer.concat([h, Buffer.alloc(n)]);
+}
+
+test('Mitschnitt: erst Hinweis, dann Aufnahme; Notiz mit Abschrift, dann Ton, dann auf der Anlage gelöscht', async (t) => {
+  const r = await mitMitschnitt(t, { saetze: ['Hier Meier, Rückruf bitte.'], antworten: ['🗣️ VOICE_RESPONSE: Gern.\n📴 AUFLEGEN'] });
+  assert.match(r.f.gesagt[0], /^Guten Tag, .*Der Anruf wird aufgezeichnet\.$/);
+  assert.strictEqual(r.f.gesagt[1], 'Wie kann ich Ihnen helfen?');
+  assert.deepStrictEqual(r.signale.slice(0, 3), ['sagt', 'INFO on', 'sagt']);
+  assert.ok(!r.signale.includes('INFO off'));
+  const [[, n], [was, url, ogg]] = r.ha;
+  assert.deepStrictEqual([n.zustimmung.art, n.ton, was], ['hinweis', true, 'ton']);
+  assert.match(n.abschrift, /Anrufer: Hier Meier, Rückruf bitte\.\nKI: Gern\./);
+  assert.ok(url.endsWith('/api/anrufannahme/ton/' + n.id));
+  assert.strictEqual(ogg.subarray(0, 4).toString(), 'OggS');
+  assert.deepStrictEqual(r.ssh, ['holen pbx-1.2', 'loeschen pbx-1.2']);
+  assert.ok(!/Meier/.test(JSON.stringify(notizen())));        // Wörtliches nie auf die Platte
+});
+
+test('Mitschnitt: Widerspruch stoppt, löscht und schickt nur die Notiz', async (t) => {
+  const faelle = [
+    { saetze: ['Ich möchte nicht aufgezeichnet werden.'] },                                             // sagt es und legt auf
+    { saetze: ['Nein.'], antworten: ['🗣️ VOICE_RESPONSE: Ist gelöscht.\n🚫 KEINE AUFNAHME'] },          // Marke des Agenten
+    { saetze: ['Lieber so nicht.'], antworten: ['ok'], notiz: NOTIZ.replace('{', '{"keine_aufnahme": true,') }   // erst bei der Notiz bemerkt
+  ];
+  for (const [i, fall] of faelle.entries()) {
+    const r = await mitMitschnitt(t, fall);
+    assert.deepStrictEqual(r.ssh, ['loeschen pbx-1.2']);
+    assert.strictEqual(r.ha.length, 1);
+    assert.deepStrictEqual([r.ha[0][1].zustimmung, r.ha[0][1].ton, r.ha[0][1].abschrift], [null, false, undefined]);
+    if (i < 2) assert.ok(r.signale.includes('INFO off'));
+    assert.ok(!r.f.gesagt.some(x => /KEINE AUFNAHME/.test(x)));
+    t.mock.restoreAll();
+  }
+});
+
+test('Mitschnitt: Hinweis nicht abgespielt, Probe oder ausgeschaltet → keine Aufnahme', async (t) => {
+  for (const o of [{ gespielt: null }, { gespielt: undefined, probe: true }]) {
+    const r = await mitMitschnitt(t, { saetze: ['Hallo'], antworten: ['📴 AUFLEGEN'], ...(o.probe ? { probe: true } : { gespielt: null }) });
+    assert.ok(!r.signale.some(x => /INFO/.test(x)));
+    assert.deepStrictEqual(r.ssh, []);
+    assert.ok(r.ha.every(([was, n]) => was === 'notiz' && n.zustimmung === null));
+    t.mock.restoreAll();
+  }
+  assert.doesNotMatch(begruessung({ person: 'J', bekannt: false }), /aufgezeichnet/);
+});
+
+test('Mitschnitt: Rückkehr nach dem Durchstellen nimmt ohne zweiten Hinweis weiter auf', async (t) => {
+  const s = { saetze: ['Julian bitte, hier Meier'], antworten: ['📞 VERBINDEN'], pbx: { bekannt: '0', anrufId: 'r1' } };
+  // Notiz kommt erst nach der Rückkehr, deshalb hier nicht auf sie warten
+  const warten = t.mock.method(_anrufe, 'values', () => [].values());
+  await mitMitschnitt(t, s);
+  warten.mock.restore();
+  const r = await mitMitschnitt(t, { saetze: ['Dann Rückruf'], antworten: ['📴 AUFLEGEN'], pbx: { ...s.pbx, nichtErreicht: '1' } });
+  assert.deepStrictEqual(r.signale.slice(0, 2), ['INFO on', 'sagt']);
+  assert.ok(!r.f.gesagt.some(x => /aufgezeichnet/.test(x)));
+  assert.match(r.ha[0][1].abschrift, /hier Meier[\s\S]*Dann Rückruf/);
+});
+
+test('Widerspruch erkennen, ohne harmlose Sätze zu treffen', () => {
+  for (const s of ['Bitte keine Aufnahme', 'Können Sie die Aufzeichnung ausschalten?', 'Ich will nicht, dass Sie das aufnehmen', 'ohne Mitschnitt bitte']) assert.ok(mitschnitt.widerspruch(s), s);
+  for (const s of ['Können Sie das aufnehmen?', 'Ich rufe aus Freiburg an wegen der Aufnahme', 'Ich kann heute nicht. Bitte nehmen Sie das auf.', null]) assert.ok(!mitschnitt.widerspruch(s), String(s));
+});
+
+test('Notiz mit Mitschnitt abgelehnt: kommt ohne ihn trotzdem an', async (t) => {
+  const posts = [];
+  const r = mitMitschnitt(t, { saetze: ['Hallo'], antworten: ['📴 AUFLEGEN'] });
+  t.mock.method(require('axios'), 'post', async (u, n) => { posts.push(n); if (n.zustimmung) throw Object.assign(new Error('x'), { response: { status: 400 } }); return {}; });
+  assert.ok(!(await r).ha.some(([was]) => was === 'ton'));
+  assert.deepStrictEqual(posts.map(n => [!!n.zustimmung, n.ton, 'abschrift' in n]), [[true, true, true], [false, false, false]]);
 });
 
 test('ohne Signaltöne, aber mit Denk-Satz', async () => {

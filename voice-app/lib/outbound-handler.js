@@ -95,7 +95,8 @@ async function initiateOutboundCall(srf, mediaServer, options) {
       headers: {
         'From': fromHeader,
         'User-Agent': 'NetworkChuck-VoiceServer/1.0',
-        'X-Call-ID': callId
+        'X-Call-ID': callId,
+        ...(options.aufnahmeId && { 'X-PBX-Aufnahme-Id': options.aufnahmeId })
       }
     };
 
