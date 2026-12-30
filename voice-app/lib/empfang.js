@@ -82,7 +82,7 @@ function notizFelder(antwort, nummer) {
     zusammenfassung,
     dringend: j.dringend === true,
     termin: start ? { titel: kurz(t.titel, 120) || 'Termin', start, ende: ganztags ? null : zeitpunkt(t.ende), ganztags, ort: kurz(t.ort, 120) } : null,
-    rueckruf: r ? { nummer: kurz(r.nummer, 30) || nummer, bis: zeitpunkt(r.bis), worum: kurz(r.worum, 200) } : null
+    rueckruf: r ? { nummer: kurz(r.nummer, 30).replace(/(?!^\+)\D/g, '') || nummer, bis: zeitpunkt(r.bis), worum: kurz(r.worum, 200) } : null
   };
 }
 
@@ -142,13 +142,13 @@ async function senden(notiz, versuch = 0) {
   }
 }
 
-async function abschliessen(kennung, st, bridge, agent) {
+async function abschliessen(kennung, st, bridge, agent, probe) {
   if (anrufe.get(kennung) === st) anrufe.delete(kennung);
   try {
     const notiz = await notizSchreiben(st, bridge, agent);
     ablegen(notiz, false);
     log('Notiz ' + notiz.id + ' abgelegt (' + notiz.ergebnis + ')');
-    await senden(notiz);
+    if (!probe) await senden(notiz);
   } catch (err) {
     log('Notiz fehlgeschlagen: ' + err.message);
   }
@@ -266,7 +266,7 @@ async function handleEmpfang(call, device) {
     if (st.runde === call.callUuid) {
       st.ende = new Date();
       if (st.ergebnis === 'aufgelegt' && st.verlauf.some(v => v.wer === 'anrufer')) st.ergebnis = 'notiz';
-      const fertig = () => abschliessen(kennung, st, bridge, device.agent);
+      const fertig = () => abschliessen(kennung, st, bridge, device.agent, device.probe);
       if (st.ergebnis === 'durchgestellt') st.timer = setTimeout(fertig, RUECKKEHR_MS);
       else fertig();
     }

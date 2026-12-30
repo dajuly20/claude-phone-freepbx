@@ -120,7 +120,7 @@ router.post('/empfang-probe', async function(req, res) {
   try {
     leitung = await initiateOutboundCall(srf, mediaServer, { to: String(to), deviceConfig: { ...basis, name: 'KI-Empfang Probe' } });
     await probe({ endpoint: leitung.endpoint, dialog: leitung.dialog, namen, ansageStimme: basis.voiceId,
-      device: { name: 'KI-Empfang', type: 'empfang', extension: '705', person: 'Julian', agent: 'http://127.0.0.1:3404', voiceId: auftragsanruf.STIMME },
+      device: { name: 'KI-Empfang', type: 'empfang', probe: true, extension: '705', person: 'Julian', agent: 'http://127.0.0.1:3404', voiceId: auftragsanruf.STIMME },
       options: { audioForkServer, whisperClient, claudeBridge, ttsService, wsPort } });
   } catch (err) {
     logger.error('Empfang-Probe failed', { to, error: err.message });

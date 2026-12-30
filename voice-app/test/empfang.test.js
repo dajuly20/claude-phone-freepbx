@@ -126,8 +126,26 @@ test('Notizfelder: ungültige Zeiten fallen weg, ganztags nur Datum, ohne Text F
   assert.strictEqual(n({ termin: { start: '2027-01-05T10:30' } }).termin, null);
   assert.strictEqual(n({ termin: { start: '2027-01-05' } }).termin.ganztags, true);
   assert.deepStrictEqual(n({ rueckruf: { bis: 'bald' } }).rueckruf, { nummer: '+491', bis: null, worum: '' });
+  assert.strictEqual(n({ rueckruf: { nummer: '+49 761 / 555-00' } }).rueckruf.nummer, '+4976155500');
   assert.throws(() => notizFelder('{}', ''));
   assert.match(prompt({ person: 'J', verlauf: [], nummer: '' }), /unterdrückt/);
+});
+
+test('Notiz geht mit Schlüssel und allen Feldern an HA, eine Probe nie', async (t) => {
+  process.env.ANRUF_SCHLUESSEL = 'k';
+  const posts = [];
+  t.mock.method(require('axios'), 'post', async (u, n, o) => { posts.push({ u, n, o }); return {}; });
+  try {
+    for (const probe of [true, false]) {
+      const { call } = aufbau({ pbx: { bekannt: '0' }, saetze: [null, null, null] });
+      await handleEmpfang(call, { ...device, probe });
+      await sleep(30);
+    }
+  } finally { delete process.env.ANRUF_SCHLUESSEL; }
+  assert.strictEqual(posts.length, 1);
+  assert.match(posts[0].u, /\/api\/anrufannahme\/notiz$/);
+  assert.strictEqual(posts[0].o.headers['X-Anruf-Schluessel'], 'k');
+  assert.deepStrictEqual(Object.keys(posts[0].n).sort(), ['beginn', 'bekannt', 'dauer', 'dringend', 'ergebnis', 'id', 'name', 'nummer', 'rueckruf', 'termin', 'ton', 'zusammenfassung', 'zustimmung']);
 });
 
 test('Log enthält bei empfang keine Inhalte', () => {
