@@ -26,6 +26,7 @@ async function probe({ endpoint, dialog, device, namen, options, ansageStimme })
   for (const [i, name] of namen.entries()) {
     const s = SZENARIEN[name];
     await ansage('Probe ' + (i + 1) + ' von ' + namen.length + '. ' + s.ansage + ' Los gehts.');
+    if (dran) await endpoint.play('tone_stream://%(1000,4000,425);loops=2');   // zweimal klingeln wie auf der echten Nummer (Julian 30.12.)
     const pbx = { ...s.pbx, anrufId: 'probe-' + crypto.randomUUID(), ton: true, anwesenheit: s.pbx.bekannt === '1' ? 'julian=' + s.da : '' };
     for (let runde = 1; dran && runde <= 3; runde++) {
       let ziel = null;
