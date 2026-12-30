@@ -169,6 +169,23 @@ test('Notiz geht mit Schlüssel und allen Feldern an HA, eine Probe nie', async 
   assert.deepStrictEqual(Object.keys(posts[0].n).sort(), ['beginn', 'bekannt', 'dauer', 'dringend', 'ergebnis', 'id', 'name', 'nummer', 'rueckruf', 'termin', 'ton', 'zusammenfassung', 'zustimmung']);
 });
 
+test('ohne Signaltöne; Denk-Satz nur, wenn die Antwort lange fehlt', async () => {
+  const { call } = aufbau({});
+  delete call.listen;
+  const gespielt = [];
+  call.play = async (u) => { gespielt.push(u); };
+  call.audio = Object.assign(new EventEmitter(), { setCaptureEnabled() {}, waitForUtterance: async () => ({ audio: 'x' }) });
+  call.options.whisperClient = { transcribe: async () => 'Hallo' };
+  assert.strictEqual(await call.listen(), 'Hallo');
+  assert.deepStrictEqual(gespielt, []);
+  for (const [dauer, saetze] of [[5, []], [80, ['Moment']]]) {
+    gespielt.length = 0;
+    call.options.claudeBridge.query = async () => { await sleep(dauer); return 'ja'; };
+    assert.strictEqual(await call.askClaude('a', 'x', { musik: false, denkNachMs: 40, thinkingPhrases: ['Moment'] }), 'ja');
+    assert.deepStrictEqual(gespielt, saetze);
+  }
+});
+
 test('Log enthält bei empfang keine Inhalte', () => {
   const { call } = aufbau({});
   assert.strictEqual(call.furLog('geheim'), '(6 Zeichen)');

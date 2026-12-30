@@ -300,6 +300,9 @@ class CallSession {
   diskret() { return !!this.device && this.device.type === 'empfang'; }
   furLog(text) { return this.diskret() ? '(' + String(text || '').length + ' Zeichen)' : text; }
 
+  /** KI-Empfang ohne Signaltöne vor und nach dem Sprechen (Julian, 30.12.) */
+  toene() { return !this.device || this.device.type !== 'empfang'; }
+
   /** Stille bis Satzende für dieses Gerät (end_silence_ms; Rechner länger) */
   endSilenceMs(fallback) {
     const d = this.device || {};
@@ -542,7 +545,7 @@ class CallSession {
     this._pendingUtterance = null;
     if (this._bargeHandler) { this.audio.off('utterance', this._bargeHandler); this._bargeHandler = null; }
     if (!barged) {
-      await this.play(READY_BEEP_URL);
+      if (this.toene()) await this.play(READY_BEEP_URL);
       if (!this.active) return null;
       this.audio.setCaptureEnabled(true);
     }
@@ -563,7 +566,7 @@ class CallSession {
     // Aufgelegt direkt nach dem Satz: trotzdem erkennen – converse() führt den Auftrag noch aus
     const hungUp = !this.active;
     if (hungUp) log('LISTEN Anrufer hat nach dem Satz aufgelegt – werte ihn trotzdem aus');
-    else await this.play(GOTIT_BEEP_URL);
+    else if (this.toene()) await this.play(GOTIT_BEEP_URL);
     let transcript;
     try {
       transcript = await this.options.whisperClient.transcribe(utterance.audio, {
@@ -588,7 +591,7 @@ class CallSession {
   }
 
   /** Ask a claude-api-server, with thinking phrase + hold music */
-  async askClaude(apiUrl, transcript, { devicePrompt, timeout, thinkingPhrases, strict, effort, diskret, musik = true } = {}) {
+  async askClaude(apiUrl, transcript, { devicePrompt, timeout, thinkingPhrases, strict, effort, diskret, musik = true, denkNachMs = 0, waitTexts } = {}) {
     this.usedApis.add(apiUrl);
 
     // Anfrage sofort losschicken, Denk-Satz parallel. Der Denk-Satz läuft immer zu Ende (nicht mitten im
@@ -606,7 +609,9 @@ class CallSession {
     let answered = false;
     query.then(() => { answered = true; }, () => { answered = true; });
 
-    if (this.active) {
+    // denkNachMs: Denk-Satz nur, wenn die Antwort bis dahin fehlt
+    if (denkNachMs) await Promise.race([query.then(() => {}, () => {}), sleep(denkNachMs)]);
+    if (this.active && !(denkNachMs && (answered || this.handedOff))) {
       try {
         this._lastThinking = getRandomThinkingPhrase(thinkingPhrases, this._lastThinking);
         const thinkingUrl = await this.speech(this._lastThinking);
@@ -629,7 +634,7 @@ class CallSession {
     while (!answered && this.active && !this.handedOff) {
       const done = await Promise.race([query.then(() => true, () => true), sleep(waitNoticeDelay(notices)).then(() => false)]);
       if (done || !this.active || this.handedOff) break;
-      const texts = (this.device && this.device.wait_texts) || WAIT_NOTICE_TEXTS;
+      const texts = waitTexts || (this.device && this.device.wait_texts) || WAIT_NOTICE_TEXTS;
       await this.stopHoldMusic();
       ++notices;
       log('WAIT: Antwort fehlt noch – Zwischenansage ' + notices);
