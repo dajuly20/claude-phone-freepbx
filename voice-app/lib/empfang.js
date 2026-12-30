@@ -18,7 +18,6 @@ const NOTIZ_TAGE = 90;
 const WIEDERHOLEN_S = [10, 60, 300, ...Array(24).fill(900)];
 const ZIEL_RE = /^[^\p{L}\n]*(VERBINDEN|DRINGEND|PIEP|AUFLEGEN)[^\p{L}\n]*$/mu;
 const DENKSPRUECHE = ['Einen Moment bitte.', 'Einen kleinen Augenblick.'];
-const DENK_NACH_MS = 6000;              // nur wenn es ungewöhnlich lange dauert (Julian, 30.12.); üblich sind 2 bis 4 s
 
 const anrufe = new Map();               // Kennung der Anlage → laufender Anruf, über alle Runden
 const log = (msg) => console.log('[' + new Date().toISOString() + '] EMPFANG ' + msg);
@@ -248,7 +247,7 @@ async function handleEmpfang(call, device) {
       const fehler = await bereit;
       if (fehler) throw fehler;
       const antwort = await call.askClaude(device.agent, gesagt, { ...frage, thinkingPhrases: device.thinking_phrases || DENKSPRUECHE, musik: false,
-        denkNachMs: DENK_NACH_MS, waitTexts: ['Es dauert leider noch einen Moment.'] });
+        waitTexts: ['Es dauert leider noch einen Moment.'] });
       if (!call.active || call.handedOff) break;
       let ziel = (antwort.match(ZIEL_RE) || [])[1];
       const satz = require('./conversation-loop').auftragSprechtext(antwort.replace(ZIEL_RE, ''));

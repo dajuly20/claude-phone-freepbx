@@ -591,7 +591,7 @@ class CallSession {
   }
 
   /** Ask a claude-api-server, with thinking phrase + hold music */
-  async askClaude(apiUrl, transcript, { devicePrompt, timeout, thinkingPhrases, strict, effort, diskret, musik = true, denkNachMs = 0, waitTexts } = {}) {
+  async askClaude(apiUrl, transcript, { devicePrompt, timeout, thinkingPhrases, strict, effort, diskret, musik = true, waitTexts } = {}) {
     this.usedApis.add(apiUrl);
 
     // Anfrage sofort losschicken, Denk-Satz parallel. Der Denk-Satz läuft immer zu Ende (nicht mitten im
@@ -609,9 +609,7 @@ class CallSession {
     let answered = false;
     query.then(() => { answered = true; }, () => { answered = true; });
 
-    // denkNachMs: Denk-Satz nur, wenn die Antwort bis dahin fehlt
-    if (denkNachMs) await Promise.race([query.then(() => {}, () => {}), sleep(denkNachMs)]);
-    if (this.active && !(denkNachMs && (answered || this.handedOff))) {
+    if (this.active) {
       try {
         this._lastThinking = getRandomThinkingPhrase(thinkingPhrases, this._lastThinking);
         const thinkingUrl = await this.speech(this._lastThinking);
