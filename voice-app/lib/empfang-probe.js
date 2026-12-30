@@ -13,6 +13,8 @@ const SZENARIEN = {
     ansage: 'Du bist Romina, Julian ist zu Hause. Sag, dass du Julian sprechen willst, oder drück die Eins.' },
   weg: { pbx: { bekannt: '1', name: 'Romina' }, da: 'not_home',
     ansage: 'Du bist wieder Romina, aber Julian ist nicht zu Hause. Hinterlass eine Nachricht.' },
+  firma: { pbx: { bekannt: '1', firma: true, name: 'Hausverwaltung' }, da: 'home',
+    ansage: 'Du bist die Hausverwaltung und stehst als Firma im Telefonbuch. Bitte um einen Rückruf.' },
   dringend: { pbx: { bekannt: '0' }, da: 'nicht_stoeren',
     ansage: 'Du bist eine unbekannte Nachbarin, und im Keller läuft Wasser aus. Julian schläft gerade.' }
 };

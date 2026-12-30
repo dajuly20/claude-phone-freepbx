@@ -87,6 +87,7 @@ function extractPbxCaller(req) {
     ungueltig: get('X-PBX-Ungueltig'),
     // Gast-Empfang (704): von der Anlage erkannt? (0|1) und freigegebene Anwesenheit "julian=home;lars=not_home"
     bekannt: get('X-PBX-Bekannt'),
+    firma: get('X-PBX-Firma') === '1',
     anwesenheit: get('X-PBX-Anwesenheit'),
     // KI-Empfang (705): gleiche Kennung in allen Runden, Rückkehr ohne Abheben, Begrüßung kam schon von der Anlage
     anrufId: get('X-PBX-Anruf-Id'),

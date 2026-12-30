@@ -69,7 +69,8 @@ function createHttpServer(audioDir, port = 3000) {
     } catch (e) { /* kein Modul */ }
     const inbound = [...ACTIVE_CALLS].filter(c => c.active).map(c => ({
       uuid: c.callUuid, from: c.callerId, ext: c.device && c.device.extension }));
-    res.json({ count: inbound.length + outbound, inbound, outbound });
+    const notizen = require('./empfang').offeneNotizen();   // sonst verschluckt ein Neustart die Notiz (30.12.)
+    res.json({ count: inbound.length + outbound + notizen, inbound, outbound, notizen });
   });
 
   // Health check endpoint

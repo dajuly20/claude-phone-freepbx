@@ -184,6 +184,7 @@ configs:
           agent: http://127.0.0.1:3404          # → agent-hotlines: alle Werkzeuge gesperrt, Rolle kommt aus empfang.js
           password: ${EXT_705_PASSWORD:-}
           person: Julian
+          person_voll: Julian Wiche             # so sagt sie es Unbekannten und Firmen
           voice: p2Wol3C7j3rHbfOrbL18           # Oma-Stimme, Hochdeutsch laut Prompt (wie die Auftragsanrufe)
           menu_target: false
 

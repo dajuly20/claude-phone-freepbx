@@ -12,7 +12,7 @@ const ordner = fs.mkdtempSync(path.join(os.tmpdir(), 'empfang-'));
 process.env.EMPFANG_NOTIZEN = ordner;
 delete process.env.ANRUF_SCHLUESSEL;
 const { CallSession } = require('../lib/call-session');
-const { handleEmpfang, begruessung, prompt, notizFelder, ZIEL_RE, _anrufe } = require('../lib/empfang');
+const { offeneNotizen, handleEmpfang, begruessung, prompt, notizFelder, ZIEL_RE, _anrufe } = require('../lib/empfang');
 const { probe } = require('../lib/empfang-probe');
 const { sleep } = require('../lib/call-session');
 test.after(() => fs.rmSync(ordner, { recursive: true, force: true }));
@@ -54,6 +54,25 @@ test('Begrüßung: Anwesenheit hören nur Bekannte, bei „nicht stören“ niem
   assert.strictEqual(b({ bekannt: false, name: '', da: 'home' }), 'Guten Tag, hier ist die KI-Assistentin von Julian. Wie kann ich Ihnen helfen?');
 });
 
+test('Anrede: Unbekannte und Firmen hören „Sie“ und den vollen Namen, Bekannte „du“', async () => {
+  const d = { ...device, person_voll: 'Julian Wiche' };
+  const hoeren = async (pbx) => {
+    const { call, f } = aufbau({ pbx, saetze: [null, 'Julian bitte'], antworten: ['📞 VERBINDEN'] });
+    await handleEmpfang(call, d);
+    _anrufe.forEach(s => clearTimeout(s.timer)); _anrufe.clear();
+    return f.gesagt.join(' ') + f.fragen[0].o.devicePrompt;
+  };
+  for (const pbx of [{ bekannt: '0' }, { bekannt: '0', firma: true }, { bekannt: '1', firma: true, name: 'Hausverwaltung', anwesenheit: 'julian=home' }]) {
+    const t = await hoeren(pbx);
+    assert.match(t, /^Guten Tag, hier ist die KI-Assistentin von Julian Wiche\./);
+    assert.match(t, /Ich habe Sie nicht[\s\S]*Ich versuche, Julian Wiche zu erreichen[\s\S]*Sieze/);
+    assert.doesNotMatch(t, /Duze|sag mir|Julian(?! Wiche)/);
+  }
+  const t = await hoeren({ bekannt: '1', name: 'Romina', anwesenheit: 'julian=home' });
+  assert.match(t, /^Hallo Romina[\s\S]*Ich habe dich nicht[\s\S]*Duze/);
+  assert.doesNotMatch(t, /Wiche|Sieze/);
+});
+
 test('Prompt verrät bei Unbekannten keine Anwesenheit, auch wenn die Anlage sie mitschickt', async () => {
   const { call, f } = aufbau({ pbx: { bekannt: '0', anwesenheit: 'julian=home' }, saetze: ['Hallo'], antworten: ['🗣️ VOICE_RESPONSE: Ja?'] });
   await handleEmpfang(call, device);
@@ -71,6 +90,7 @@ test('verbinden: fester Satz, Rückkehr setzt denselben Anruf fort, eine Notiz m
   const pbx = { bekannt: '0', anrufId: 'x1' };
   const a = aufbau({ pbx, saetze: ['Ist Julian da? Hier Meier, wegen der Heizung.'], antworten: ['🗣️ VOICE_RESPONSE: Er ist im Bad.\n📞 VERBINDEN'] });
   await handleEmpfang(a.call, device);
+  assert.strictEqual(offeneNotizen(), 1);              // Neustart muss warten
   assert.deepStrictEqual(a.f.ziele, ['verbinden']);
   assert.ok(!a.f.gesagt.some(t => /im Bad/.test(t)) && a.f.gesagt.includes('Ich versuche, Julian zu erreichen.'));
   assert.strictEqual(notizen().length, 0);
@@ -88,6 +108,7 @@ test('verbinden: fester Satz, Rückkehr setzt denselben Anruf fort, eine Notiz m
   assert.strictEqual(n[0].zustimmung, null);
   assert.ok(!/Meier|halb elf/.test(JSON.stringify(n[0])));     // nichts Wörtliches in der Datei
   assert.strictEqual(_anrufe.size, 0);
+  assert.strictEqual(offeneNotizen(), 0);
 });
 
 test('zweites Verbinden geht nicht mehr an die Anlage', async () => {
