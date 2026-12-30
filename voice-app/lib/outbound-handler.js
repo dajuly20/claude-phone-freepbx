@@ -80,13 +80,6 @@ async function initiateOutboundCall(srf, mediaServer, options) {
 
     const sipUri = 'sip:' + phoneNumber + '@' + sipTrunkHost;
 
-    logger.info('Dialing SIP URI', {
-      callId,
-      sipUri,
-      from: defaultCallerId,
-      hasAuth: !!(sipAuthUsername && sipAuthPassword)
-    });
-
     // STEP 2: Create UAC (outbound call) with Early Offer
     // Use device extension and display name if available, otherwise fall back to callerId
     const fromExtension = deviceConfig ? deviceConfig.extension : defaultCallerId.replace('+', '');
@@ -94,6 +87,8 @@ async function initiateOutboundCall(srf, mediaServer, options) {
     const fromHeader = displayName
       ? '"' + displayName + '" <sip:' + fromExtension + '@' + sipTrunkHost + '>'
       : '<sip:' + fromExtension + '@' + sipTrunkHost + '>';
+
+    logger.info('Dialing SIP URI', { callId, sipUri, from: fromHeader });
 
     const uacOptions = {
       localSdp: localSdp,

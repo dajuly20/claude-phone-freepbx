@@ -9,7 +9,7 @@ const http = require('node:http');
 const express = require('express');
 process.env.OUTBOUND_TOKEN = 'geheim';
 delete process.env.OUTBOUND_COUNTRIES;
-const { gesperrt } = require('../lib/auftrag');
+const { gesperrt, VORBEREITUNG } = require('../lib/auftrag');
 const tts = require('../lib/tts-service');
 const { router, setupRoutes } = require('../lib/outbound-routes');
 const { initiateOutboundCall } = require('../lib/outbound-handler');
@@ -32,7 +32,7 @@ test('Sperre greift auch direkt beim Wählen', async () => {
 
 /** voice-app mit nachgebauter Leitung; saetze = was das Gegenüber sagt, antworten = Claude (Error = Ausfall) */
 async function aufbau(t, { saetze = [], antworten = [] } = {}) {
-  const f = { gesprochen: [], gewaehlt: [], fragen: [], aufgelegt: 0 };
+  const f = { gesprochen: [], gewaehlt: [], fragen: [], vorbereitet: [], einspruch: [], aufgelegt: 0 };
   t.mock.method(tts, 'generateSpeech', async (text) => text);
   const endpoint = Object.assign(new EventEmitter(), {
     uuid: 'ep', local: { sdp: 'x' }, modify: async () => {}, destroy: async () => {}, api: async () => {},
@@ -42,7 +42,8 @@ async function aufbau(t, { saetze = [], antworten = [] } = {}) {
   f.dialog = dialog;
   const session = {
     setCaptureEnabled() {}, forceFinalize() {},
-    waitForUtterance: async () => {
+    waitForUtterance: async (o) => {
+      f.einspruch.push(o.noSpeechMs);
       if (!saetze.length) throw new Error('Timed out');
       const s = saetze.shift();
       return { audio: await s, reason: 'test' };
@@ -56,7 +57,10 @@ async function aufbau(t, { saetze = [], antworten = [] } = {}) {
     audioForkServer: { expectSession: async () => session },
     whisperClient: { transcribe: async (a) => a },
     claudeBridge: {
-      query: async (text, o) => { f.fragen.push({ text, o }); const a = antworten.shift(); if (a instanceof Error) throw a; return a; },
+      query: async (text, o) => {
+        if (text === VORBEREITUNG) { f.vorbereitet.push(o); return 'OK'; }
+        f.fragen.push({ text, o }); const a = antworten.shift(); if (a instanceof Error) throw a; return a;
+      },
       endSession: async () => {}
     },
     ttsService: tts
@@ -106,10 +110,12 @@ test('Auftrag: KI-Hinweis, Dienst ohne Werkzeuge, Protokoll, auflegen', async (t
   const d = await f.ende(callId);
   assert.strictEqual(d.state, 'COMPLETED');
   assert.deepStrictEqual(d.protokoll.map(p => p.wer), ['assistent', 'gegenüber', 'assistent', 'gegenüber', 'assistent']);
-  assert.match(d.protokoll[0].text, /KI-Telefonassistent von Julian.*mit\. Ich möchte einen Tisch/);
+  assert.match(d.protokoll[0].text, /KI-Telefonassistentin von Julian.*mit\. Ich möchte einen Tisch/);
   assert.strictEqual(d.protokoll[2].text, 'Für zwei, um 19 Uhr.');
   assert.strictEqual(d.protokoll[4].text, 'Danke, bis heute Abend.');   // Marke nicht mitsprechen
   assert.strictEqual(f.fragen.length, 2);                       // kein Vorab-Prompt, der das Gegenüber zum Nutzer macht
+  assert.deepStrictEqual(f.vorbereitet.map(o => [o.callId, o.apiUrl]), [[callId, 'http://127.0.0.1:3404']]);
+  assert.deepStrictEqual(f.einspruch, [0, 0, 3000]);            // nach dem Abschied nur kurz zuhören
   assert.strictEqual(f.fragen[0].o.apiUrl, 'http://127.0.0.1:3404');
   assert.match(f.fragen[0].o.devicePrompt, /Tisch für zwei, heute 19 Uhr/);
   assert.strictEqual(f.fragen[0].o.strict, true);
@@ -117,6 +123,14 @@ test('Auftrag: KI-Hinweis, Dienst ohne Werkzeuge, Protokoll, auflegen', async (t
   assert.strictEqual(f.aufgelegt, 1);
   assert.strictEqual((await f.get('/call/' + callId, null)).data.protokoll, undefined);
   assert.ok(!JSON.stringify(await f.get('/calls')).includes('19 Uhr'));
+});
+
+test('Widerspruch nach dem Abschied: Gespräch geht weiter', async (t) => {
+  const f = await aufbau(t, { saetze: ['Ja, 20 Uhr geht.', 'Moment, doch nicht.', 'Tschüss'], antworten: [
+    '🗣️ VOICE_RESPONSE: Danke, auf Wiederhören.\n📴 AUFLEGEN', '🗣️ VOICE_RESPONSE: Oh, was passt Ihnen denn?\n📴 AUFLEGEN'] });
+  const { callId } = await (await f.post(AUFTRAG)).json();
+  const d = await f.ende(callId);
+  assert.deepStrictEqual(d.protokoll.slice(3).map(p => p.text), ['Moment, doch nicht.', 'Oh, was passt Ihnen denn?', 'Tschüss']);
 });
 
 test('Ausfall von Claude: kein Fehlertext am Telefon, steht im Protokoll', async (t) => {

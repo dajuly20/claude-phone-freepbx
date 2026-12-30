@@ -49,6 +49,7 @@ function isGoodbye(transcript) {
  * Extract voice-friendly line from Claude's response
  * Priority: VOICE_RESPONSE > CUSTOM COMPLETED > COMPLETED > first sentence
  */
+const EINSPRUCH_MS = 3000;
 const AUFLEGEN_RE = /📴\s*AUFLEGEN/i;
 
 function extractVoiceLine(response) {
@@ -119,6 +120,7 @@ function extractVoiceLine(response) {
  * @param {boolean} [options.skipGreeting=false] - Skip greeting (for outbound, greeting already played)
  * @param {number} [options.maxTurns=20] - Maximum conversation turns
  * @param {Function} [options.notiere] - (wer, text): Auftragsanruf bei Fremden, schreibt mit; ohne Pieptöne und Wartemusik
+ * @param {Promise} [options.bereit] - vor der ersten Frage abwarten (Claude-Sitzung wird schon angelegt)
  * @returns {Promise<void>}
  */
 async function runConversationLoop(endpoint, dialog, callUuid, options) {
@@ -132,7 +134,8 @@ async function runConversationLoop(endpoint, dialog, callUuid, options) {
     skipGreeting = false,
     deviceConfig: rawDeviceConfig = null,
     maxTurns = 20,
-    notiere = null
+    notiere = null,
+    bereit = null
   } = options;
   // Hotlines mit Wissensdatenbank: angerufene Nummern außerhalb der Anlage bekommen den Dienst ohne Werkzeuge (24.12.)
   const deviceConfig = rawDeviceConfig?.agent_extern && !/^\d{2,4}$/.test(String(options.callee || ''))
@@ -269,6 +272,7 @@ async function runConversationLoop(endpoint, dialog, callUuid, options) {
     // Main conversation loop
     let turnCount = 0;
     let stille = 0;
+    let verabschiedet = false;
 
     while (turnCount < maxTurns && callActive) {
       turnCount++;
@@ -296,7 +300,7 @@ async function runConversationLoop(endpoint, dialog, callUuid, options) {
 
       let utterance = null;
       try {
-        utterance = await session.waitForUtterance({ timeoutMs: 30000 });
+        utterance = await session.waitForUtterance({ timeoutMs: 30000, noSpeechMs: verabschiedet ? EINSPRUCH_MS : 0 });
         logger.info('Got utterance', { callUuid, bytes: utterance.audio.length, reason: utterance.reason });
       } catch (err) {
         if (!callActive) break;
@@ -313,6 +317,7 @@ async function runConversationLoop(endpoint, dialog, callUuid, options) {
 
       // Handle no speech
       if (!utterance) {
+        if (verabschiedet) break;
         if (notiere && ++stille >= 2) {
           notiere('system', 'Niemand hat gesprochen, aufgelegt');
           break;
@@ -359,6 +364,7 @@ async function runConversationLoop(endpoint, dialog, callUuid, options) {
 
       // Handle goodbye
       if (isGoodbye(transcript)) {
+        if (verabschiedet) break;
         const bye = notiere ? "Vielen Dank, auf Wiederhören!" : "Auf Wiederhören! Ruf gerne jederzeit wieder an.";
         if (notiere) notiere('assistent', bye);
         const byeUrl = await ttsService.generateSpeech(bye, voiceId);
@@ -372,6 +378,16 @@ async function runConversationLoop(endpoint, dialog, callUuid, options) {
 
       // Check if call still active before thinking feedback
       if (!callActive) break;
+
+      // Claude schon fragen, während die Floskel läuft
+      logger.info('Querying Claude', { callUuid });
+      const antwort = Promise.resolve(bereit).then(() => claudeBridge.query(
+        transcript,
+        // Rückruf: die angerufene Nebenstelle ist jetzt der Anrufer (Rechte und Kennung in bin/ha)
+        { callId: callUuid, devicePrompt: devicePrompt, apiUrl: apiUrl, caller: options.callee, strict: !!notiere,
+          kennung: require('./contacts').isOwner(options.callee) ? 'Julian, Ort: Nebenstelle ' + options.callee : undefined }
+      ));
+      antwort.catch(() => {});   // Fehler kommt beim await unten; hier nur, falls vorher aufgelegt wird
 
       // 1. Play random thinking phrase
       // Capped at 3s: ElevenLabs occasionally "hallucinates" an oversized
@@ -403,14 +419,8 @@ async function runConversationLoop(endpoint, dialog, callUuid, options) {
         musicPlaying = true;
       }
 
-      // 3. Query Claude
-      logger.info('Querying Claude', { callUuid });
-      const claudeResponse = await claudeBridge.query(
-        transcript,
-        // Rückruf: die angerufene Nebenstelle ist jetzt der Anrufer (Rechte und Kennung in bin/ha)
-        { callId: callUuid, devicePrompt: devicePrompt, apiUrl: apiUrl, caller: options.callee, strict: !!notiere,
-          kennung: require('./contacts').isOwner(options.callee) ? 'Julian, Ort: Nebenstelle ' + options.callee : undefined }
-      );
+      // 3. Wait for Claude
+      const claudeResponse = await antwort;
 
       // 4. Stop hold music
       if (musicPlaying && callActive) {
@@ -438,7 +448,8 @@ async function runConversationLoop(endpoint, dialog, callUuid, options) {
       if (callActive) await endpoint.play(responseUrl);
 
       logger.info('Turn complete', { callUuid, turn: turnCount });
-      if (notiere && AUFLEGEN_RE.test(claudeResponse)) break;
+      // Nach dem Abschied noch kurz zuhören, ob das Gegenüber widerspricht
+      verabschiedet = !!notiere && AUFLEGEN_RE.test(claudeResponse);
     }
 
     // Max turns reached

@@ -265,7 +265,11 @@ router.post('/outbound-call', async function(req, res) {
         session.setEndpoint(endpoint);
         session.transition('PLAYING');
 
+        var bereit = null;
         if (mode === 'auftrag') {
+          bereit = claudeBridge.query(auftragsanruf.VORBEREITUNG, { callId: callId, devicePrompt: deviceConfig.prompt,
+            apiUrl: deviceConfig.agent, caller: to, strict: true })
+            .catch(function(err) { logger.warn('Vorbereitung fehlgeschlagen', { callId: callId, error: err.message }); });
           session.notiere('assistent', message);
           zeitlimit = setTimeout(function() {
             session.transition('COMPLETED', 'zeitlimit');
@@ -301,6 +305,7 @@ router.post('/outbound-call', async function(req, res) {
               initialContext: message,
               context: context,           // NEW: pass structured context
               skipGreeting: true,
+              bereit: bereit,
               notiere: mode === 'auftrag' ? session.notiere.bind(session) : null,
               maxTurns: mode === 'auftrag' ? 40 : 20
             });
