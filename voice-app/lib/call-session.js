@@ -296,6 +296,10 @@ class CallSession {
     dialog.on('destroy', () => { this.active = false; ACTIVE_CALLS.delete(this); });
   }
 
+  /** KI-Empfang: Fremde haben keiner Mitschrift zugestimmt, also auch nicht ins Log */
+  diskret() { return !!this.device && this.device.type === 'empfang'; }
+  furLog(text) { return this.diskret() ? '(' + String(text || '').length + ' Zeichen)' : text; }
+
   /** Stille bis Satzende für dieses Gerät (end_silence_ms; Rechner länger) */
   endSilenceMs(fallback) {
     const d = this.device || {};
@@ -444,8 +448,8 @@ class CallSession {
   async say(text, { bargeIn = true, minSpeechMs, url: givenUrl, seekOffset = 0 } = {}) {
     if (!this.active) return;
     this.lastSaid = text;
-    if (this.bargedIn) { log('SAY skipped (Anrufer spricht): "' + text + '"'); return; }
-    log((seekOffset ? 'SAY (weiter ab Abbruch): "' : 'SAY: "') + text + '"');
+    if (this.bargedIn) { log('SAY skipped (Anrufer spricht): "' + this.furLog(text) + '"'); return; }
+    log((seekOffset ? 'SAY (weiter ab Abbruch): "' : 'SAY: "') + this.furLog(text) + '"');
     const url = givenUrl || await this.speech(text);
     if (!bargeIn || !this.bargeInEnabled() || this.handedOff) return this.play(url, seekOffset);
     try {
@@ -564,7 +568,8 @@ class CallSession {
     try {
       transcript = await this.options.whisperClient.transcribe(utterance.audio, {
         format: 'pcm',
-        sampleRate: 16000
+        sampleRate: 16000,
+        diskret: this.diskret()
       });
     } catch (err) {
       // Tell the caller instead of going silent, then end the call
@@ -576,14 +581,14 @@ class CallSession {
         : 'Die Spracherkennung funktioniert gerade nicht. Bitte versuch es später noch einmal.');
       throw new Error('Speech recognition unavailable: ' + err.message);
     }
-    log('WHISPER: "' + transcript + '"');
+    log('WHISPER: "' + this.furLog(transcript) + '"');
     const ok = transcript && transcript.trim().length >= 2;
     if (this._bargeRec) { logBarge({ ...this._bargeRec, text: !!ok }); this._bargeRec = null; }
     return ok ? transcript : null;
   }
 
   /** Ask a claude-api-server, with thinking phrase + hold music */
-  async askClaude(apiUrl, transcript, { devicePrompt, timeout, thinkingPhrases } = {}) {
+  async askClaude(apiUrl, transcript, { devicePrompt, timeout, thinkingPhrases, strict, effort, diskret, musik = true } = {}) {
     this.usedApis.add(apiUrl);
 
     // Anfrage sofort losschicken, Denk-Satz parallel. Der Denk-Satz läuft immer zu Ende (nicht mitten im
@@ -595,7 +600,8 @@ class CallSession {
       kennung: this.kennung,
       devicePrompt: devicePrompt,
       apiUrl: apiUrl,
-      timeout: timeout
+      timeout: timeout,
+      strict, effort, diskret
     });
     let answered = false;
     query.then(() => { answered = true; }, () => { answered = true; });
@@ -617,7 +623,7 @@ class CallSession {
       this._hangupHintSaid = true;
       await this.say((this.device && this.device.hangup_hint) || HANGUP_HINT_TEXT, { bargeIn: false });
     }
-    if (!answered && this.active) { this.startHoldMusic(); music = true; }
+    if (musik && !answered && this.active) { this.startHoldMusic(); music = true; }
     // Bleibt die Antwort aus: alle WAIT_NOTICE_MS kurz etwas sagen statt nur Musik
     let notices = 0;
     while (!answered && this.active && !this.handedOff) {
@@ -634,7 +640,7 @@ class CallSession {
         ? this._lastWait + ' ' + ((this.device && this.device.hangup_hint) || HANGUP_HINT_TEXT)
         : this._lastWait;
       await this.say(notice, { bargeIn: false });
-      if (!answered && this.active) this.startHoldMusic(); else music = false;
+      if (musik && !answered && this.active) this.startHoldMusic(); else music = false;
     }
     try {
       return await query;

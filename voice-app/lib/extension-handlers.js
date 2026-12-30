@@ -297,7 +297,7 @@ const MENU_HINT = '[MENÜ] Fragt der Anrufer nach dem Menü der Telefonanlage (�
 
 /** Wohin „Menü“ führt – null: gar nicht (Gast-Empfang 704 nie ins interne Menü) */
 function menuTarget(device) {
-  if (!device || device.type === 'guest' || device.menu_target === false) return null;
+  if (!device || device.type === 'guest' || device.type === 'empfang' || device.menu_target === false) return null;
   if (device.menu_target) return String(device.menu_target);
   const ext = String(device.extension || '');
   if (ext === '703') return process.env.MENU_TARGET_HA || '7';
@@ -963,7 +963,8 @@ const HANDLERS = {
   operator: handleOperator,
   host: handleHost,
   placeholder: handlePlaceholder,
-  guest: handleGuest
+  guest: handleGuest,
+  empfang: require('./empfang').handleEmpfang
 };
 
 async function runExtension(call, device, ctx) {

@@ -102,7 +102,7 @@ async function transcribeOpenAI(audioBuffer, options = {}) {
     });
 
     const timestamp = new Date().toISOString();
-    console.log("[" + timestamp + "] WHISPER Transcribed: " + transcription.substring(0, 100) + (transcription.length > 100 ? "..." : ""));
+    console.log("[" + timestamp + "] WHISPER Transcribed: " + (options.diskret ? "(" + transcription.length + " Zeichen)" : transcription.substring(0, 100) + (transcription.length > 100 ? "..." : "")));
 
     return transcription;
   } finally {
@@ -165,19 +165,19 @@ async function transcribeHomeAssistant(audioBuffer, options = {}) {
 }
 
 /** Zentraler Sprachdienst der WG (SPRACHDIENST_URL); weicht selbst auf Whisper aus */
-async function transcribeSprachdienst(audioBuffer, { format = "pcm", sampleRate = 8000 } = {}) {
+async function transcribeSprachdienst(audioBuffer, { format = "pcm", sampleRate = 8000, diskret } = {}) {
   if (!process.env.SPRACHDIENST_URL) throw new Error("SPRACHDIENST_URL fehlt");
   const res = await axios.post(process.env.SPRACHDIENST_URL.replace(/\/$/, "") + "/stt",
     format === "pcm" ? pcmToWav(audioBuffer, sampleRate) : audioBuffer,
     { timeout: 20000, headers: { "Content-Type": "audio/wav" } });
   if (!res.data || typeof res.data.text !== "string") throw new Error("Sprachdienst: unerwartete Antwort");
   const text = res.data.text.trim();
-  console.log("[" + new Date().toISOString() + "] STT (sprachdienst/" + res.data.quelle + ") Transcribed: " + text.substring(0, 100));
+  console.log("[" + new Date().toISOString() + "] STT (sprachdienst/" + res.data.quelle + ") Transcribed: " + (diskret ? "(" + text.length + " Zeichen)" : text.substring(0, 100)));
   return text;
 }
 
 async function transcribeHaProvider(provider, audioBuffer, options = {}) {
-  const { format = "pcm", sampleRate = 8000, language = "de" } = options;
+  const { format = "pcm", sampleRate = 8000, language = "de", diskret } = options;
   const { HA_URL, HA_TOKEN } = process.env;
   if (!HA_URL || !HA_TOKEN) {
     throw new Error("HA_URL/HA_TOKEN not configured");
@@ -210,7 +210,7 @@ async function transcribeHaProvider(provider, audioBuffer, options = {}) {
     throw new Error("Home Assistant STT: " + JSON.stringify(res.data));
   }
   const text = (res.data.text || "").trim();   // faster-whisper stellt ein Leerzeichen voran
-  console.log("[" + new Date().toISOString() + "] STT (" + provider + ") Transcribed: " + text.substring(0, 100));
+  console.log("[" + new Date().toISOString() + "] STT (" + provider + ") Transcribed: " + (diskret ? "(" + text.length + " Zeichen)" : text.substring(0, 100)));
   return text;
 }
 

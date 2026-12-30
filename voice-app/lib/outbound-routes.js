@@ -103,6 +103,33 @@ function validateRequest(body) {
 }
 
 /**
+ * POST /api/empfang-probe {to, szenarien?} – Generalprobe des KI-Empfangs auf einer internen Nebenstelle (Bearer OUTBOUND_TOKEN)
+ */
+router.post('/empfang-probe', async function(req, res) {
+  if (!auftragsanruf.tokenOk(req)) return res.status(401).json({ success: false, error: 'unauthorized' });
+  const { probe, SZENARIEN } = require('./empfang-probe');
+  const { to, szenarien: namen = Object.keys(SZENARIEN) } = req.body || {};
+  if (!/^[4-6]\d\d$/.test(String(to)) || !Array.isArray(namen) || !namen.length || !namen.every(n => Object.hasOwn(SZENARIEN, n))) {
+    return res.status(400).json({ success: false, error: 'validation_failed', message: 'to: Nebenstelle 4xx–6xx, szenarien: ' + Object.keys(SZENARIEN).join(', ') });
+  }
+  const basis = deviceRegistry && deviceRegistry.get('700');
+  if (!basis || !srf || !mediaServer || !audioForkServer) return res.status(503).json({ success: false, error: 'service_unavailable' });
+  res.json({ success: true, status: 'queued', szenarien: namen });
+
+  let leitung = null;
+  try {
+    leitung = await initiateOutboundCall(srf, mediaServer, { to: String(to), deviceConfig: { ...basis, name: 'KI-Empfang Probe' } });
+    await probe({ endpoint: leitung.endpoint, dialog: leitung.dialog, namen, ansageStimme: basis.voiceId,
+      device: { name: 'KI-Empfang', type: 'empfang', extension: '705', person: 'Julian', agent: 'http://127.0.0.1:3404', voiceId: auftragsanruf.STIMME },
+      options: { audioForkServer, whisperClient, claudeBridge, ttsService, wsPort } });
+  } catch (err) {
+    logger.error('Empfang-Probe failed', { to, error: err.message });
+  } finally {
+    if (leitung) await hangupCall(leitung.dialog, leitung.endpoint, leitung.callId);
+  }
+});
+
+/**
  * POST /api/outbound-call
  * Initiate an outbound call
  *

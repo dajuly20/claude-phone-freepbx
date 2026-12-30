@@ -10,6 +10,7 @@
  *   host        - check host, offer Wake-on-LAN, then talk to its Claude
  *   claude      - talk directly to a claude-api-server (agent URL)
  *   placeholder - speak a message and hang up
+ *   empfang     - take calls for one person (empfang.js)
  *
  * hotline: <ordner>  (bei type claude) – Charakter aus HOTLINES_DIR/<ordner>/agent.json
  *   (Begrüßung, Prompt, Stimmvorschlag; Bögen aus shared-wg-telefonie/hotlines). Werte im
@@ -21,7 +22,7 @@ const YAML = require('yaml');
 const logger = require('./logger');
 
 const CONFIG_PATH = process.env.EXTENSIONS_CONFIG || '/app/config/extensions.yml';
-const TYPES = ['operator', 'host', 'claude', 'placeholder', 'guest'];
+const TYPES = ['operator', 'host', 'claude', 'placeholder', 'guest', 'empfang'];
 const HOTLINES_DIR = process.env.HOTLINES_DIR || '/app/hotlines';
 
 // Für alle Hotlines: so geht es zurück ins Menü und so wird aufgelegt

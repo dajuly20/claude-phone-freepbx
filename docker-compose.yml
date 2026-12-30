@@ -178,6 +178,15 @@ configs:
           mailbox_target: 219                   # nach max_turns ohne Ergebnis
           max_turns: 3
 
+        "705":
+          name: KI-Empfang Julian
+          type: empfang                         # nimmt Anrufe für eine Person an (voice-app/lib/empfang.js), Ziele prüft die Anlage in [from-empfang]
+          agent: http://127.0.0.1:3404          # → agent-hotlines: alle Werkzeuge gesperrt, Rolle kommt aus empfang.js
+          password: ${EXT_705_PASSWORD:-}
+          person: Julian
+          voice: p2Wol3C7j3rHbfOrbL18           # Oma-Stimme, Hochdeutsch laut Prompt (wie die Auftragsanrufe)
+          menu_target: false
+
       # ── Hotline-Persönlichkeiten (Menü 4, Plätze 42–48 → Nebenstellen 942–948) ──
       #  Charakter, Begrüßung, Stimme aus agents/hotlines/<ordner>/agent.json
       #  (Bögen: shared-wg-telefonie/hotlines). Alle teilen sich agent-hotlines.

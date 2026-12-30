@@ -48,6 +48,9 @@ function prompt(auftraggeber, auftrag, anliegen) {
     'kurz verabschieden und zusätzlich eine eigene Zeile "📴 AUFLEGEN" schreiben.';
 }
 
+// „die Oma aus Berlin“ (Julian 30.12.), Hochdeutsch laut Prompt
+const STIMME = process.env.AUFTRAG_VOICE || 'p2Wol3C7j3rHbfOrbL18';
+
 /** Anmeldung an der Anlage wie das Gerät, aber eigener Dienst ohne Werkzeuge, neutrale Stimme und eigener Prompt */
 function geraet(basis, { auftraggeber, auftrag, anliegen }) {
   return {
@@ -56,7 +59,7 @@ function geraet(basis, { auftraggeber, auftrag, anliegen }) {
     authId: basis.authId,
     password: basis.password,
     agent: process.env.AUFTRAG_AGENT_URL || 'http://127.0.0.1:3404',   // agent-hotlines: alle Werkzeuge gesperrt
-    voiceId: process.env.AUFTRAG_VOICE || 'p2Wol3C7j3rHbfOrbL18',      // „die Oma aus Berlin“ (Julian 30.12.), Hochdeutsch laut Prompt
+    voiceId: STIMME,
     thinking_phrases: ['Einen Moment bitte.', 'Einen kleinen Augenblick.'],
     prompt: prompt(auftraggeber, auftrag, anliegen)
   };
@@ -65,4 +68,4 @@ function geraet(basis, { auftraggeber, auftrag, anliegen }) {
 /** Während der Begrüßung geschickt, damit die erste Antwort nicht auf den Start der Claude-Sitzung wartet */
 const VORBEREITUNG = '[Von der Anlage, nicht vom Gegenüber: Es hört gerade deine Begrüßung. Antworte jetzt nur mit OK.]';
 
-module.exports = { VORBEREITUNG, gesperrt, tokenOk, eroeffnung, geraet };
+module.exports = { STIMME, VORBEREITUNG, gesperrt, tokenOk, eroeffnung, geraet };

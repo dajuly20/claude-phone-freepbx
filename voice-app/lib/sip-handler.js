@@ -88,6 +88,10 @@ function extractPbxCaller(req) {
     // Gast-Empfang (704): von der Anlage erkannt? (0|1) und freigegebene Anwesenheit "julian=home;lars=not_home"
     bekannt: get('X-PBX-Bekannt'),
     anwesenheit: get('X-PBX-Anwesenheit'),
+    // KI-Empfang (705): gleiche Kennung in allen Runden, Rückkehr ohne Abheben, Begrüßung kam schon von der Anlage
+    anrufId: get('X-PBX-Anruf-Id'),
+    nichtErreicht: get('X-PBX-Nicht-Erreicht'),
+    begruesst: get('X-PBX-Begruesst') === '1',
     // Die Anlage hat in diesem Anruf schon etwas abgespielt (Ansage oder Pause) → nur kurze Pause vor dem ersten Ton
     ton: get('X-PBX-Ton') === '1' };
   if (!Object.values(info).some(Boolean)) return null;

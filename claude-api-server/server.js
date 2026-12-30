@@ -359,7 +359,7 @@ app.use((req, res, next) => {
  *   - This allows each device (NAS, Proxmox, etc.) to have its own identity and skills
  */
 app.post('/ask', async (req, res) => {
-  const { prompt, callId, devicePrompt, caller, kennung, effort } = req.body;
+  const { prompt, callId, devicePrompt, caller, kennung, effort, diskret } = req.body;
   const startTime = Date.now();
   const timestamp = new Date().toISOString();
 
@@ -373,7 +373,7 @@ app.post('/ask', async (req, res) => {
   // Check if we have an existing session for this call
   const existingSession = callId ? sessions.get(callId) : null;
 
-  console.log(`[${timestamp}] QUERY: "${prompt.substring(0, 100)}..."`);
+  console.log(`[${timestamp}] QUERY: "${diskret ? prompt.length + ' Zeichen' : prompt.substring(0, 100) + '...'}"`);
   console.log(`[${timestamp}] MODEL: ${CLAUDE_MODEL}`);
   console.log(`[${timestamp}] SESSION: callId=${callId || 'none'}, existing=${existingSession || 'none'}`);
   console.log(`[${timestamp}] DEVICE PROMPT: ${devicePrompt ? 'Yes (' + devicePrompt.substring(0, 30) + '...)' : 'No'}`);
@@ -412,7 +412,7 @@ app.post('/ask', async (req, res) => {
       console.log(`[${new Date().toISOString()}] SESSION STORED: ${callId} -> ${sessionId}`);
     }
 
-    console.log(`[${new Date().toISOString()}] RESPONSE (${duration_ms}ms): "${response.substring(0, 100)}..."`);
+    console.log(`[${new Date().toISOString()}] RESPONSE (${duration_ms}ms): "${diskret ? response.length + ' Zeichen' : response.substring(0, 100) + '...'}"`);
 
     res.json({ success: true, response, sessionId, duration_ms });
 
