@@ -142,6 +142,28 @@ curl -X POST http://localhost:3000/api/outbound-call \
   }'
 ```
 
+### Auftrag Mode (Fremde anrufen)
+Ein Agent ohne Werkzeuge (`agent-hotlines`) ruft eine fremde Person oder Firma an, stellt sich fest als KI vor und erledigt einen Auftrag.
+Braucht `Authorization: Bearer $OUTBOUND_TOKEN`; ohne `OUTBOUND_TOKEN` in der `.env` ist der Modus aus.
+
+```bash
+curl -X POST http://192.168.188.222:3000/api/outbound-call \
+  -H "Content-Type: application/json" -H "Authorization: Bearer $OUTBOUND_TOKEN" \
+  -d '{"to": "0761…", "mode": "auftrag", "auftraggeber": "Julian", "maxMinuten": 5,
+       "message": "Ich möchte einen Tisch reservieren.",
+       "auftrag": "Tisch für zwei, morgen 19 Uhr, notfalls 20 Uhr, auf den Namen Julian."}'
+```
+
+- `message`: ein Satz nach der festen Vorstellung. `auftrag` (max. 3000 Zeichen): Der Agent darf am Telefon alles daraus sagen.
+- Ende: Auftrag erledigt, Gegenüber verabschiedet sich, zweimal Stille oder `maxMinuten` (1–15, Standard 5).
+- `GET /api/call/:callId` liefert mit Token zusätzlich `protokoll` (`[{zeit, wer, text}]`), bis 1 h nach dem Ende, nicht über einen Neustart.
+- MCP: `mcp/anruf_mcp.py` (`anruf_starten`, `anruf_status`, `anruf_beenden`), Token in `~/.config/claude-phone/outbound-token`:
+  `claude mcp add --scope user anruf -- <repo>/mcp/anruf_mcp.py`
+
+### Nummernsperre (alle Modi)
+Erlaubt: Nummern bis 4 Stellen und Kurzwahlen der Anlage, deutsches Festnetz, 032, 0800, Mobil. Gesperrt (403 `number_blocked`): Notruf und 11x,
+0900, 0180, 0137, 0190, 0700, 010xy, Ausland. Weitere Länder über `OUTBOUND_COUNTRIES=49,43`.
+
 ## Webhooks
 
 If `webhookUrl` is provided, POST requests are sent on state changes:
@@ -172,6 +194,8 @@ If `webhookUrl` is provided, POST requests are sent on state changes:
 | `Message too long` | Message exceeds 1000 chars |
 | `Call not found` | Invalid `callId` |
 | `service_unavailable` | SIP/media server not ready |
+
+403 `number_blocked`: Nummernsperre. 401 `unauthorized`: `mode: auftrag` ohne gültiges Token.
 
 ## Failure Reasons
 

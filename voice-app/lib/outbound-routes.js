@@ -11,6 +11,7 @@ const logger = require('./logger');
 const { OutboundSession, getSession, getAllSessions } = require('./outbound-session');
 const { initiateOutboundCall, playMessage, hangupCall } = require('./outbound-handler');
 const { runConversationLoop } = require('./conversation-loop');
+const auftragsanruf = require('./auftrag');
 
 // Dependencies injected via setupRoutes()
 var srf = null;
@@ -64,8 +65,20 @@ function validateRequest(body) {
     return { valid: false, error: 'Field "callerId" must be a valid E.164 phone number if provided' };
   }
 
-  if (body.mode && !['announce', 'conversation'].includes(body.mode)) {
-    return { valid: false, error: 'Field "mode" must be either "announce" or "conversation"' };
+  if (body.mode && !['announce', 'conversation', 'auftrag'].includes(body.mode)) {
+    return { valid: false, error: 'Field "mode" must be "announce", "conversation" or "auftrag"' };
+  }
+
+  if (body.mode === 'auftrag') {
+    if (typeof body.auftrag !== 'string' || !body.auftrag.trim() || body.auftrag.length > 3000) {
+      return { valid: false, error: 'Field "auftrag" is required for mode "auftrag" (max 3000 characters)' };
+    }
+    if (typeof body.auftraggeber !== 'string' || !body.auftraggeber.trim() || body.auftraggeber.length > 60) {
+      return { valid: false, error: 'Field "auftraggeber" is required for mode "auftrag" (max 60 characters)' };
+    }
+    if (body.maxMinuten !== undefined && !(Number.isInteger(body.maxMinuten) && body.maxMinuten >= 1 && body.maxMinuten <= 15)) {
+      return { valid: false, error: 'Field "maxMinuten" must be an integer between 1 and 15' };
+    }
   }
 
   if (body.device !== undefined && typeof body.device !== 'string') {
@@ -97,7 +110,8 @@ function validateRequest(body) {
  *   - to: Phone number (required)
  *   - message: Initial message to play (required) - what the device SAYS
  *   - context: Background data for Claude (optional) - what the device KNOWS
- *   - mode: 'announce' or 'conversation' (default: announce)
+ *   - mode: 'announce', 'conversation' or 'auftrag' (default: announce)
+ *   - auftrag, auftraggeber, maxMinuten (default 5): only for mode 'auftrag', needs Bearer OUTBOUND_TOKEN
  *   - device: Device extension or name for voice/personality (optional)
  *   - callerId: Caller ID (optional)
  *   - timeoutSeconds: Ring timeout (optional, default: 30)
@@ -119,6 +133,16 @@ router.post('/outbound-call', async function(req, res) {
         error: 'validation_failed',
         message: validation.error
       });
+    }
+
+    var sperre = auftragsanruf.gesperrt(req.body.to);
+    if (sperre) {
+      logger.warn('Outbound number blocked', { to: req.body.to, reason: sperre });
+      return res.status(403).json({ success: false, error: 'number_blocked', message: sperre });
+    }
+
+    if (req.body.mode === 'auftrag' && !auftragsanruf.tokenOk(req)) {
+      return res.status(401).json({ success: false, error: 'unauthorized', message: 'mode "auftrag" needs the OUTBOUND_TOKEN' });
     }
 
     // Extract parameters
@@ -148,6 +172,16 @@ router.post('/outbound-call', async function(req, res) {
       }
     }
 
+    if (mode === 'auftrag') {
+      var basis = deviceConfig || (deviceRegistry && deviceRegistry.get('700'));
+      if (!basis) {
+        return res.status(503).json({ success: false, error: 'service_unavailable', message: 'No extension to call from' });
+      }
+      var auftraggeber = req.body.auftraggeber.trim();
+      deviceConfig = auftragsanruf.geraet(basis, { auftraggeber: auftraggeber, auftrag: req.body.auftrag, anliegen: message });
+      message = auftragsanruf.eroeffnung(auftraggeber, message);
+    }
+
     // Check if infrastructure is available
     if (!srf || !mediaServer) {
       logger.error('Infrastructure not ready', {
@@ -163,7 +197,7 @@ router.post('/outbound-call', async function(req, res) {
     }
 
     // For conversation mode, check additional dependencies
-    if (mode === 'conversation') {
+    if (mode !== 'announce') {
       if (!audioForkServer || !whisperClient || !claudeBridge || !ttsService) {
         logger.error('Conversation mode dependencies not ready', {
           audioForkServer: !!audioForkServer,
@@ -212,6 +246,7 @@ router.post('/outbound-call', async function(req, res) {
 
     // Continue asynchronously
     (async function() {
+      var zeitlimit = null;
       try {
         session.transition('DIALING');
 
@@ -230,6 +265,14 @@ router.post('/outbound-call', async function(req, res) {
         session.setEndpoint(endpoint);
         session.transition('PLAYING');
 
+        if (mode === 'auftrag') {
+          session.notiere('assistent', message);
+          zeitlimit = setTimeout(function() {
+            session.transition('COMPLETED', 'zeitlimit');
+            session.hangup().catch(function(err) { logger.warn('Hangup at time limit failed', { callId: callId, error: err.message }); });
+          }, (req.body.maxMinuten || 5) * 60000);
+        }
+
         // Play the initial message with device voice
         var voiceId = (deviceConfig && deviceConfig.voiceId) ? deviceConfig.voiceId : null;
         await playMessage(endpoint, message, { voiceId: voiceId });
@@ -238,7 +281,7 @@ router.post('/outbound-call', async function(req, res) {
           await hangupCall(dialog, endpoint, callId);
           session.transition('COMPLETED', 'announce_complete');
 
-        } else if (mode === 'conversation') {
+        } else {
           logger.info('Entering conversation mode', {
             callId: callId,
             device: deviceConfig ? deviceConfig.name : 'default',
@@ -258,7 +301,8 @@ router.post('/outbound-call', async function(req, res) {
               initialContext: message,
               context: context,           // NEW: pass structured context
               skipGreeting: true,
-              maxTurns: 20
+              notiere: mode === 'auftrag' ? session.notiere.bind(session) : null,
+              maxTurns: mode === 'auftrag' ? 40 : 20
             });
 
             await hangupCall(dialog, endpoint, callId);
@@ -287,7 +331,10 @@ router.post('/outbound-call', async function(req, res) {
         else if (error.message === 'not_found') reason = 'not_found';
         else if (error.message === 'service_unavailable') reason = 'service_unavailable';
 
-        session.transition('FAILED', reason);
+        // beendete Anrufe (Zeitlimit, Gegenüber legt in die Begrüßung auf) bleiben beendet
+        if (session.state !== 'COMPLETED') session.transition('FAILED', reason);
+      } finally {
+        clearTimeout(zeitlimit);
       }
     })();
 
@@ -320,9 +367,12 @@ router.get('/call/:callId', function(req, res) {
     });
   }
 
+  var data = session.getInfo();
+  if (session.mode === 'auftrag' && auftragsanruf.tokenOk(req)) data.protokoll = session.protokoll;
+
   res.json({
     success: true,
-    data: session.getInfo()
+    data: data
   });
 });
 

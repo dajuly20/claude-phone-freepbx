@@ -12,6 +12,7 @@
 const { v4: uuidv4 } = require('uuid');
 const logger = require('./logger');
 const ttsService = require('./tts-service');
+const { gesperrt } = require('./auftrag');
 
 /**
  * Initiate an outbound call
@@ -36,6 +37,8 @@ async function initiateOutboundCall(srf, mediaServer, options) {
 
   const callId = uuidv4();
   const startTime = Date.now();
+
+  if (gesperrt(to)) throw new Error('gesperrt');
 
   try {
     logger.info('Initiating outbound call', {

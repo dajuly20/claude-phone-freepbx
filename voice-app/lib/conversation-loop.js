@@ -49,6 +49,8 @@ function isGoodbye(transcript) {
  * Extract voice-friendly line from Claude's response
  * Priority: VOICE_RESPONSE > CUSTOM COMPLETED > COMPLETED > first sentence
  */
+const AUFLEGEN_RE = /📴\s*AUFLEGEN/i;
+
 function extractVoiceLine(response) {
   /**
    * Clean markdown and formatting from text for speech
@@ -116,6 +118,7 @@ function extractVoiceLine(response) {
  * @param {string} [options.initialContext] - Context for outbound calls (why we're calling)
  * @param {boolean} [options.skipGreeting=false] - Skip greeting (for outbound, greeting already played)
  * @param {number} [options.maxTurns=20] - Maximum conversation turns
+ * @param {Function} [options.notiere] - (wer, text): Auftragsanruf bei Fremden, schreibt mit; ohne Pieptöne und Wartemusik
  * @returns {Promise<void>}
  */
 async function runConversationLoop(endpoint, dialog, callUuid, options) {
@@ -128,7 +131,8 @@ async function runConversationLoop(endpoint, dialog, callUuid, options) {
     initialContext = null,
     skipGreeting = false,
     deviceConfig: rawDeviceConfig = null,
-    maxTurns = 20
+    maxTurns = 20,
+    notiere = null
   } = options;
   // Hotlines mit Wissensdatenbank: angerufene Nummern außerhalb der Anlage bekommen den Dienst ohne Werkzeuge (24.12.)
   const deviceConfig = rawDeviceConfig?.agent_extern && !/^\d{2,4}$/.test(String(options.callee || ''))
@@ -191,7 +195,7 @@ async function runConversationLoop(endpoint, dialog, callUuid, options) {
 
     // Prime Claude with context if this is an outbound call (NON-BLOCKING)
     // Fire-and-forget: we don't use the response, just establishing session context
-    if (initialContext && callActive) {
+    if (initialContext && callActive && !notiere) {
       logger.info('Priming Claude with outbound context (non-blocking)', { callUuid });
       claudeBridge.query(
         `[SYSTEM CONTEXT - DO NOT REPEAT]: You just called the user to tell them: "${initialContext}". They have answered. Now listen to their response and help them.`,
@@ -264,6 +268,7 @@ async function runConversationLoop(endpoint, dialog, callUuid, options) {
 
     // Main conversation loop
     let turnCount = 0;
+    let stille = 0;
 
     while (turnCount < maxTurns && callActive) {
       turnCount++;
@@ -279,7 +284,7 @@ async function runConversationLoop(endpoint, dialog, callUuid, options) {
       // READY BEEP: Signal "your turn to speak"
       // ============================================
       try {
-        if (callActive) await endpoint.play(READY_BEEP_URL);
+        if (callActive && !notiere) await endpoint.play(READY_BEEP_URL);
       } catch (e) {
         if (!callActive) break;
         logger.warn('Ready beep failed', { callUuid, error: e.message });
@@ -308,8 +313,12 @@ async function runConversationLoop(endpoint, dialog, callUuid, options) {
 
       // Handle no speech
       if (!utterance) {
+        if (notiere && ++stille >= 2) {
+          notiere('system', 'Niemand hat gesprochen, aufgelegt');
+          break;
+        }
         const promptUrl = await ttsService.generateSpeech(
-          "Ich habe nichts gehört. Bist du noch da?",
+          notiere ? "Hallo, sind Sie noch da?" : "Ich habe nichts gehört. Bist du noch da?",
           voiceId
         );
         if (callActive) await endpoint.play(promptUrl);
@@ -320,7 +329,7 @@ async function runConversationLoop(endpoint, dialog, callUuid, options) {
       // GOT-IT BEEP: Signal "I heard you, processing"
       // ============================================
       try {
-        if (callActive) await endpoint.play(GOTIT_BEEP_URL);
+        if (callActive && !notiere) await endpoint.play(GOTIT_BEEP_URL);
       } catch (e) {
         if (!callActive) break;
         logger.warn('Got-it beep failed', { callUuid, error: e.message });
@@ -337,16 +346,22 @@ async function runConversationLoop(endpoint, dialog, callUuid, options) {
       // Handle empty transcription
       if (!transcript || transcript.trim().length < 2) {
         const clarifyUrl = await ttsService.generateSpeech(
-          "Entschuldigung, das habe ich nicht verstanden. Kannst du das wiederholen?",
+          notiere ? "Entschuldigung, das habe ich nicht verstanden. Können Sie das bitte wiederholen?"
+            : "Entschuldigung, das habe ich nicht verstanden. Kannst du das wiederholen?",
           voiceId
         );
         if (callActive) await endpoint.play(clarifyUrl);
         continue;
       }
 
+      stille = 0;
+      if (notiere) notiere('gegenüber', transcript);
+
       // Handle goodbye
       if (isGoodbye(transcript)) {
-        const byeUrl = await ttsService.generateSpeech("Auf Wiederhören! Ruf gerne jederzeit wieder an.", voiceId);
+        const bye = notiere ? "Vielen Dank, auf Wiederhören!" : "Auf Wiederhören! Ruf gerne jederzeit wieder an.";
+        if (notiere) notiere('assistent', bye);
+        const byeUrl = await ttsService.generateSpeech(bye, voiceId);
         if (callActive) await endpoint.play(byeUrl);
         break;
       }
@@ -381,7 +396,7 @@ async function runConversationLoop(endpoint, dialog, callUuid, options) {
 
       // 2. Start hold music in background
       let musicPlaying = false;
-      if (callActive) {
+      if (callActive && !notiere) {
         endpoint.play(HOLD_MUSIC_URL).catch(e => {
           logger.warn('Hold music failed', { callUuid, error: e.message });
         });
@@ -393,7 +408,7 @@ async function runConversationLoop(endpoint, dialog, callUuid, options) {
       const claudeResponse = await claudeBridge.query(
         transcript,
         // Rückruf: die angerufene Nebenstelle ist jetzt der Anrufer (Rechte und Kennung in bin/ha)
-        { callId: callUuid, devicePrompt: devicePrompt, apiUrl: apiUrl, caller: options.callee,
+        { callId: callUuid, devicePrompt: devicePrompt, apiUrl: apiUrl, caller: options.callee, strict: !!notiere,
           kennung: require('./contacts').isOwner(options.callee) ? 'Julian, Ort: Nebenstelle ' + options.callee : undefined }
       );
 
@@ -415,13 +430,15 @@ async function runConversationLoop(endpoint, dialog, callUuid, options) {
       logger.info('Claude responded', { callUuid });
 
       // 5. Extract and play voice line
-      const voiceLine = extractVoiceLine(claudeResponse);
+      const voiceLine = extractVoiceLine(notiere ? claudeResponse.replace(AUFLEGEN_RE, '') : claudeResponse);
       logger.info('Voice line', { callUuid, voiceLine });
 
       const responseUrl = await ttsService.generateSpeech(voiceLine, voiceId);
+      if (notiere) notiere('assistent', voiceLine);
       if (callActive) await endpoint.play(responseUrl);
 
       logger.info('Turn complete', { callUuid, turn: turnCount });
+      if (notiere && AUFLEGEN_RE.test(claudeResponse)) break;
     }
 
     // Max turns reached
@@ -441,6 +458,7 @@ async function runConversationLoop(endpoint, dialog, callUuid, options) {
       error: error.message,
       stack: error.stack
     });
+    if (notiere) notiere('system', 'Abgebrochen: ' + error.message);
 
     try {
       if (session) session.setCaptureEnabled(false);

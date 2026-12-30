@@ -38,15 +38,18 @@ class OutboundSession extends EventEmitter {
     this.endpoint = null;
     this.dialog = null;
 
+    this.reason = null;
+    this.protokoll = [];   // mode auftrag: { zeit, wer, text }
+
     // Conversation mode tracking
     this.conversationHistory = [];
     this.turnCount = 0;
 
     // Register in active sessions
-    activeSessions.set(callId, this);
+    activeSessions.set(this.callId, this);
 
     logger.info('Outbound session created', {
-      callId,
+      callId: this.callId,
       to: this.to,
       mode: this.mode,
       state: this.state
@@ -67,6 +70,7 @@ class OutboundSession extends EventEmitter {
     }
 
     this.state = newState;
+    this.reason = reason || null;
 
     const logData = {
       callId: this.callId,
@@ -99,10 +103,11 @@ class OutboundSession extends EventEmitter {
       this.endedAt = Date.now();
 
       // Keep session for 1 minute for status queries, then remove
+      // shortcut: Protokolle nur 1 h im Speicher, beim Neustart weg; ins Volume, falls sie länger gebraucht werden
       setTimeout(() => {
         activeSessions.delete(this.callId);
         logger.info('Session cleaned up', { callId: this.callId });
-      }, 60000);
+      }, this.mode === 'auftrag' ? 3600000 : 60000).unref();
     }
   }
 
@@ -226,6 +231,11 @@ class OutboundSession extends EventEmitter {
     this.transition('COMPLETED', 'local_hangup');
   }
 
+  /** Eine Zeile Gesprächsprotokoll (mode auftrag) */
+  notiere(wer, text) {
+    this.protokoll.push({ zeit: new Date().toISOString(), wer, text });
+  }
+
   /**
    * Record a conversation turn (for conversation mode)
    *
@@ -271,6 +281,7 @@ class OutboundSession extends EventEmitter {
       callId: this.callId,
       to: this.to,
       state: this.state,
+      reason: this.reason,
       mode: this.mode,
       createdAt: new Date(this.createdAt).toISOString(),
       answeredAt: this.answeredAt ? new Date(this.answeredAt).toISOString() : null,
