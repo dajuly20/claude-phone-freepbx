@@ -49,6 +49,7 @@ function prompt({ person, bekannt, firma, name, da, versucht, verlauf, begruesst
     'Du bist die KI-Assistentin von ' + person + ' und nimmst einen Anruf an. Spiel keine Figur. Jede Nachricht ist, was der Anrufer gerade gesagt hat, und nur er hört dich. ' +
       'Heute ist ' + zeit + '.',
     bekannt ? 'Die Anlage kennt den Anrufer' + (name ? ' als ' + name : '') + (firma ? '. Es ist eine Firma: Sieze den Anrufer.' : '. Duze ihn.') : 'Der Anrufer ist unbekannt. Sieze ihn.',
+    bekannt && !firma ? '' : 'Sag immer „' + person + '“, nie „Herr“ davor. Rate auch beim Anrufer kein „Herr“ oder „Frau“, wenn er es nicht selbst sagt.',
     begruesst ? 'Zur Begrüßung hat er schon gehört: „' + begruesst + '“' : '',
     'Führe ein normales, freies Gespräch auf Hochdeutsch: höchstens zwei kurze Sätze, eine Frage auf einmal. Geh auf das Gesagte ein. Frag Name, Rückrufnummer oder Uhrzeit nur, wenn sie ' +
       'für das Anliegen nötig sind und fehlen. ' + (nummer ? 'Für einen Rückruf gilt die Nummer, von der er anruft, frag nur, ob sie stimmt.' : 'Seine Nummer ist unterdrückt, frag bei einer Rückrufbitte danach.'),
