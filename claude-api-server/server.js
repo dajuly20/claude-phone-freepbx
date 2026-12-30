@@ -241,7 +241,7 @@ const READ_GESPERRT = SETTINGS_ARGS.length > 0 &&
 const AGENT_MD_ARGS = READ_GESPERRT && fs.existsSync(AGENT_MD) ? ['--append-system-prompt-file', AGENT_MD] : [];
 console.log('[STARTUP] CLAUDE.md:', AGENT_MD_ARGS.length ? 'per --append-system-prompt-file' : 'lädt Claude Code selbst');
 
-function runClaudeOnce({ fullPrompt, callId, caller, kennung, timestamp }) {
+function runClaudeOnce({ fullPrompt, callId, caller, kennung, effort, timestamp }) {
   const startTime = Date.now();
 
   const args = [
@@ -250,7 +250,8 @@ function runClaudeOnce({ fullPrompt, callId, caller, kennung, timestamp }) {
     ...MCP_ARGS,
     ...AGENT_MD_ARGS,
     '-p', fullPrompt,
-    '--model', CLAUDE_MODEL
+    '--model', CLAUDE_MODEL,
+    ...(effort === 'low' ? ['--effort', 'low'] : [])   // schneller antworten (Auftragsanrufe)
   ];
 
   if (callId) {
@@ -358,7 +359,7 @@ app.use((req, res, next) => {
  *   - This allows each device (NAS, Proxmox, etc.) to have its own identity and skills
  */
 app.post('/ask', async (req, res) => {
-  const { prompt, callId, devicePrompt, caller, kennung } = req.body;
+  const { prompt, callId, devicePrompt, caller, kennung, effort } = req.body;
   const startTime = Date.now();
   const timestamp = new Date().toISOString();
 
@@ -393,7 +394,7 @@ app.post('/ask', async (req, res) => {
     fullPrompt += VOICE_CONTEXT;
     fullPrompt += prompt;
 
-    const { code, stdout, stderr, duration_ms } = await runClaudeOnce({ fullPrompt, callId, caller, kennung, timestamp });
+    const { code, stdout, stderr, duration_ms } = await runClaudeOnce({ fullPrompt, callId, caller, kennung, effort, timestamp });
 
     if (code !== 0) {
       console.error(`[${new Date().toISOString()}] ERROR: Claude CLI exited with code ${code}`);

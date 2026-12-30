@@ -17,10 +17,11 @@ const CLAUDE_API_URL = process.env.CLAUDE_API_URL || 'http://localhost:3333';
  * @param {number} options.timeout - Timeout in seconds (default: 30, AC27)
  * @param {string} options.apiUrl - claude-api-server to use (per extension)
  * @param {boolean} options.strict - Fehler werfen statt Fehlertext zurückgeben (Fremde sollen ihn nicht hören)
+ * @param {string} options.effort - 'low' = kürzer nachdenken, schneller antworten
  * @returns {Promise<string>} Claude's response
  */
 async function query(prompt, options = {}) {
-  const { callId, caller, kennung, devicePrompt, timeout = 30, apiUrl = CLAUDE_API_URL, strict = false } = options; // AC27: Default 30s timeout
+  const { callId, caller, kennung, devicePrompt, timeout = 30, apiUrl = CLAUDE_API_URL, strict = false, effort } = options; // AC27: Default 30s timeout
   const timestamp = new Date().toISOString();
 
   try {
@@ -34,7 +35,7 @@ async function query(prompt, options = {}) {
 
     const response = await axios.post(
       `${apiUrl}/ask`,
-      { prompt, callId, caller, kennung, devicePrompt },
+      { prompt, callId, caller, kennung, devicePrompt, effort },
       {
         timeout: timeout * 1000,
         headers: { 'Content-Type': 'application/json' }

@@ -104,6 +104,13 @@ function extractVoiceLine(response) {
   return response.substring(0, 500).trim();
 }
 
+/** Auftragsanruf: fehlt die VOICE_RESPONSE-Marke, alles sprechen – sonst ginge „Stimmt das so?“ verloren */
+function auftragSprechtext(response) {
+  const text = response.replace(AUFLEGEN_RE, '');
+  const marke = text.match(/🗣️\s*VOICE_RESPONSE:\s*([^\n]+)/i);
+  return (marke ? marke[1] : text.replace(/^.*🎯.*$/gm, '')).replace(/[*\s]+/g, ' ').trim().slice(0, 600);
+}
+
 /**
  * Run the conversation loop
  *
@@ -385,6 +392,7 @@ async function runConversationLoop(endpoint, dialog, callUuid, options) {
         transcript,
         // Rückruf: die angerufene Nebenstelle ist jetzt der Anrufer (Rechte und Kennung in bin/ha)
         { callId: callUuid, devicePrompt: devicePrompt, apiUrl: apiUrl, caller: options.callee, strict: !!notiere,
+          effort: notiere ? 'low' : undefined,
           kennung: require('./contacts').isOwner(options.callee) ? 'Julian, Ort: Nebenstelle ' + options.callee : undefined }
       ));
       antwort.catch(() => {});   // Fehler kommt beim await unten; hier nur, falls vorher aufgelegt wird
@@ -440,7 +448,7 @@ async function runConversationLoop(endpoint, dialog, callUuid, options) {
       logger.info('Claude responded', { callUuid });
 
       // 5. Extract and play voice line
-      const voiceLine = extractVoiceLine(notiere ? claudeResponse.replace(AUFLEGEN_RE, '') : claudeResponse);
+      const voiceLine = notiere ? auftragSprechtext(claudeResponse) : extractVoiceLine(claudeResponse);
       logger.info('Voice line', { callUuid, voiceLine });
 
       const responseUrl = await ttsService.generateSpeech(voiceLine, voiceId);
@@ -517,6 +525,7 @@ async function runConversationLoop(endpoint, dialog, callUuid, options) {
 module.exports = {
   runConversationLoop,
   extractVoiceLine,
+  auftragSprechtext,
   isGoodbye,
   getRandomThinkingPhrase,
   READY_BEEP_URL,

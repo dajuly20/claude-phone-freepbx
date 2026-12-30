@@ -268,7 +268,7 @@ router.post('/outbound-call', async function(req, res) {
         var bereit = null;
         if (mode === 'auftrag') {
           bereit = claudeBridge.query(auftragsanruf.VORBEREITUNG, { callId: callId, devicePrompt: deviceConfig.prompt,
-            apiUrl: deviceConfig.agent, caller: to, strict: true })
+            apiUrl: deviceConfig.agent, caller: to, strict: true, effort: 'low' })
             .catch(function(err) { logger.warn('Vorbereitung fehlgeschlagen', { callId: callId, error: err.message }); });
           session.notiere('assistent', message);
           zeitlimit = setTimeout(function() {

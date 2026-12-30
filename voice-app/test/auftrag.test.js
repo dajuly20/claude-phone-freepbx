@@ -119,6 +119,7 @@ test('Auftrag: KI-Hinweis, Dienst ohne Werkzeuge, Protokoll, auflegen', async (t
   assert.strictEqual(f.fragen[0].o.apiUrl, 'http://127.0.0.1:3404');
   assert.match(f.fragen[0].o.devicePrompt, /Tisch für zwei, heute 19 Uhr/);
   assert.strictEqual(f.fragen[0].o.strict, true);
+  assert.ok(f.fragen.every(q => q.o.effort === 'low'));
   assert.ok(!f.gesprochen.some(g => /beep|hold|warten/.test(g)), 'keine Pieptöne, keine Wartemusik');
   assert.strictEqual(f.aufgelegt, 1);
   assert.strictEqual((await f.get('/call/' + callId, null)).data.protokoll, undefined);
@@ -167,4 +168,11 @@ test('conversation bleibt wie bisher: Vorab-Prompt, Pieptöne, kein Protokoll', 
   assert.match(f.fragen[0].text, /Backup fertig/);
   assert.strictEqual(f.fragen[0].o.apiUrl, 'http://wg');
   assert.ok(f.gesprochen.some(g => /ready-beep/.test(g)));
+});
+
+test('Sprechtext ohne VOICE_RESPONSE-Marke: ganzer Text, sonst fehlt die Rückfrage', () => {
+  const { auftragSprechtext } = require('../lib/conversation-loop');
+  assert.strictEqual(auftragSprechtext('Vielen Dank! 20 Uhr, zwei Personen. Stimmt das so?\n\n🎯 COMPLETED: Tisch'),
+    'Vielen Dank! 20 Uhr, zwei Personen. Stimmt das so?');
+  assert.strictEqual(auftragSprechtext('🗣️ VOICE_RESPONSE: Auf Wiederhören!\n📴 AUFLEGEN'), 'Auf Wiederhören!');
 });
