@@ -171,11 +171,11 @@ test('Notiz geht mit Schlüssel und allen Feldern an HA, eine Probe nie', async 
 });
 
 /** Anruf mit Mitschnitt; liefert Signale an die Anlage, SSH-Befehle, HA-Aufrufe */
-async function mitMitschnitt(t, { saetze, antworten = [], gespielt = {}, probe, notiz = NOTIZ, pbx = { bekannt: '0', anrufId: 'pbx-1.2' } }) {
+async function mitMitschnitt(t, { saetze, antworten = [], gespielt = {}, probe, status = 200, sshFehler, notiz = NOTIZ, pbx = { bekannt: '0', anrufId: 'pbx-1.2' } }) {
   process.env.MITSCHNITT_SSH = 'a@b'; process.env.ANRUF_SCHLUESSEL = 'k';
   const r = { signale: [], ssh: [], ha: [] };
   t.mock.method(mitschnitt, 'pause', async () => {});
-  t.mock.method(mitschnitt, 'ssh', async (b, id) => { r.ssh.push(b + ' ' + id); return wav(); });
+  t.mock.method(mitschnitt, 'ssh', async (b, id) => { r.ssh.push(b + ' ' + id); if (sshFehler && b === 'holen') throw Object.assign(new Error('x'), { code: sshFehler }); return wav(); });
   t.mock.method(require('axios'), 'post', async (u, n) => { r.ha.push(['notiz', n]); return {}; });
   t.mock.method(require('axios'), 'put', async (u, n) => { r.ha.push(['ton', u, n]); return {}; });
   leeren();
@@ -183,7 +183,7 @@ async function mitMitschnitt(t, { saetze, antworten = [], gespielt = {}, probe, 
     const { call, f } = aufbau({ pbx, saetze, antworten });
     const say = call.say;
     call.say = async (x, o) => { await say(x, o); r.signale.push('sagt'); return gespielt; };
-    call.dialog.request = async (q) => { r.signale.push(q.method + ' ' + q.headers.Record); return { status: 200 }; };
+    call.dialog.request = async (q) => { r.signale.push(q.method + ' ' + q.headers.Record); return { status }; };
     const query = call.options.claudeBridge.query;
     call.options.claudeBridge.query = async (x, o) => (/^Schreib Julian/.test(x) ? notiz : query(x, o));
     await handleEmpfang(call, { ...device, probe });
@@ -239,6 +239,15 @@ test('Mitschnitt: Hinweis nicht abgespielt, Probe oder ausgeschaltet → keine A
     t.mock.restoreAll();
   }
   assert.doesNotMatch(begruessung({ person: 'J', bekannt: false }), /aufgezeichnet/);
+});
+
+test('Mitschnitt: Anlage nimmt nicht auf (403) oder hat keine Datei (4) → Notiz ohne Ton', async (t) => {
+  for (const [o, ssh] of [[{ status: 403 }, []], [{ sshFehler: 4 }, ['holen pbx-1.2']]]) {
+    const r = await mitMitschnitt(t, { saetze: ['Hallo'], antworten: ['📴 AUFLEGEN'], ...o });
+    assert.deepStrictEqual(r.ssh, ssh);
+    assert.deepStrictEqual(r.ha.map(([was, n]) => [was, n.ton]), [['notiz', false]]);
+    t.mock.restoreAll();
+  }
 });
 
 test('Mitschnitt: Rückkehr nach dem Durchstellen nimmt ohne zweiten Hinweis weiter auf', async (t) => {

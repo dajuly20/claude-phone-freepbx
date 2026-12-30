@@ -12,7 +12,7 @@ const MARKE_RE = /^[^\p{L}\n]*KEINE AUFNAHME[^\p{L}\n]*$/mu;
 const NEIN = '(?:nicht|kein\\w*|ohne|stopp\\w*|lösch\\w*|abschalten|ausschalten|ausmachen)';
 const AUF = '(?:aufzeichn|aufgezeichn|aufnahm|aufnehm|aufgenommen|mitschn|mitgeschn)\\w*';
 const WIDERSPRUCH_RE = new RegExp('\\b' + NEIN + '\\b[^.?!]{0,40}' + AUF + '|' + AUF + '[^.?!]{0,40}\\b' + NEIN + '\\b', 'i');
-const HOLEN_S = [2, 5, 15];              // die Anlage schließt die Datei erst nach dem Auflegen
+const HOLEN_S = [2, 5, 15, 38, 60];      // Abstände; blieb der Anrufer nach uns in der Leitung, ist die Datei erst nach 40 s fertig
 const SENDEN_S = [10, 60, 300, 900, 900, 900];   // HA nimmt den Ton nur 1 Stunde nach der Notiz
 const MAX_BYTE = 5 * 1024 * 1024;
 const log = (msg) => console.log('[' + new Date().toISOString() + '] MITSCHNITT ' + msg);
@@ -21,7 +21,7 @@ const pause = (s) => new Promise(r => setTimeout(r, s * 1000));
 const an = () => !!process.env.MITSCHNITT_SSH;
 const widerspruch = (t) => WIDERSPRUCH_RE.test(String(t || ''));
 
-/** Aufnahme starten (true) oder stoppen und löschen (false). 200 heißt nur „angekommen“ */
+/** Aufnahme starten (true) oder stoppen und löschen (false). 200 = angenommen, 403 = die Anlage nimmt nicht auf */
 async function signal(dialog, ein) {
   try {
     const res = await dialog.request({ method: 'INFO', headers: { Record: ein ? 'on' : 'off' } });
@@ -38,7 +38,7 @@ function ssh(befehl, id) {
   return new Promise((ok, fehler) => execFile('ssh', ['-i', '/app/private/mitschnitt_key', '-o', 'BatchMode=yes', '-o', 'IdentitiesOnly=yes',
     '-o', 'StrictHostKeyChecking=yes', '-o', 'UserKnownHostsFile=/app/private/mitschnitt_known_hosts', '-o', 'ConnectTimeout=5',
     process.env.MITSCHNITT_SSH, befehl + ' ' + id], { encoding: 'buffer', maxBuffer: 64 * 1024 * 1024, timeout: 60000 },
-  (err, out, stderr) => (err ? fehler(new Error(kurz(stderr) || err.message)) : ok(out))));
+  (err, out, stderr) => (err ? fehler(Object.assign(new Error(kurz(stderr) || err.message), { code: err.code })) : ok(out))));
 }
 const kurz = (b) => String(b || '').trim().slice(0, 200);
 
@@ -59,14 +59,16 @@ function umwandeln(wav) {
 
 /** @returns {Promise<Buffer|null>} Ogg/Opus oder null, wenn es keine Aufnahme gibt */
 async function holen(id) {
-  for (const s of HOLEN_S) {
+  for (const [i, s] of HOLEN_S.entries()) {
     await module.exports.pause(s);
     try {
       const ogg = await umwandeln(await module.exports.ssh('holen', id));
       if (ogg.length > MAX_BYTE) throw new Error('zu groß: ' + ogg.length + ' Byte');
       return ogg;
     } catch (err) {
-      log('holen: ' + err.message);
+      log('holen (' + (err.code || '-') + '): ' + err.message);
+      if (err.code === 4 || err.code === 2) return null;      // keine Aufnahme, ungültig
+      if (err.code !== 3 && i >= 2) return null;             // nur „läuft noch“ (3) ist längeres Warten wert
     }
   }
   return null;

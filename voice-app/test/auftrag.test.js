@@ -188,10 +188,10 @@ test('Mitschnitt ausgehend: Hinweis, eigene Id, Aufnahme, bei Widerspruch gelös
   });
   t.mock.method(mitschnitt, 'pause', async () => {});
   const ssh = [], posts = [];
-  t.mock.method(mitschnitt, 'ssh', async (b, id) => { ssh.push([b, id]); throw new Error('keine Datei'); });
+  t.mock.method(mitschnitt, 'ssh', async (b, id) => { ssh.push([b, id]); throw Object.assign(new Error('läuft noch'), { code: 3 }); });
   t.mock.method(require('axios'), 'post', async (u, n) => { posts.push(n); return {}; });
   const NOTIZ = '{"zusammenfassung":"Tisch ist reserviert."}';
-  for (const [satz, zustimmung, befehle] of [['Ja, geht.', 'hinweis', ['holen', 'holen', 'holen']], ['Bitte keine Aufnahme.', undefined, ['loeschen']]]) {
+  for (const [satz, zustimmung, befehle] of [['Ja, geht.', 'hinweis', Array(5).fill('holen')], ['Bitte keine Aufnahme.', undefined, ['loeschen']]]) {
     ssh.length = posts.length = 0;
     const f = await aufbau(t, { saetze: [satz], antworten: ['🗣️ VOICE_RESPONSE: Danke.\n📴 AUFLEGEN', NOTIZ] });
     const signale = [];
@@ -206,4 +206,8 @@ test('Mitschnitt ausgehend: Hinweis, eigene Id, Aufnahme, bei Widerspruch gelös
     assert.deepStrictEqual(ssh, befehle.map(b => [b, callId]));
     assert.deepStrictEqual([posts[0].richtung, posts[0].nummer, posts[0].zustimmung?.art, posts[0].ton], ['aus', '+4976112345', zustimmung, false]);
   }
+  const f = await aufbau(t, { saetze: ['Ja'], antworten: ['📴 AUFLEGEN'] });     // intern nimmt die Anlage nicht auf
+  const d = await f.ende((await (await f.post({ ...AUFTRAG, to: '601' })).json()).callId);
+  assert.doesNotMatch(d.protokoll[0].text, /aufgezeichnet/);
+  assert.strictEqual(f.gewaehlt[0].o.headers['X-PBX-Aufnahme-Id'], undefined);
 });

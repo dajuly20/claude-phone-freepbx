@@ -178,7 +178,7 @@ async function mitschnittDazu(st, notiz) {
   }
   notiz.zustimmung = { um: erster.zeit, art: 'hinweis' };
   notiz.abschrift = text(st.verlauf, st.aus ? 'Gegenüber' : 'Anrufer').slice(0, 12000);
-  const ogg = await mitschnitt.holen(st.aufnahmeId);
+  const ogg = st.aufgenommen ? await mitschnitt.holen(st.aufnahmeId) : null;
   notiz.ton = !!ogg;
   return ogg && (() => mitschnitt.senden(notiz.id, st.aufnahmeId, ogg));
 }
@@ -279,7 +279,7 @@ async function handleEmpfang(call, device) {
       // Nur wenn der Hinweis ganz zu hören war: play() meldet Fehler nicht, liefert dann aber kein Ergebnis
       st.hinweis = !!gespielt && !call._abgebrochen && call.active && !call.handedOff;
     }
-    if (aufnahme && st.hinweis && call.active && !call.handedOff) await mitschnitt.signal(call.dialog, true);
+    if (aufnahme && st.hinweis && call.active && !call.handedOff && await mitschnitt.signal(call.dialog, true)) st.aufgenommen = true;
     if (rest) await sag(rest, { minSpeechMs: call.greetingBargeInMs() });
     let still = 0;
     while (call.active && !call.handedOff) {

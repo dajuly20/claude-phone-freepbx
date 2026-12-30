@@ -202,14 +202,18 @@ router.post('/outbound-call', async function(req, res) {
       }
     }
 
+    // Die Anlage nimmt nur Anrufe der 700 nach außen auf; sonst auch keinen Mitschnitt ansagen
+    var nummer = normalizeNumber(String(to));
+    var mitschneiden = false;
     if (mode === 'auftrag') {
       var basis = deviceConfig || (deviceRegistry && deviceRegistry.get('700'));
       if (!basis) {
         return res.status(503).json({ success: false, error: 'service_unavailable', message: 'No extension to call from' });
       }
       var auftraggeber = req.body.auftraggeber.trim();
-      deviceConfig = auftragsanruf.geraet(basis, { auftraggeber: auftraggeber, auftrag: req.body.auftrag, anliegen: message });
-      message = auftragsanruf.eroeffnung(auftraggeber, message);
+      mitschneiden = mitschnitt.an() && basis.extension === '700' && nummer.startsWith('+');
+      deviceConfig = auftragsanruf.geraet(basis, { auftraggeber: auftraggeber, auftrag: req.body.auftrag, anliegen: message, aufnahme: mitschneiden });
+      message = auftragsanruf.eroeffnung(auftraggeber, message, mitschneiden);
     }
 
     // Check if infrastructure is available
@@ -286,7 +290,7 @@ router.post('/outbound-call', async function(req, res) {
           message: message,
           callerId: callerId,
           timeoutSeconds: timeoutSeconds,
-          aufnahmeId: mode === 'auftrag' && mitschnitt.an() ? callId : null,
+          aufnahmeId: mitschneiden ? callId : null,
           deviceConfig: deviceConfig  // Pass device for From header display name
         });
 
@@ -312,11 +316,10 @@ router.post('/outbound-call', async function(req, res) {
         // Play the initial message with device voice
         var voiceId = (deviceConfig && deviceConfig.voiceId) ? deviceConfig.voiceId : null;
         await playMessage(endpoint, message, { voiceId: voiceId });
-        if (mode === 'auftrag' && mitschnitt.an()) {
-          var nummer = normalizeNumber(String(to));
+        if (mitschneiden) {
           aufnahme = { id: callId, aufnahmeId: callId, aus: true, hinweis: true, abgelehnt: false, person: req.body.auftraggeber.trim(),
-            beginn: new Date(), ergebnis: 'notiz', dringend: false, nummer: nummer.startsWith('+') ? nummer : '', name: '', bekannt: false };
-          await mitschnitt.signal(dialog, true);
+            beginn: new Date(), ergebnis: 'notiz', dringend: false, nummer: nummer, name: '', bekannt: false };
+          aufnahme.aufgenommen = await mitschnitt.signal(dialog, true);
         }
 
         if (mode === 'announce') {
