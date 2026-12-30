@@ -20,6 +20,7 @@ const KLINGELT = { durch: ['home', 'not_home', 'unknown'], verbinden: ['home'], 
 
 async function probe({ endpoint, dialog, device, namen, options, ansageStimme }) {
   let dran = true;
+  let audio = null;   // ein Mithören je Leitung: ein zweites lehnt FreeSWITCH ab (30.12.)
   dialog.on('destroy', () => { dran = false; });
   const ansage = async (text) => { if (dran) await endpoint.play(await options.ttsService.generateSpeech(text, ansageStimme)); };
 
@@ -32,6 +33,7 @@ async function probe({ endpoint, dialog, device, namen, options, ansageStimme })
       let ziel = null;
       const call = new CallSession({ endpoint, dialog, callUuid: pbx.anrufId + '-' + runde, callerId: '+4976155500', options, device,
         pbxCaller: { ...pbx, nichtErreicht: runde > 1 ? String(runde - 1) : '' } });
+      call.audio = audio;
       call.transfer = async (z) => {
         ziel = z;
         if (call.audio) call.audio.emit('cancel', Object.assign(new Error('Probe'), { code: 'NO_SPEECH' }));
@@ -41,7 +43,7 @@ async function probe({ endpoint, dialog, device, namen, options, ansageStimme })
       } finally {
         ACTIVE_CALLS.delete(call);
         await options.claudeBridge.endSession(call.callUuid, device.agent);
-        if (call.forkRunning && dran) await endpoint.forkAudioStop().catch(() => {});
+        audio = call.audio;
       }
       if (!KLINGELT[ziel]) {
         if (ziel === 'piep') await ansage('Hier käme der Piep.');

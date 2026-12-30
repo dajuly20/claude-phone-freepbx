@@ -135,18 +135,21 @@ test('Log enthält bei empfang keine Inhalte', () => {
   assert.strictEqual(call.furLog('geheim'), '(6 Zeichen)');
 });
 
-test('Probe: Rückkehr nach dem Durchstellen, dann Ende, Fork je Runde', async (t) => {
+test('Probe: Rückkehr nach dem Durchstellen, dann Ende, ein Mithören für alle Runden', async (t) => {
   leeren();
   const gesagt = [];
   const saetze = ['Julian bitte', 'Sag ihm Grüße'];
   const antworten = ['📞 VERBINDEN', '🗣️ VOICE_RESPONSE: Mach ich.\n📴 AUFLEGEN'];
   t.mock.method(CallSession.prototype, 'say', async function (x) { gesagt.push(x); });
   t.mock.method(CallSession.prototype, 'speech', async (x) => x);
-  t.mock.method(CallSession.prototype, 'listen', async () => saetze.shift());
-  await probe({ endpoint: Object.assign(new EventEmitter(), { uuid: 'e', api: async () => {}, play: async (x) => { gesagt.push(x); } }),
+  t.mock.method(CallSession.prototype, 'listen', async function () { await this.startListening(); return saetze.shift(); });
+  let forks = 0;
+  await probe({ endpoint: Object.assign(new EventEmitter(), { uuid: 'e', api: async () => {}, play: async (x) => { gesagt.push(x); },
+    forkAudioStart: async () => { if (++forks > 1) throw new Error('-ERR Operation Failed'); } }),
     dialog: Object.assign(new EventEmitter(), { destroy() { assert.fail('Leitung bleibt bis zum Schluss'); } }), device, namen: ['romina'],
-    options: { ttsService: { generateSpeech: async (x) => x }, claudeBridge: { endSession: async () => {},
+    options: { wsPort: 1, audioForkServer: { expectSession: async () => new EventEmitter() }, ttsService: { generateSpeech: async (x) => x }, claudeBridge: { endSession: async () => {},
       query: async (x) => (/^Schreib/.test(x) ? NOTIZ : /^\[Von/.test(x) ? 'OK' : antworten.shift()) } } });
   const alles = gesagt.join('\n');
   assert.match(alles, /Hallo Romina[\s\S]*Ich versuche[\s\S]*klingeln[\s\S]*Ich erreiche Julian gerade nicht[\s\S]*Mach ich[\s\S]*alle Proben/);
+  assert.strictEqual(forks, 1);
 });
