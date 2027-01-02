@@ -220,7 +220,7 @@ test('Telegram: Entwurf wählt nicht, Start genau einmal, Ergebnis immer als Not
   const ordner = fs.mkdtempSync(require('node:path').join(require('node:os').tmpdir(), 'telegram-'));
   Object.assign(process.env, { ANRUF_SCHLUESSEL: 'k', EMPFANG_NOTIZEN: ordner });
   t.after(() => {
-    for (const k of ['AUFTRAG_TOKEN_SHA256', 'ANRUF_SCHLUESSEL', 'EMPFANG_NOTIZEN']) delete process.env[k];
+    for (const k of ['AUFTRAG_TOKEN_SHA256', 'AUFTRAG_VON', 'ANRUF_SCHLUESSEL', 'EMPFANG_NOTIZEN']) delete process.env[k];
     fs.rmSync(ordner, { recursive: true });
   });
   const posts = [];
@@ -231,6 +231,8 @@ test('Telegram: Entwurf wählt nicht, Start genau einmal, Ergebnis immer als Not
   let f = await aufbau(t);
   assert.strictEqual((await f.telegram('entwurf', { text })).status, 401, 'ohne hinterlegten Wert gesperrt');
   process.env.AUFTRAG_TOKEN_SHA256 = require('node:crypto').createHash('sha256').update('ha').digest('hex');
+  assert.strictEqual((await f.telegram('entwurf', { text })).status, 401, 'fremde Absenderadresse');
+  process.env.AUFTRAG_VON = '127.0.0.1';
   assert.strictEqual((await f.telegram('entwurf', { text }, 'geheim')).status, 401);
   assert.strictEqual((await f.telegram('start', { id: 'x' }, 'geheim')).status, 401);
   assert.strictEqual((await f.post(AUFTRAG, 'ha')).status, 401, 'Schlüssel von HA gilt nur für Entwurf und Start');

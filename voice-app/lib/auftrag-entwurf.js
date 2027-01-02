@@ -10,10 +10,11 @@ const GILT_MS = 15 * 60000;
 const AGENT = process.env.AUFTRAG_AGENT_URL || 'http://127.0.0.1:3404';   // agent-hotlines: alle Werkzeuge gesperrt
 const entwuerfe = new Map();
 
-/** Eigener Schlüssel von Home Assistant, hier liegt nur sein SHA-256-Wert; ohne ihn ist der Weg zu */
+/** Nur von Home Assistant und mit dessen eigenem Schlüssel, hier liegt nur der SHA-256-Wert; ohne ihn ist der Weg zu */
 function zugangOk(req) {
   const soll = String(process.env.AUFTRAG_TOKEN_SHA256 || '').trim().toLowerCase();
-  if (!/^[0-9a-f]{64}$/.test(soll)) return false;
+  const von = String(req.socket.remoteAddress).replace(/^::ffff:/, '');
+  if (!/^[0-9a-f]{64}$/.test(soll) || von !== (process.env.AUFTRAG_VON || '192.168.188.178')) return false;
   const ist = crypto.createHash('sha256').update(String(req.headers.authorization || '').replace(/^Bearer /, '')).digest();
   return crypto.timingSafeEqual(ist, Buffer.from(soll, 'hex'));
 }
@@ -34,7 +35,7 @@ async function entwerfen(text, bridge) {
   const callId = 'entwurf-' + crypto.randomUUID();
   const frage = 'Julian möchte, dass eine KI für ihn telefoniert. Mach aus seiner Nachricht einen Auftrag. Antworte nur mit JSON, ohne VOICE_RESPONSE: ' +
     '{"nummer":"<angerufene Nummer>","name":"<wer angerufen wird, leer wenn unbekannt>",' +
-    '"auftrag":"<alles, was die KI am Telefon wissen und erreichen soll, in Julians Sinn, ohne etwas dazuzuerfinden>",' +
+    '"auftrag":"<alles, was die KI am Telefon wissen und erreichen soll, in Julians Sinn, ohne etwas dazuzuerfinden, höchstens 1200 Zeichen>",' +
     '"anliegen":"<ein Satz für den Anfang des Gesprächs, aus Sicht der KI, höflich, ohne Begrüßung und Vorstellung>",' +
     '"frage":"<leer, oder eine kurze Rückfrage an Julian, wenn Nummer oder Anliegen fehlt oder mehrere Einträge passen>"}. ' +
     'Die Nummer steht in der Nachricht oder in diesen Einträgen aus Julians Adressbuch, sonst frag danach. Rechne Tage wie „morgen“ in Datum mit Wochentag um. Heute ist ' +
@@ -52,7 +53,7 @@ async function entwerfen(text, bridge) {
   if (!nummer || !erlaubt.has(nummer)) return { ok: false, frage: 'Welche Nummer soll ich anrufen?' };
   const sperre = gesperrt(nummer);
   if (sperre) return { ok: false, frage: 'Diese Nummer rufe ich nicht an: ' + sperre + '.' };
-  const e = { nummer, name: kurz(j.name, 80), auftrag: kurz(j.auftrag, 3000), anliegen: kurz(j.anliegen, 300) };
+  const e = { nummer, name: kurz(j.name, 80), auftrag: kurz(j.auftrag, 1500), anliegen: kurz(j.anliegen, 300) };
   if (!e.auftrag || !e.anliegen) return { ok: false, frage: 'Worum soll es in dem Anruf gehen?' };
   const id = crypto.randomUUID();
   for (const [alt, x] of entwuerfe) if (x.bis < Date.now()) entwuerfe.delete(alt);
