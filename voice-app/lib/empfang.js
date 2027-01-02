@@ -107,7 +107,7 @@ async function notizSchreiben(st, bridge, agent) {
     termin: null, rueckruf: null, ton: false, ...(st.aus && { richtung: 'aus' }) };
   if (!st.verlauf.some(v => v.wer === 'anrufer')) {
     if (notiz.ergebnis === 'aufgelegt') notiz.ergebnis = 'kein_anliegen';
-    notiz.zusammenfassung = 'Hat nichts gesagt.';
+    notiz.zusammenfassung = st.grund || 'Hat nichts gesagt.';
     return notiz;
   }
   const callId = 'notiz-' + st.id;

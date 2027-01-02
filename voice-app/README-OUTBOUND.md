@@ -160,6 +160,12 @@ curl -X POST http://192.168.188.222:3000/api/outbound-call \
 - MCP: `mcp/anruf_mcp.py` (`anruf_starten`, `anruf_status`, `anruf_beenden`), Token in `~/.config/claude-phone/outbound-token`:
   `claude mcp add --scope user anruf -- <repo>/mcp/anruf_mcp.py`
 
+### Aufträge aus Telegram (Home Assistant)
+Kopf `Authorization: Bearer <Schlüssel von HA>`, in der `.env` steht nur dessen SHA-256 (`AUFTRAG_TOKEN_SHA256`, leer = aus). Der Schlüssel gilt nur für diese zwei Aufrufe.
+- `POST /api/auftrag/entwurf` `{text}` → `{ok:true, id, nummer, name, auftrag, anliegen}` oder `{ok:false, frage}`. Wählt nicht. Nummern nur aus dem Text oder dem Adressbuch.
+- `POST /api/auftrag/start` `{id}` → `{ok:true}`, wählt genau diesen Entwurf. Gilt einmal, 15 Minuten und nicht über einen Neustart, sonst 410.
+- Ergebnis immer als Notiz an HA (`richtung: "aus"`), auch `nicht_erreicht`.
+
 ### Nummernsperre (alle Modi)
 Erlaubt: Nummern bis 4 Stellen und Kurzwahlen der Anlage, deutsches Festnetz, 032, 0800, Mobil. Gesperrt (403 `number_blocked`): Notruf und 11x,
 0900, 0180, 0137, 0190, 0700, 010xy, Ausland. Weitere Länder über `OUTBOUND_COUNTRIES=49,43`.

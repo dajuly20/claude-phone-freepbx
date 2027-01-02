@@ -31,7 +31,7 @@ test('Sperre greift auch direkt beim Wählen', async () => {
 });
 
 /** voice-app mit nachgebauter Leitung; saetze = was das Gegenüber sagt, antworten = Claude (Error = Ausfall) */
-async function aufbau(t, { saetze = [], antworten = [] } = {}) {
+async function aufbau(t, { saetze = [], antworten = [], besetzt } = {}) {
   const f = { gesprochen: [], gewaehlt: [], fragen: [], vorbereitet: [], einspruch: [], aufgelegt: 0 };
   t.mock.method(tts, 'generateSpeech', async (text) => text);
   const endpoint = Object.assign(new EventEmitter(), {
@@ -50,7 +50,7 @@ async function aufbau(t, { saetze = [], antworten = [] } = {}) {
     }
   };
   setupRoutes({
-    srf: { createUAC: async (uri, o) => { f.gewaehlt.push({ uri, o }); return dialog; } },
+    srf: { createUAC: async (uri, o) => { f.gewaehlt.push({ uri, o }); if (besetzt) throw Object.assign(new Error('x'), { status: 486 }); return dialog; } },
     mediaServer: { createEndpoint: async () => endpoint },
     deviceRegistry: { get: (e) => (e === '700' ? { name: 'Vermittlung', extension: '700', authId: '700', password: 'p',
       agent: 'http://werkzeuge', agent_wg: 'http://wg', prompt: 'Fräulein' } : null) },
@@ -74,6 +74,8 @@ async function aufbau(t, { saetze = [], antworten = [] } = {}) {
   const url = 'http://127.0.0.1:' + server.address().port + '/api';
   f.post = (body, token = 'geheim') => fetch(url + '/outbound-call', { method: 'POST', body: JSON.stringify(body),
     headers: { 'Content-Type': 'application/json', ...(token && { Authorization: 'Bearer ' + token }) } });
+  f.telegram = (pfad, body, token = 'ha') => fetch(url + '/auftrag/' + pfad, { method: 'POST', body: JSON.stringify(body),
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token } });
   f.get = async (pfad, token = 'geheim') =>
     (await fetch(url + pfad, { headers: token ? { Authorization: 'Bearer ' + token } : {} })).json();
   f.ende = async (id) => {
@@ -210,4 +212,65 @@ test('Mitschnitt ausgehend: Hinweis, eigene Id, Aufnahme, bei Widerspruch gelös
   const d = await f.ende((await (await f.post({ ...AUFTRAG, to: '601' })).json()).callId);
   assert.doesNotMatch(d.protokoll[0].text, /aufgezeichnet/);
   assert.strictEqual(f.gewaehlt[0].o.headers['X-PBX-Aufnahme-Id'], undefined);
+});
+
+test('Telegram: Entwurf wählt nicht, Start genau einmal, Ergebnis immer als Notiz', async (t) => {
+  const { offeneNotizen } = require('../lib/empfang');
+  const fs = require('node:fs');
+  const ordner = fs.mkdtempSync(require('node:path').join(require('node:os').tmpdir(), 'telegram-'));
+  Object.assign(process.env, { ANRUF_SCHLUESSEL: 'k', EMPFANG_NOTIZEN: ordner });
+  t.after(() => {
+    for (const k of ['AUFTRAG_TOKEN_SHA256', 'ANRUF_SCHLUESSEL', 'EMPFANG_NOTIZEN']) delete process.env[k];
+    fs.rmSync(ordner, { recursive: true });
+  });
+  const posts = [];
+  t.mock.method(require('axios'), 'post', async (u, n) => { posts.push(n); return {}; });
+  const text = 'Ruf 0761 / 123-45 an und frag, ob sie morgen offen haben';
+  const KI = (mehr) => JSON.stringify({ nummer: '076112345', name: 'Laden', auftrag: 'Öffnungszeit erfragen', anliegen: 'Haben Sie morgen offen?', frage: '', ...mehr });
+
+  let f = await aufbau(t);
+  assert.strictEqual((await f.telegram('entwurf', { text })).status, 401, 'ohne hinterlegten Wert gesperrt');
+  process.env.AUFTRAG_TOKEN_SHA256 = require('node:crypto').createHash('sha256').update('ha').digest('hex');
+  assert.strictEqual((await f.telegram('entwurf', { text }, 'geheim')).status, 401);
+  assert.strictEqual((await f.telegram('start', { id: 'x' }, 'geheim')).status, 401);
+  assert.strictEqual((await f.post(AUFTRAG, 'ha')).status, 401, 'Schlüssel von HA gilt nur für Entwurf und Start');
+  assert.strictEqual((await f.telegram('entwurf', { text: '' })).status, 400);
+  assert.strictEqual((await f.telegram('start', { id: 'x' })).status, 410);
+
+  // erfundene Nummer, Sondernummer, Rückfrage, kaputte Antwort → kein Entwurf
+  for (const [nachricht, antwort, frage] of [[text, KI({ nummer: '076199999' }), /Welche Nummer/], ['Ruf 0900 123456 an', KI({ nummer: '0900123456' }), /Sondernummer/],
+    ['Ruf die 110 an', KI({ nummer: '110' }), /Notruf/], [text, KI({ frage: 'Wann genau?' }), /Wann genau/]]) {
+    f = await aufbau(t, { antworten: [antwort] });
+    const r = await (await f.telegram('entwurf', { text: nachricht })).json();
+    assert.strictEqual(r.ok, false);
+    assert.match(r.frage, frage);
+  }
+  assert.strictEqual((await (await aufbau(t, { antworten: ['kein JSON'] })).telegram('entwurf', { text })).status, 502);
+
+  for (const [o, ergebnis, zusammenfassung] of [
+    [{ saetze: ['Ja, bis acht.'], antworten: [KI(), '🗣️ VOICE_RESPONSE: Danke.\n📴 AUFLEGEN', '{"zusammenfassung":"Offen bis acht."}'] }, 'notiz', /bis acht/],
+    [{ antworten: [KI()], besetzt: true }, 'nicht_erreicht', /Besetzt/]]) {
+    posts.length = 0;
+    f = await aufbau(t, o);
+    const e = await (await f.telegram('entwurf', { text })).json();
+    assert.deepStrictEqual([e.ok, e.nummer, e.name, e.anliegen], [true, '+4976112345', 'Laden', 'Haben Sie morgen offen?']);
+    assert.strictEqual(f.gewaehlt.length, 0, 'Entwurf wählt nicht');
+    const [eins, zwei] = await Promise.all([f.telegram('start', { id: e.id }), f.telegram('start', { id: e.id })]);
+    assert.deepStrictEqual([eins.status, zwei.status].sort(), [200, 410]);
+    for (let i = 0; i < 300 && (offeneNotizen() || !posts.length); i++) await new Promise(r => setTimeout(r, 20));
+    assert.strictEqual(f.gewaehlt.length, 1);
+    assert.deepStrictEqual([posts.length, posts[0].richtung, posts[0].ergebnis, posts[0].nummer, posts[0].name, posts[0].zustimmung], [1, 'aus', ergebnis, '+4976112345', 'Laden', null]);
+    assert.match(posts[0].zusammenfassung, zusammenfassung);
+  }
+
+  f = await aufbau(t, { antworten: [KI()] });
+  const alt = await (await f.telegram('entwurf', { text })).json();
+  t.mock.method(Date, 'now', () => new Date().getTime() + 16 * 60000);
+  assert.strictEqual((await f.telegram('start', { id: alt.id })).status, 410, 'nach 15 Minuten abgelaufen');
+});
+
+test('Telegram: Nummern aus dem Text', () => {
+  const { nummernImText } = require('../lib/auftrag-entwurf');
+  assert.deepStrictEqual(nummernImText('Ruf +49 761 12345 oder 0170/1234567 an, intern 601, um 19 Uhr für 2000 Euro am 02.01.2027'),
+    ['+4976112345', '+491701234567', '601']);
 });

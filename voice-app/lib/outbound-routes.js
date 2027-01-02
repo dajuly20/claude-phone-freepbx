@@ -12,6 +12,7 @@ const { OutboundSession, getSession, getAllSessions } = require('./outbound-sess
 const { initiateOutboundCall, playMessage, hangupCall } = require('./outbound-handler');
 const { runConversationLoop } = require('./conversation-loop');
 const auftragsanruf = require('./auftrag');
+const entwurf = require('./auftrag-entwurf');
 const mitschnitt = require('./mitschnitt');
 const { abschliessen } = require('./empfang');
 const { normalizeNumber } = require('./contacts');
@@ -146,7 +147,37 @@ router.post('/empfang-probe', async function(req, res) {
  *   - callerId: Caller ID (optional)
  *   - timeoutSeconds: Ring timeout (optional, default: 30)
  */
-router.post('/outbound-call', async function(req, res) {
+router.post('/outbound-call', (req, res) => anrufen(req, res, null));
+
+/** POST /api/auftrag/entwurf {text} – Julians Telegram-Text → Entwurf oder Rückfrage, wählt nicht */
+router.post('/auftrag/entwurf', async function(req, res) {
+  if (!entwurf.zugangOk(req)) return res.status(401).json({ ok: false, grund: 'zugang' });
+  const text = req.body && req.body.text;
+  if (typeof text !== 'string' || !text.trim() || text.length > 2000) return res.status(400).json({ ok: false, grund: 'format' });
+  if (!claudeBridge) return res.status(503).json({ ok: false, grund: 'nicht bereit' });
+  try {
+    res.json(await entwurf.entwerfen(text, claudeBridge));
+  } catch (err) {
+    logger.error('Auftrag-Entwurf failed', { error: err.message });
+    res.status(502).json({ ok: false, grund: 'ki' });
+  }
+});
+
+/** POST /api/auftrag/start {id} – nach Julians Knopf „Anrufen“: wählt genau den gezeigten Entwurf, einmal */
+router.post('/auftrag/start', async function(req, res) {
+  if (!entwurf.zugangOk(req)) return res.status(401).json({ ok: false, grund: 'zugang' });
+  const e = entwurf.einloesen(req.body && req.body.id);
+  if (!e) return res.status(410).json({ ok: false, grund: 'abgelaufen' });
+  req.body = { to: e.nummer, mode: 'auftrag', auftraggeber: 'Julian Wiche', auftrag: e.auftrag, message: e.anliegen };
+  const json = res.json.bind(res);
+  res.json = (d) => json(d.success ? { ok: true } : { ok: false, grund: d.error });
+  await anrufen(req, res, e);
+});
+
+const NICHT_ERREICHT = { busy: 'Besetzt.', no_answer: 'Niemand hat abgenommen.', not_found: 'Die Nummer gibt es nicht.' };
+
+/** e = eingelöster Telegram-Entwurf: Zugang schon geprüft, Ergebnis geht immer als Notiz an Julian */
+async function anrufen(req, res, e) {
   var startTime = Date.now();
 
   try {
@@ -171,7 +202,7 @@ router.post('/outbound-call', async function(req, res) {
       return res.status(403).json({ success: false, error: 'number_blocked', message: sperre });
     }
 
-    if (req.body.mode === 'auftrag' && !auftragsanruf.tokenOk(req)) {
+    if (req.body.mode === 'auftrag' && !e && !auftragsanruf.tokenOk(req)) {
       return res.status(401).json({ success: false, error: 'unauthorized', message: 'mode "auftrag" needs the OUTBOUND_TOKEN' });
     }
 
@@ -281,7 +312,9 @@ router.post('/outbound-call', async function(req, res) {
     // Continue asynchronously
     (async function() {
       var zeitlimit = null;
-      var aufnahme = null;   // Auftragsanruf mit Mitschnitt: Stand für Notiz und Ton (empfang.js)
+      var aufnahme = null;   // Auftragsanruf mit Mitschnitt oder aus Telegram: Stand für Notiz und Ton (empfang.js)
+      const stand = (mehr) => ({ id: callId, aufnahmeId: callId, aus: true, hinweis: false, abgelehnt: false, person: req.body.auftraggeber.trim(),
+        beginn: new Date(), ergebnis: 'notiz', dringend: false, nummer: nummer, name: e ? e.name : '', bekannt: false, ...mehr });
       try {
         session.transition('DIALING');
 
@@ -317,10 +350,9 @@ router.post('/outbound-call', async function(req, res) {
         var voiceId = (deviceConfig && deviceConfig.voiceId) ? deviceConfig.voiceId : null;
         await playMessage(endpoint, message, { voiceId: voiceId });
         if (mitschneiden) {
-          aufnahme = { id: callId, aufnahmeId: callId, aus: true, hinweis: true, abgelehnt: false, person: req.body.auftraggeber.trim(),
-            beginn: new Date(), ergebnis: 'notiz', dringend: false, nummer: nummer, name: '', bekannt: false };
+          aufnahme = stand({ hinweis: true });
           aufnahme.aufgenommen = await mitschnitt.signal(dialog, true);
-        }
+        } else if (e) aufnahme = stand();
 
         if (mode === 'announce') {
           await hangupCall(dialog, endpoint, callId);
@@ -349,7 +381,7 @@ router.post('/outbound-call', async function(req, res) {
               bereit: bereit,
               notiere: mode !== 'auftrag' ? null : function(wer, text) {
                 session.notiere(wer, text);
-                if (aufnahme && !aufnahme.abgelehnt && (wer === 'gegenüber' ? mitschnitt.widerspruch(text) : text === 'Möchte keine Aufnahme')) {
+                if (aufnahme && aufnahme.hinweis && !aufnahme.abgelehnt && (wer === 'gegenüber' ? mitschnitt.widerspruch(text) : text === 'Möchte keine Aufnahme')) {
                   aufnahme.abgelehnt = true;
                   mitschnitt.signal(dialog, false);
                 }
@@ -387,6 +419,10 @@ router.post('/outbound-call', async function(req, res) {
         if (session.state !== 'COMPLETED') session.transition('FAILED', reason);
       } finally {
         clearTimeout(zeitlimit);
+        if (e && !aufnahme) {
+          aufnahme = stand(session.state === 'COMPLETED' ? { grund: 'Hat gleich wieder aufgelegt.' }
+            : { ergebnis: 'nicht_erreicht', grund: NICHT_ERREICHT[session.reason] || 'Der Anruf ist technisch fehlgeschlagen.' });
+        }
         if (aufnahme) {
           aufnahme.ende = new Date();
           aufnahme.verlauf = session.protokoll.filter(function(p) { return p.wer !== 'system'; })
@@ -408,7 +444,7 @@ router.post('/outbound-call', async function(req, res) {
       message: 'An internal error occurred'
     });
   }
-});
+}
 
 /**
  * GET /api/call/:callId
